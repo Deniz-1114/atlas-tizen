@@ -8,7 +8,7 @@
   let state = { data: null, uiPrefs: null, backup: null, err: null };
 
   async function render(container, ctx) {
-    state = { data: null, uiPrefs: null, backup: null, err: null };
+    state = { data: null, uiPrefs: null, backup: null, err: null, auth: null };
     container.innerHTML = `
       <div class="screen-head">
         <div>
@@ -45,12 +45,14 @@
 
     async function load() {
       try {
-        const [data, prefs] = await Promise.all([
+        const [data, prefs, auth] = await Promise.all([
           ctx.api.liveExtraSources({ timeout: 30000 }).catch(() => null),
           ctx.api.uiPrefsGet({ timeout: 15000 }).catch(() => null),
+          ctx.api.authMe({ timeout: 15000 }).catch(() => null),
         ]);
         state.data = data;
         state.uiPrefs = (prefs && prefs.prefs) || null;
+        state.auth = auth;
       } catch (err) {
         state.err = err && err.message || '';
       }
@@ -199,6 +201,11 @@
             </div>
           </div>
         </div>
+
+        <div class="panel" style="margin-top:18px">
+          <div class="panel-title">${window.AtlasIcons.icon('shield', 24)}Session</div>
+          <div class="panel-body">${sessionBodyHtml(state.auth)}</div>
+        </div>
       `;
 
       wireAdminActions(container, ctx, { presets, regions, config });
@@ -277,6 +284,20 @@
         ctx.ui.hideOverlay();
       });
 
+      // Session (multi-user auth)
+      const sSignIn = container.querySelector('#btn-session-signin');
+      if (sSignIn) sSignIn.addEventListener('click', () => sessionModal(ctx, 'login', async () => { await load(); }));
+      const sRegister = container.querySelector('#btn-session-register');
+      if (sRegister) sRegister.addEventListener('click', () => sessionModal(ctx, 'register', async () => { await load(); }));
+      const sSignOut = container.querySelector('#btn-session-signout');
+      if (sSignOut) sSignOut.addEventListener('click', async () => {
+        try { await ctx.api.authLogout().catch(() => {}); } finally {
+          ctx.state.clearSession();
+          ctx.ui.toast('Signed out', 'success');
+          await load();
+        }
+      });
+
       container.querySelector('#btn-save-prefs').addEventListener('click', async () => {
         const theme = container.querySelector('#admin-theme').value;
         const palette = container.querySelector('#admin-palette').value;
@@ -353,6 +374,76 @@
         if (err && err.name !== 'AbortError') ctx2.ui.toast(err && err.message || 'Upload failed', 'error', 4200);
       }
     }
+  }
+
+  function sessionBodyHtml(auth) {
+    if (!auth) {
+      return '<div class="form-note">Could not reach the auth status endpoint — check the server connection.</div>';
+    }
+    if (!auth.multi_user) {
+      return `
+        <div class="form-note">
+          <b>Single-user mode.</b> No session is required — the app talks to the server via Basic auth / admin API token from the connection settings.
+        </div>`;
+    }
+    if (auth.user) {
+      return `
+        <div class="url-box" style="font-size:15px;display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap">
+          <div>
+            <div class="small muted" style="letter-spacing:.08em">SIGNED IN</div>
+            <div style="font-size:19px;font-weight:800">${util().escapeHtml(auth.user.username || 'user')}</div>
+          </div>
+          <button class="btn danger focusable" id="btn-session-signout" type="button">${window.AtlasIcons.icon('logout', 17)}Sign out</button>
+        </div>`;
+    }
+    return `
+      <div class="form-note" style="margin-bottom:12px">This server runs multi-user mode. Sign in to use cloud features &amp; per-user sessions.</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn primary focusable" id="btn-session-signin" type="button">${window.AtlasIcons.icon('key', 17)}Sign in</button>
+        <button class="btn focusable" id="btn-session-register" type="button">${window.AtlasIcons.icon('plus', 17)}Create account</button>
+      </div>`;
+  }
+
+  function sessionModal(ctx, mode, onSuccess) {
+    const isLogin = mode === 'login';
+    ctx.ui.modal({
+      title: isLogin ? 'Sign in' : 'Create account',
+      sub: isLogin ? 'Sign in to this Atlas server' : 'Register a new account on this server',
+      body: `
+        <form id="session-form" autocomplete="off">
+          <div class="field"><label>Username</label><input id="session-user" class="input focusable" placeholder="username"></div>
+          <div class="field"><label>Password</label><input id="session-pass" class="input focusable" type="password" placeholder="password"></div>
+        </form>`,
+      actions: [
+        { label: 'Cancel' },
+        { label: isLogin ? 'Sign in' : 'Create account', primary: true, onClick: async () => {
+            const username = document.getElementById('session-user').value.trim();
+            const password = document.getElementById('session-pass').value;
+            if (!username || !password) { ctx.ui.toast('Username and password required', 'error'); return false; }
+            ctx.ui.overlay(isLogin ? 'Signing in…' : 'Creating account…');
+            try {
+              const res = isLogin ? await ctx.api.authLogin(username, password) : await ctx.api.authRegister(username, password);
+              const token = res && res.token;
+              const user = res && res.user && res.user.username;
+              if (!token) { ctx.ui.hideOverlay(); ctx.ui.toast('Server did not return a session token', 'error', 4200); return false; }
+              ctx.state.update({ sessionToken: token, sessionUser: user || username });
+              ctx.ui.hideOverlay();
+              ctx.ui.toast(isLogin ? 'Signed in as ' + (user || username) : 'Account created — signed in', 'success');
+              try { await onSuccess(); } catch (e) {}
+              return true;
+            } catch (err) {
+              ctx.ui.hideOverlay();
+              ctx.ui.toast(err && err.message || 'Authentication failed', 'error', 4200);
+              return false;
+            }
+          } },
+      ],
+      onMount: (root) => {
+        const form = root.querySelector('#session-form');
+        if (form) form.addEventListener('submit', (e) => { e.preventDefault(); });
+        setTimeout(() => { const i = root.querySelector('#session-user'); i && i.focus && i.focus(); }, 80);
+      },
+    });
   }
 
   function backupModal(ctx) {

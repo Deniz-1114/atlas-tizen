@@ -78,7 +78,7 @@ The client consumes every route the embedded `anthology-dav` engine exposes:
 
 | Route | Screen |
 |---|---|
-| `/api/auth/register\|login\|logout\|me` | Connection modal (sign in + session management) |
+| `/api/auth/register\|login\|logout\|me` | Admin → Session (sign in / create account / sign out) |
 | `/api/status` | Home (health + counts), top-bar status chip |
 | `/api/search` | Library / Home (title search) |
 | `/api/sources` | VOD provider info |
