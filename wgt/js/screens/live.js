@@ -256,6 +256,7 @@
       }
 
       function liveSourcesItems() {
+        // Alive sources first (same ordering as the Android client).
         return srcsList.map((s, i) => ({
           id: 'src' + i,
           pref: pickSourcePref(s, srcsList),
@@ -263,7 +264,7 @@
           sub: [s.quality, s.format, s.latency_ms ? s.latency_ms + 'ms' : ''].filter(Boolean).join(' · '),
           alive: s.alive,
           health: s.health_status || 'unknown',
-        }));
+        })).sort((a, b) => (b.alive === true ? 1 : 0) - (a.alive === true ? 1 : 0));
       }
 
       function playSource(pref, chosenTitle) {
@@ -315,7 +316,7 @@
         <div class="modal-section">
           <div class="eyebrow">Stream sources — tap a source to play it</div>
           <div class="list" style="margin-top:10px">
-            ${srcsList.map((s) => `
+            ${[...srcsList].sort((a, b) => (b.alive === true ? 1 : 0) - (a.alive === true ? 1 : 0)).map((s) => `
               <button class="list-row focusable live-source-row" type="button" data-pref="${util().escapeAttr(pickSourcePref(s, srcsList))}" data-title="${util().escapeAttr(s.title || s.name || 'Source')}" style="padding:12px 14px;text-align:left;width:100%">
                 <span class="health-dot ${s.alive ? 'ok' : 'dead'}"></span>
                 <div class="grow"><div class="row-title">${util().escapeHtml(s.title || s.name || 'Source')}</div><div class="row-sub">${util().escapeHtml(s.quality || '')} · ${util().escapeHtml(s.format || '')}${s.latency_ms ? ' · ' + s.latency_ms + 'ms' : ''}</div></div>

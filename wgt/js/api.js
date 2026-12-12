@@ -431,6 +431,7 @@
       if (params.episode) q.set('episode', String(params.episode));
       q.set('lang', params.lang || 'en');
       q.set('format', params.format || 'vtt');
+      if (params.provider) q.set('provider', params.provider);
       return this.withToken(this.base() + '/sub/resolve?' + q.toString());
     }
 

@@ -50,8 +50,17 @@
       let currentSeason = seasons.length ? seasons[0].season_number : 0;
       let currentEpisode = 1;
       let selectedProvider = inLib ? (inLib.selected_provider || 'auto') : 'auto';
+      let selectedAudio = '';
       let sourcesCache = null;
       let sourcesInflight = null;
+
+      function audioBadge(it) {
+        if (it && it.audio_label) return it.audio_label;
+        if (it && it.audio_type === 'dub') return 'Dublaj';
+        if (it && it.audio_type === 'sub') return 'Altyazı';
+        if (it && it.audio_type === 'en_dub') return 'Dublaj (EN)';
+        return '';
+      }
 
       // ── Kaynaklar (stream sources) panel ─────────────────────
       function currentSeasonRef() { return currentSeason; }
@@ -73,13 +82,15 @@
           .then(res => {
             const list = (res && res.sources) || [];
             sourcesCache = [
-              { id: 'auto', title: 'Auto (best available)', sub: 'Server picks the best working source' },
+              { id: 'auto', title: 'Auto (best available)', sub: 'Server picks the best working source', audioType: 'auto' },
               ...list.map(it => ({
                 id: String(it.provider_id || 'auto'),
                 title: it.provider_name || it.provider_id || 'Source',
-                sub: [it.quality, it.format, it.has_subtitles ? 'Subtitles' : ''].filter(Boolean).join(' · '),
+                sub: [it.quality, it.format, it.has_subtitles ? 'Subtitles' : '', audioBadge(it), it.title && it.title !== it.provider_name ? it.title : ''].filter(Boolean).join(' · '),
                 alive: true,
                 health: 'ok',
+                audioType: it.audio_type || '',
+                audioLabel: it.audio_label || '',
               })),
             ];
             const sp = selectedProvider;
@@ -96,23 +107,27 @@
 
       function onSelectSource(item) {
         const id = (item && item.id) ? item.id : 'auto';
+        const audioType = (item && item.audioType) ? item.audioType : '';
         selectedProvider = id;
+        selectedAudio = audioType;
         sourcesCache = null;
         if (inLib) {
           try { ctx.api.libraryProvider(inLib.id, id).catch(() => {}); } catch (e) {}
         }
-        doPlay(currentSeasonRef(), currentEpisodeRef(), id);
+        doPlay(currentSeasonRef(), currentEpisodeRef(), id, audioType);
       }
 
-      function doPlay(season, episode, provider) {
+      function doPlay(season, episode, provider, audio) {
         const s = season || 1;
         const e = episode || 1;
-        const titleSub = vodType2 === 'series' || vodType2 === 'anime' ? `S${pad(s)}E${pad(e)}` : '';
+        const isSeries = vodType2 === 'series' || vodType2 === 'anime';
+        const titleSub = isSeries ? `S${pad(s)}E${pad(e)}` : '';
         const providerParam = provider || (inLib ? (inLib.selected_provider || 'auto') : 'auto');
-        const url = ctx.api.streamUrl({ type: vodType2, tmdbId: det.id, title, originalTitle: det.original_title, year, season: s, episode: e, provider: providerParam });
-        const subs = vodType2 === 'series' || vodType2 === 'anime'
-          ? [{ url: ctx.api.subtitleUrl({ type: vodType2, tmdbId: det.id, title, originalTitle: det.original_title, year, season: s, episode: e, lang: 'tr', format: 'vtt' }), label: 'Türkçe', lang: 'tr', default: true }]
-          : [{ url: ctx.api.subtitleUrl({ type: vodType2, tmdbId: det.id, title, originalTitle: det.original_title, year, lang: 'tr', format: 'vtt' }), label: 'Türkçe', lang: 'tr', default: true }];
+        const audioParam = audio !== undefined ? audio : (selectedAudio || 'auto');
+        const url = ctx.api.streamUrl({ type: vodType2, tmdbId: det.id, title, originalTitle: det.original_title, year, season: s, episode: e, provider: providerParam, audio: audioParam === 'auto' ? undefined : audioParam });
+        const subBase = { type: vodType2, tmdbId: det.id, title, originalTitle: det.original_title, year, lang: 'tr', format: 'vtt', provider: providerParam };
+        if (isSeries) { subBase.season = s; subBase.episode = e; }
+        const subs = [{ url: ctx.api.subtitleUrl(subBase), label: 'Türkçe', lang: 'tr', default: true }];
         ctx.player.playVideo(url, { title: `${title}${titleSub ? ' — ' + titleSub : ''}`, sub: year + ' · ' + vodType2, art: poster, subs }, { sources: sourcesConfig() });
       }
 
