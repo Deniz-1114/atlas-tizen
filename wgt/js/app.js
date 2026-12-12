@@ -139,7 +139,7 @@
       sub: opts.sub || '',
       wide: opts.wide,
       body: `
-        <form id="prompt-form" class="form" autocomplete="off">
+        <form id="prompt-form" class="form" autocomplete="off" data-atlas-submit="true">
           <div class="field">
             <label>${util().escapeHtml(opts.label || 'Value')}</label>
             ${opts.multiline ? `<textarea id="prompt-input" class="input focusable" rows="6" placeholder="${util().escapeAttr(opts.placeholder || '')}">${util().escapeHtml(opts.default || '')}</textarea>`

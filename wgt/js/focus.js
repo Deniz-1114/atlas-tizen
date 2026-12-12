@@ -32,7 +32,9 @@
     active = el;
     el.classList.add('focused');
     try { el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); } catch (e) { try { el.scrollIntoView(false); } catch (e2) {} }
-    if (!isInputFocused(el)) { try { el.focus({ preventScroll: true }); } catch (e) {} }
+    // Native-focus inputs too: on Tizen that is what opens the on-screen
+    // keyboard. focusFirst() still refuses to auto-open the keyboard on screen load.
+    try { el.focus({ preventScroll: true }); } catch (e) {}
     return true;
   }
 
@@ -60,10 +62,6 @@
       return true;
     }
     const cr = getRect(cur);
-
-    // When an input/textarea is focused, only Escape/Enter/Backspace should move focus;
-    // leave arrows to the native text widget.
-    if (isInputFocused(cur)) return false;
 
     const dir = direction;
     let candidates = [];
@@ -108,12 +106,37 @@
       return;
     }
     if (isInputFocused(el)) {
+      // TV: Enter in a text field activates the modal's primary action —
+      // "Test connection", "Sign in", "Add" — without needing to leave the box.
+      const modal = el.closest('.modal');
+      if (modal) {
+        const primary = modal.querySelector('.modal-actions .btn.primary, .modal-actions .btn.danger');
+        if (primary) { try { primary.click(); } catch (e) {} return; }
+      }
+      // Form-based prompts (explicit submit handlers) submit the form.
       const form = el.closest('form');
-      if (form) { form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); }
-      else { el.blur(); }
+      if (form && form.dataset && form.dataset.atlasSubmit === 'true') {
+        try { form.requestSubmit(); } catch (e) { form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); }
+        return;
+      }
+      // Any remaining form: never reload the page on Enter.
+      if (form) return;
+      // Search-type inputs: their own keydown listener runs; nothing to do.
       return;
     }
     try { el.click(); } catch (e) {}
+  }
+
+  function defocusInput(el, scope) {
+    // Leaving a text field: move focus somewhere sensible (modal's non-input
+    // controls, then any control) and blur the input.
+    scope = scope || document.getElementById('view');
+    try { el.blur(); } catch (e) {}
+    const all = scopeElements(scope);
+    const nonInput = all.filter(e => !isInputFocused(e));
+    const list = nonInput.length ? nonInput : all;
+    if (list.length) setFocus(list[0]);
+    else clearFocus();
   }
 
   function back(scope) {
@@ -191,6 +214,8 @@
       }
       else if (key === 'Escape' || key === 'Backspace') {
         e.preventDefault();
+        const el = getFocus();
+        if (el && isInputFocused(el)) { defocusInput(el, scope); return; }
         window.dispatchEvent(new CustomEvent('atlas:back'));
       }
       else if (key === 'Tab') {
