@@ -117,7 +117,7 @@
       }
       results.innerHTML = '<div class="eyebrow" style="margin:6px 0 10px">Directory matches</div>' + list.map(st => `
         <div class="radio-card focusable" data-name="${util().escapeAttr(st.name || '')}" data-url="${util().escapeAttr(st.url || '')}" data-logo="${util().escapeAttr(st.logo || '')}" data-uuid="${util().escapeAttr(st.stationuuid || st.uuid || '')}">
-          ${st.logo ? `<img class="radio-art" src="${util().escapeAttr(st.logo)}" alt="" onerror="this.style.display='none'">` : `<div class="radio-art">${window.AtlasIcons.icon('radio', 28)}</div>`}
+          ${st.logo ? `<img class="radio-art" src="${util().escapeAttr(st.logo)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : `<div class="radio-art">${window.AtlasIcons.icon('radio', 28)}</div>`}
           <div class="media-info">
             <div class="radio-name">${util().escapeHtml(st.name || '')}</div>
             <div class="radio-meta">${util().escapeHtml(st.genre || '')} · ${util().escapeHtml(st.country || '')}${st.bitrate ? ' · ' + st.bitrate + ' kb/s' : ''}${st.codec ? ' · ' + util().escapeHtml(st.codec) : ''}</div>
@@ -162,7 +162,7 @@
       const wrap = document.createElement('div');
       wrap.innerHTML = `<div class="eyebrow" style="margin:18px 0 10px">Saved · ${saved.filter(s => s.enabled).length} enabled</div>` + saved.map(st => `
         <div class="radio-card focusable ${st.enabled ? '' : 'disabled'}" data-id="${util().escapeAttr(st.id)}" data-name="${util().escapeAttr(st.name)}" data-url="${util().escapeAttr(st.url)}" data-logo="${util().escapeAttr(st.logo || '')}" data-enabled="${st.enabled ? '1' : ''}" data-uuid="${util().escapeAttr(st.stationuuid || '')}">
-          ${st.logo ? `<img class="radio-art" src="${util().escapeAttr(st.logo)}" alt="" onerror="this.style.display='none'">` : `<div class="radio-art">${window.AtlasIcons.icon('radio', 28)}</div>`}
+          ${st.logo ? `<img class="radio-art" src="${util().escapeAttr(st.logo)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : `<div class="radio-art">${window.AtlasIcons.icon('radio', 28)}</div>`}
           <div class="media-info">
             <div class="radio-name">${util().escapeHtml(st.name)} ${st.builtin ? '<span class="muted small">· built-in</span>' : '<span class="muted small">· custom</span>'}</div>
             <div class="radio-meta">${util().escapeHtml(st.genre || '')}${st.country ? ' · ' + util().escapeHtml(st.country) : ''}</div>

@@ -5,11 +5,14 @@
   const util = () => window.Atlas.util;
   const HC = () => window.Atlas.uiHelper;
 
+  const DISPLAY_LIMIT = 120;
+
   let state = {
     search: '',
     group: '',
     favoritesOnly: false,
     showHidden: false,
+    showAll: false,
     channels: [],
     groups: [],
     health: null,
@@ -108,35 +111,36 @@
         grid.innerHTML = HC().emptyState('No channels match', 'Try clearing the search or filter', 'search');
         return;
       }
-      grid.innerHTML = '';
-      for (const ch of items) {
-        grid.appendChild(channelCard(ch, container, ctx));
-      }
+      const shown = state.showAll ? items : items.slice(0, DISPLAY_LIMIT);
+      grid.innerHTML = shown.map(ch => channelCardHTML(ch)).join('')
+        + (items.length > shown.length ? `<button class="btn focusable" id="live-more" type="button">Show all ${items.length} channels <span style="opacity:.72">(+${items.length - shown.length} more)</span></button>` : '');
+      grid.querySelectorAll('.ch-card').forEach(el => {
+        const ch = state.channels.find(c => c.id === el.dataset.id);
+        if (ch) el.addEventListener('click', () => channelModal(ch, container, ctx));
+      });
+      const moreBtn = grid.querySelector('#live-more');
+      if (moreBtn) moreBtn.addEventListener('click', () => { state.showAll = true; redraw(); });
+    }
+
+    function channelCardHTML(ch) {
+      const now = state.epgMap[ch.id];
+      const nowText = now && now.now ? now.now.title : '';
+      const healthState = healthDot(ch);
+      return `
+        <button type="button" data-id="${util().escapeAttr(ch.id)}" class="ch-card focusable${ch.favorite ? ' favorite' : ''}">
+          <img src="${util().escapeAttr(logoUrl(ch))}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">
+          <div class="ch-info">
+            <div class="ch-name">${util().escapeHtml(ch.custom_name || ch.name || 'Channel')} ${ch.favorite ? '★' : ''}</div>
+            <div class="ch-group">${util().escapeHtml(ch.clean_group || ch.group || '')}</div>
+            ${nowText ? `<div class="ch-epg">${window.AtlasIcons.icon('clock', 13)}<span>${util().escapeHtml(nowText)}</span></div>` : ''}
+          </div>
+          <span class="health-dot ${healthState}" title="Stream health"></span>
+        </button>`;
     }
 
     function render2() {
       // reset re-render
       render(container, ctx);
-    }
-
-    function channelCard(ch, container, ctx) {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'ch-card focusable' + (ch.favorite ? ' favorite' : '');
-      const now = state.epgMap[ch.id];
-      const nowText = now && now.now ? now.now.title : '';
-      const healthState = healthDot(ch);
-      card.innerHTML = `
-        <img src="${util().escapeAttr(logoUrl(ch))}" alt="" onerror="this.style.display='none'">
-        <div class="ch-info">
-          <div class="ch-name">${util().escapeHtml(ch.custom_name || ch.name || 'Channel')} ${ch.favorite ? '★' : ''}</div>
-          <div class="ch-group">${util().escapeHtml(ch.clean_group || ch.group || '')}</div>
-          ${nowText ? `<div class="ch-epg">${window.AtlasIcons.icon('clock', 13)}<span>${util().escapeHtml(nowText)}</span></div>` : ''}
-        </div>
-        <span class="health-dot ${healthState}" title="Stream health"></span>
-      `;
-      card.addEventListener('click', () => channelModal(ch, container, ctx));
-      return card;
     }
 
     function syncFromState(c, ctx2) {
@@ -182,7 +186,7 @@
   }
 
     function resetState() {
-    state = { search: '', group: '', favoritesOnly: false, showHidden: false, channels: [], groups: [], health: null, epgMap: {} };
+    state = { search: '', group: '', favoritesOnly: false, showHidden: false, showAll: false, channels: [], groups: [], health: null, epgMap: {} };
   }
 
   async function runHealthCheck(ctx, container) {
@@ -242,6 +246,42 @@
       ctx.ui.hideOverlay();
       const sched = (scheduleRes && scheduleRes.schedule) || [];
       const srcs = (sourcesRes && sourcesRes.sources) || [];
+      const srcsList = srcs.slice(0, 8);
+
+      // Choose the best source text the server's substring matcher can honor.
+      function pickSourcePref(s, list) {
+        const same = (list || []).filter(x => (x.name || '') === (s.name || ''));
+        if (same.length > 1) return s.title || s.name || '';
+        return s.name || s.title || '';
+      }
+
+      function liveSourcesItems() {
+        return srcsList.map((s, i) => ({
+          id: 'src' + i,
+          pref: pickSourcePref(s, srcsList),
+          title: s.title || s.name || 'Source',
+          sub: [s.quality, s.format, s.latency_ms ? s.latency_ms + 'ms' : ''].filter(Boolean).join(' · '),
+          alive: s.alive,
+          health: s.health_status || 'unknown',
+        }));
+      }
+
+      function playSource(pref, chosenTitle) {
+        const items = liveSourcesItems();
+        const cfg = items.length ? {
+          label: 'Kaynaklar',
+          items,
+          currentPref: pref !== undefined ? pref : null,
+          onSelect: async (item) => playSource(item.pref, item.title),
+        } : null;
+        const url = ctx.api.liveStreamUrl(currentChannelId, pref);
+        ctx.player.playVideo(url, {
+          title: (current().custom_name || current().name || 'Live TV'),
+          sub: 'Live TV' + (chosenTitle ? ' · ' + chosenTitle : ''),
+          art: ctx.api.liveLogoUrl(currentChannelId),
+          subs: [],
+        }, { isLive: true, sources: cfg });
+      }
 
       const body = `
         <div class="list">
@@ -271,15 +311,16 @@
               </div>`).join('') || '<p class="form-note">No EPG data available.</p>'}
           </div>
         </div>
-        ${srcs.length ? `
+        ${srcsList.length ? `
         <div class="modal-section">
-          <div class="eyebrow">Stream sources</div>
+          <div class="eyebrow">Stream sources — tap a source to play it</div>
           <div class="list" style="margin-top:10px">
-            ${srcs.slice(0, 6).map(s => `
-              <div class="list-row" style="padding:12px 14px">
+            ${srcsList.map((s) => `
+              <button class="list-row focusable live-source-row" type="button" data-pref="${util().escapeAttr(pickSourcePref(s, srcsList))}" data-title="${util().escapeAttr(s.title || s.name || 'Source')}" style="padding:12px 14px;text-align:left;width:100%">
                 <span class="health-dot ${s.alive ? 'ok' : 'dead'}"></span>
                 <div class="grow"><div class="row-title">${util().escapeHtml(s.title || s.name || 'Source')}</div><div class="row-sub">${util().escapeHtml(s.quality || '')} · ${util().escapeHtml(s.format || '')}${s.latency_ms ? ' · ' + s.latency_ms + 'ms' : ''}</div></div>
-              </div>`).join('')}
+                <span class="muted">${window.AtlasIcons.icon('play', 18)}</span>
+              </button>`).join('')}
           </div>
         </div>` : ''}
       `;
@@ -310,12 +351,15 @@
               return true;
             } },
           { label: 'Play', primary: true, icon: 'play', onClick: () => {
-              const logo = ctx.api.liveLogoUrl(currentChannelId);
-              ctx.player.playVideo(ctx.api.liveStreamUrl(currentChannelId), { title: (current().custom_name || current().name || 'Live TV'), sub: 'Live TV', art: logo, subs: [] }, { isLive: true });
+              playSource();
               return true;
             } },
           { label: 'Close' },
         ],
+      });
+
+      modal.el.querySelectorAll('.live-source-row').forEach(row => {
+        row.addEventListener('click', () => playSource(row.dataset.pref, row.dataset.title));
       });
 
       async function mutatePref(id, current, ctx2, fn, toastMsg) {

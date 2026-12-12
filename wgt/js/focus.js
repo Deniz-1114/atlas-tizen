@@ -31,7 +31,7 @@
     if (active && active !== el) active.classList.remove('focused');
     active = el;
     el.classList.add('focused');
-    try { el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); } catch (e) { try { el.scrollIntoView(false); } catch (e2) {} }
+    try { el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' }); } catch (e) { try { el.scrollIntoView(false); } catch (e2) {} }
     // Native-focus inputs too: on Tizen that is what opens the on-screen
     // keyboard. focusFirst() still refuses to auto-open the keyboard on screen load.
     try { el.focus({ preventScroll: true }); } catch (e) {}
@@ -52,12 +52,14 @@
   }
 
   function move(direction, scope) {
-    scope = scope || document.getElementById('view');
+    // Default scope is the whole app: the navbar (topbar/tabbar) is reachable
+    // from the main content with the dpad, and leaving it lands back in the view.
+    scope = scope || document.body;
     const all = scopeElements(scope);
     if (all.length === 0) { clearFocus(); return false; }
 
     const cur = getFocus();
-    if (!cur) {
+    if (!cur || !all.includes(cur)) {
       setFocus(all[0]);
       return true;
     }
@@ -80,19 +82,14 @@
       } else {
         if (dy <= 2) continue; primaryAxis = 'y'; primaryDelta = dy; secondaryDelta = Math.abs(dx);
       }
-      // Filter outliers: primary must exceed secondary for a diagonal "drop" to be sane.
       if (primaryDelta < 1) continue;
       const score = primaryDelta * 2 + secondaryDelta * 0.9;
       candidates.push({ el, score });
     }
 
-    // If nothing found along the axis (e.g. wrapped rail), fall back to any element.
-    if (candidates.length === 0) {
-      const any = all.filter(el => el !== cur);
-      if (any.length === 0) return false;
-      setFocus(any[0]);
-      return true;
-    }
+    // Nothing along that axis (at the edge of the content): stay put instead of
+    // teleporting focus to an unrelated element.
+    if (candidates.length === 0) return true;
     candidates.sort((a, b) => a.score - b.score);
     setFocus(candidates[0].el);
     return true;
@@ -130,21 +127,13 @@
   function defocusInput(el, scope) {
     // Leaving a text field: move focus somewhere sensible (modal's non-input
     // controls, then any control) and blur the input.
-    scope = scope || document.getElementById('view');
+    scope = scope || document.body;
     try { el.blur(); } catch (e) {}
     const all = scopeElements(scope);
     const nonInput = all.filter(e => !isInputFocused(e));
     const list = nonInput.length ? nonInput : all;
     if (list.length) setFocus(list[0]);
     else clearFocus();
-  }
-
-  function back(scope) {
-    const el = getFocus();
-    if (el && el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA' && el.tagName !== 'SELECT') {
-      // no default
-    }
-    return true;
   }
 
   function focusFirst(scope) {
@@ -161,7 +150,7 @@
     return true;
   }
 
-  function focusInTabbar(scope) {
+  function focusInTabbar() {
     const tabs = Array.from(document.querySelectorAll('#tabbar .tab')).filter(isVisible);
     if (!tabs.length) return false;
     // keep current position if already in the tabbar
@@ -201,7 +190,7 @@
         return;
       }
 
-      const scope = modalOpen ? modalOpen : document.getElementById('view');
+      const scope = modalOpen ? modalOpen : document.body;
       const key = e.key;
 
       if (key === 'ArrowLeft') { e.preventDefault(); move('left', scope); }

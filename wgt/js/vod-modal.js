@@ -48,6 +48,73 @@
       const inLib = isInLibrary(library, det.id, vodType2);
       const provOptions = (inLib && inLib.working_providers ? inLib.working_providers : []).filter(Boolean);
       let currentSeason = seasons.length ? seasons[0].season_number : 0;
+      let currentEpisode = 1;
+      let selectedProvider = inLib ? (inLib.selected_provider || 'auto') : 'auto';
+      let sourcesCache = null;
+      let sourcesInflight = null;
+
+      // ── Kaynaklar (stream sources) panel ─────────────────────
+      function currentSeasonRef() { return currentSeason; }
+      function currentEpisodeRef() { return currentEpisode; }
+
+      async function loadSources() {
+        if (sourcesCache) {
+          const sp = selectedProvider;
+          return sourcesCache.map(it => ({ ...it, current: it.id === sp }));
+        }
+        if (sourcesInflight) return sourcesInflight;
+        const params = {
+          type: vodType2, tmdbId: det.id, title,
+          originalTitle: det.original_title, year,
+          season: currentSeasonRef() || 1,
+          episode: currentEpisodeRef() || 1,
+        };
+        sourcesInflight = ctx.api.sources(params, { timeout: 30000 })
+          .then(res => {
+            const list = (res && res.sources) || [];
+            sourcesCache = [
+              { id: 'auto', title: 'Auto (best available)', sub: 'Server picks the best working source' },
+              ...list.map(it => ({
+                id: String(it.provider_id || 'auto'),
+                title: it.provider_name || it.provider_id || 'Source',
+                sub: [it.quality, it.format, it.has_subtitles ? 'Subtitles' : ''].filter(Boolean).join(' · '),
+                alive: true,
+                health: 'ok',
+              })),
+            ];
+            const sp = selectedProvider;
+            return sourcesCache.map(it => ({ ...it, current: it.id === sp }));
+          })
+          .catch(() => [])
+          .finally(() => { sourcesInflight = null; });
+        return sourcesInflight;
+      }
+
+      function sourcesConfig() {
+        return { label: 'Kaynaklar', items: null, load: loadSources, onSelect: onSelectSource, currentPref: selectedProvider };
+      }
+
+      function onSelectSource(item) {
+        const id = (item && item.id) ? item.id : 'auto';
+        selectedProvider = id;
+        sourcesCache = null;
+        if (inLib) {
+          try { ctx.api.libraryProvider(inLib.id, id).catch(() => {}); } catch (e) {}
+        }
+        doPlay(currentSeasonRef(), currentEpisodeRef(), id);
+      }
+
+      function doPlay(season, episode, provider) {
+        const s = season || 1;
+        const e = episode || 1;
+        const titleSub = vodType2 === 'series' || vodType2 === 'anime' ? `S${pad(s)}E${pad(e)}` : '';
+        const providerParam = provider || (inLib ? (inLib.selected_provider || 'auto') : 'auto');
+        const url = ctx.api.streamUrl({ type: vodType2, tmdbId: det.id, title, originalTitle: det.original_title, year, season: s, episode: e, provider: providerParam });
+        const subs = vodType2 === 'series' || vodType2 === 'anime'
+          ? [{ url: ctx.api.subtitleUrl({ type: vodType2, tmdbId: det.id, title, originalTitle: det.original_title, year, season: s, episode: e, lang: 'tr', format: 'vtt' }), label: 'Türkçe', lang: 'tr', default: true }]
+          : [{ url: ctx.api.subtitleUrl({ type: vodType2, tmdbId: det.id, title, originalTitle: det.original_title, year, lang: 'tr', format: 'vtt' }), label: 'Türkçe', lang: 'tr', default: true }];
+        ctx.player.playVideo(url, { title: `${title}${titleSub ? ' — ' + titleSub : ''}`, sub: year + ' · ' + vodType2, art: poster, subs }, { sources: sourcesConfig() });
+      }
 
       const modal = ctx.ui.modal({
         title: title,
@@ -55,7 +122,7 @@
         sub: `<span class="kicker">${util().escapeHtml(vodType2)}</span> ${year ? `<span class="chip">${util().escapeHtml(year)}</span>` : ''} ${rating ? `<span class="chip good">★ ${Number(rating).toFixed(1)}</span>` : ''}`,
         body: `
           <div style="display:flex;gap:20px;align-items:flex-start">
-            ${poster ? `<img src="${util().escapeAttr(poster)}" alt="${util().escapeAttr(title)}" style="width:132px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,0.5);flex-shrink:0">` : ''}
+            ${poster ? `<img src="${util().escapeAttr(poster)}" alt="${util().escapeAttr(title)}" loading="lazy" decoding="async" onerror="this.style.display='none'" style="width:132px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,0.5);flex-shrink:0">` : ''}
             <div style="flex:1;min-width:0">
               ${overview ? `<p class="modal-sub" style="line-height:1.55">${util().escapeHtml(overview)}</p>` : `<p class="modal-sub" style="opacity:.7">No description available.</p>`}
               ${seasons.length ? `<div style="margin-top:14px" id="episodes-summary"></div>` : ''}
@@ -106,36 +173,22 @@
           const playBtn = root.querySelector('#vod-play-btn');
           const playLabel = root.querySelector('#vod-play-label');
 
-          function doPlay(season, episode) {
-            const s = season || 1;
-            const e = episode || 1;
-            const titleSub = vodType2 === 'series' || vodType2 === 'anime' ? `S${pad(s)}E${pad(e)}` : '';
-            const url = ctx.api.streamUrl({ type: vodType2, tmdbId: det.id, title, originalTitle: det.original_title, year, season: s, episode: e, provider: inLib ? (inLib.selected_provider || 'auto') : 'auto' });
-            const subs = vodType2 === 'series' || vodType2 === 'anime'
-              ? [{ url: ctx.api.subtitleUrl({ type: vodType2, tmdbId: det.id, title, originalTitle: det.original_title, year, season: s, episode: e, lang: 'tr', format: 'vtt' }), label: 'Türkçe', lang: 'tr', default: true }]
-              : [{ url: ctx.api.subtitleUrl({ type: vodType2, tmdbId: det.id, title, originalTitle: det.original_title, year, lang: 'tr', format: 'vtt' }), label: 'Türkçe', lang: 'tr', default: true }];
-            ctx.player.playVideo(url, { title: `${title}${titleSub ? ' — ' + titleSub : ''}`, sub: year + ' · ' + vodType2, art: poster, subs });
-            closeModal();
-          }
-
           playBtn && playBtn.addEventListener('click', () => {
             if (vodType2 === 'series' || vodType2 === 'anime') {
-              doPlay(currentSeason, selectedEpisode());
+              doPlay(currentSeasonRef(), currentEpisodeRef());
             } else {
               doPlay(1, 1);
             }
+            closeModal();
           });
 
-          let selectedEpisodeNum = 1;
-
-          function selectedEpisode() { return selectedEpisodeNum; }
 
           // Seasons button → expand season list
           const seasonsBtn = root.querySelector('#vod-seasons-btn');
           if (seasonsBtn) {
-            seasonsBtn.addEventListener('click', () => renderSeasonZone(root, seasonZone, seasons, det, selectedSeasonRef, (s, eps) => {
+            seasonsBtn.addEventListener('click', () => renderSeasonZone(root, seasonZone, seasons, det, currentSeasonRef, (s, eps) => {
               currentSeason = s;
-              selectedEpisodeNum = eps;
+              currentEpisode = eps;
               playLabel.textContent = `${det.title} — S${pad(s)}E${pad(eps)}`;
             }));
           }
@@ -282,8 +335,6 @@
       });
       loadSeason(currentSeasonRef());
     }
-
-    function currentSeasonRef() { return currentSeason; }
 
     // Initial zone hidden until Seasons button pressed; close button must also close details modal.
     function closeModal() { window.dispatchEvent(new Event('atlas:back')); }

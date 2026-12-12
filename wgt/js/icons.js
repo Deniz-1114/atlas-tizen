@@ -4,6 +4,7 @@
 
   const I = {
     home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5.5v-6h3v6H19V9.5"/>',
+    list: '<path d="M8.5 6.5h12M8.5 12h12M8.5 17.5h12"/><circle cx="3.6" cy="6.5" r="1.15"/><circle cx="3.6" cy="12" r="1.15"/><circle cx="3.6" cy="17.5" r="1.15"/>',
     live: '<circle cx="12" cy="12" r="1.6"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9"/><path d="M16.5 7.5a6.4 6.4 0 0 1 0 9"/><path d="M4.8 4.8a10.2 10.2 0 0 0 0 14.4"/><path d="M19.2 4.8a10.2 10.2 0 0 1 0 14.4"/>',
     play: '<path d="M8 5.5v13l11-6.5-11-6.5z"/>',
     pause: '<path d="M9 5.5v13"/><path d="M15 5.5v13"/>',

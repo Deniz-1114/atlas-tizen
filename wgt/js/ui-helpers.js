@@ -17,7 +17,7 @@
     const backdrop = (item && item.backdrop_url) || meta.backdrop || '';
     const badge = type ? `<span class="badge">${esc(String(type))}</span>` : '';
     const fav = meta.favorite ? '<span class="badge" style="background:#F8B477;color:#1A0E08">★</span>' : '';
-    const content = poster ? `<img class="poster" src="${esc(poster)}" alt="${esc(title)}">` : `<div class="poster-placeholder">${esc((title || '?').slice(0, 2).toUpperCase())}</div>`;
+    const content = poster ? `<img class="poster" src="${esc(poster)}" alt="${esc(title)}" loading="lazy" decoding="async" onerror="this.style.display='none'">` : `<div class="poster-placeholder">${esc((title || '?').slice(0, 2).toUpperCase())}</div>`;
     return `
       <div class="card rail-card focusable ${opts.cls || ''}" data-id="${esc(meta.id || '')}" data-tmdb="${(item && item.id) || ''}" data-type="${esc(type || '')}">
         <div class="poster-bg">${badge}${fav}${content}</div>

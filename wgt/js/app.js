@@ -33,6 +33,47 @@
 
   /* ── Modal ───────────────────────────────────────────────────── */
 
+  function rectVisibleEl(el) {
+    if (!el || !el.isConnected) return false;
+    try { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1; } catch (e) { return false; }
+  }
+
+  // The element that opened the modal — focus returns to it on close so the
+  // dpad user stays where they were instead of jumping to the top of the screen.
+  function pickModalTrigger() {
+    try {
+      const a = document.activeElement;
+      if (!a || a === document.body || !a.closest) return null;
+      if (a.closest('#view') || a.closest('#tabbar') || a.closest('.topbar')) return a;
+      // Allow triggers inside an already-open modal (nested pickers).
+      if (a.closest('.modal')) return a;
+      return null;
+    } catch (e) { return null; }
+  }
+
+  function focusNext(stack, top) {
+    // Focus restoration on modal close. Order: the element that opened this
+    // modal (when it lives in the modal underneath or the app still shows it),
+    // then the next modal's trigger/first control, then the first view control.
+    setTimeout(() => {
+      try {
+        const trigger = top && top.trigger;
+        const stackRemains = stack.length > 0;
+        if (trigger && rectVisibleEl(trigger)) {
+          if (!stackRemains) { window.Atlas.focus.setFocus(trigger); return; }
+          const next = stack[stack.length - 1];
+          if (next && next.el && next.el.contains(trigger)) { window.Atlas.focus.setFocus(trigger); return; }
+        }
+        if (stackRemains) {
+          const next = stack[stack.length - 1];
+          const all = Array.from(next.el.querySelectorAll('.focusable')).filter(e => !e.disabled && rectVisibleEl(e));
+          if (all.length) { window.Atlas.focus.setFocus(all[0]); return; }
+        }
+      } catch (e) {}
+      try { window.Atlas.focus.focusFirst(document.getElementById('view')); } catch (e) {}
+    }, 60);
+  }
+
   function closeModal() {
     if (!modalStack.length) return;
     const top = modalStack.pop();
@@ -44,19 +85,7 @@
       const root0 = document.getElementById('modal-root');
       root0 && root0.classList.add('hidden');
     }
-    // If this is not the root modal, focus the next modal underneath.
-    if (modalStack.length) {
-      const next = modalStack[modalStack.length - 1];
-      setTimeout(() => {
-        try {
-          const all = Array.from(next.el.querySelectorAll('.focusable')).filter(e => !e.disabled);
-          if (all.length) window.Atlas.focus.setFocus(all[0]);
-        } catch (e) {}
-      }, 60);
-      return;
-    }
-    // Restore focus to the background screen
-    setTimeout(() => { try { window.Atlas.focus.focusFirst(document.getElementById('view')); } catch (e) {} }, 60);
+    focusNext(modalStack, top);
   }
 
   function modal(opts) {
@@ -88,12 +117,15 @@
     stackRoot.appendChild(el);
     stackRoot.classList.remove('hidden');
 
+    const trigger = pickModalTrigger();
+
     const handle = {
       root: backdrop,
       el: el,
       close: () => closeModal(),
       onClose: opts.onClose,
       done: false,
+      trigger: trigger,
     };
     modalStack.push(handle);
 
