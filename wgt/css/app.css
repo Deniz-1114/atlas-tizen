@@ -422,3 +422,84 @@ textarea.input { resize: none; min-height: 120px; font-size: 15px; user-select: 
 .player-sources-empty { text-align: center; color: #9FB0C4; font-size: 15px; padding: 28px 14px; }
 .player-sources-loading { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 34px 16px; color: #9FB0C4; font-size: 15px; }
 .player-sources-loading .spinner { margin: 0; }
+
+/* ── Core-parity: continue watching / genres / catalog / search / overlays ── */
+
+/* Continue watching carousel card */
+.cw-card { position: relative; }
+.cw-progress { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: rgba(10,16,29,0.55); }
+.cw-progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), #F8B477); border-radius: 0 2px 2px 0; }
+.cw-remain { color: var(--primary); font-weight: 700; }
+.cw-remove {
+  position: absolute; top: 8px; right: 8px; z-index: 2;
+  width: 30px; height: 30px; border-radius: 9px;
+  background: rgba(10,16,29,0.75); border: 1px solid var(--line);
+  color: var(--text-dim); display: flex; align-items: center; justify-content: center;
+  cursor: pointer; padding: 0;
+}
+.cw-remove:hover { color: #FFB2B2; border-color: rgba(239,107,107,0.55); }
+.cw-remove svg { width: 13px; height: 13px; }
+
+/* Genre chips row */
+.genre-chips { display: flex; gap: 10px; overflow-x: auto; padding: 12px 4px 10px; scrollbar-width: none; }
+.genre-chips::-webkit-scrollbar { display: none; }
+
+/* See All pill inside rail titles */
+.rail-title { display: flex; align-items: center; gap: 12px; }
+.rail-title .rail-title-text { flex: 0 1 auto; }
+.rail-seeall {
+  margin-left: auto; align-self: center;
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.3px;
+  color: var(--primary); background: rgba(245,152,121,0.10);
+  border: 1px solid rgba(245,152,121,0.4); border-radius: 999px;
+  padding: 8px 14px; cursor: pointer; white-space: nowrap;
+}
+.rail-seeall:hover { background: rgba(245,152,121,0.18); }
+.rail-seeall.focused { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Catalog / search chip rows */
+.chip-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+/* Live fallback banner */
+.live-banner, #live-status-banner {
+  position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+  z-index: 12; pointer-events: none;
+  background: rgba(10,16,29,0.88); border: 1px solid rgba(125,211,252,0.45);
+  color: #BFE3FF; border-radius: 999px; padding: 10px 18px;
+  font-size: 14px; font-weight: 600; letter-spacing: 0.2px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  display: flex; align-items: center; gap: 10px;
+}
+.live-banner::before, #live-status-banner::before {
+  content: ""; width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid rgba(125,211,252,0.35); border-top-color: #7DD3FC;
+  animation: live-spin 0.9s linear infinite;
+}
+@keyframes live-spin { to { transform: rotate(360deg); } }
+
+/* Auto-next episode countdown overlay */
+#auto-next-countdown {
+  position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%);
+  z-index: 13; width: min(420px, calc(100% - 48px));
+  background: rgba(10,16,29,0.94); border: 1px solid rgba(245,152,121,0.5);
+  border-radius: var(--radius-md); padding: 18px 20px;
+  box-shadow: 0 18px 60px rgba(0,0,0,0.55); text-align: center;
+  backdrop-filter: blur(8px);
+}
+#auto-next-countdown .an-kicker { font-size: 11px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: var(--primary); }
+#auto-next-countdown .an-title { font-size: 21px; font-weight: 800; color: var(--text); margin-top: 6px; }
+#auto-next-countdown .an-sub { font-size: 12px; color: var(--text-dim); margin-top: 3px; }
+#auto-next-countdown .an-progress { height: 4px; border-radius: 99px; background: var(--surface-3); margin: 12px 2px 8px; overflow: hidden; }
+#auto-next-countdown .an-progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), #F8B477); transition: width 1s linear; }
+#auto-next-countdown .an-count { font-size: 13px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; margin-bottom: 10px; }
+#auto-next-countdown .an-actions { display: flex; gap: 10px; justify-content: center; }
+#auto-next-countdown .btn { padding: 10px 18px; font-size: 14px; }
+
+/* Search screen tweaks */
+#search-input { font-size: 20px; padding: 16px 18px; border-radius: 14px; }
+#search-trending .grid, #search-results .grid { margin-top: 6px; }
+#search-results .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+#search-results .grid .rail-card h3 { font-size: 13px; padding: 7px 7px 2px; min-height: 34px; }
+#search-results .grid .meta { font-size: 11px; padding: 0 7px 9px; }
+.hidden { display: none !important; }

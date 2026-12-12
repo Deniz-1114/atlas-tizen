@@ -4,8 +4,11 @@ A TV-first client for the **Atlas Server** / **anthology-dav** engine
 (Android app, embedded Go server). It connects to a running Atlas server
 and surfaces every feature the server exposes:
 
-- **Home** — server health (status chip), hero + trending/popular rails (TMDB), quick actions
-- **Live TV** — full channel catalog, groups, favorites, hidden channels, per-channel health, EPG now/next, schedule, stream sources, bulk actions, per-channel prefs
+- **Home** — server health (status chip), hero, continue-watching rail (resume), genre chips + genre discovery, sectioned carousels (library/trending/popular movies/series/anime/top-rated) with See All → catalog, quick actions
+- **Search** — dedicated Ara screen: query input, type filters (Tümü/Filmler/Diziler/Animeler), "Sadece oynanabilir" source-availability check, recent searches, trending preview
+- **Catalog** — paginated discovery grid with See All navigation, type chips (Tümü/Filmler/Diziler), pagination button + auto-load near the end, person credits (Filmografi)
+- **Live TV** — full channel catalog, groups, favorites, hidden channels, per-channel health, EPG now/next, schedule, stream sources, bulk actions, per-channel prefs, live fallback/retry with banner + reliable provider switch
+- **Player** — resume position (saved every ~10s + on stop/end), continue-watching, auto-next episode with 5s countdown, source reliability feedback, sources panel
 - **Media** — local audio/video files (Range seeking), upload, delete, playlists (`media.m3u`)
 - **Radio** — Radio Browser directory (search, country), import/click-report, saved custom stations, playlist (`radio.m3u`)
 - **Music** — YouTube audio search + playback via `/api/music/*` (search/resolve/stream)
@@ -28,15 +31,18 @@ wgt/
 ├── js/
 │   ├── icons.js        # ~55 inline SVG icons (Fraunces-free, self-contained)
 │   ├── util.js         # escapeHtml/fmtBytes/fmtDuration/copyText/debounce/...
+│   ├── store.js        # localStorage resume positions, continue-watching, source reliability, recent searches
 │   ├── state.js        # localStorage settings (serverUrl, credentials, session, theme)
 │   ├── ui-helpers.js   # shared card/rail/stat/empty-state templates
 │   ├── api.js          # every /api/* route the server exposes (auth, status, live, media, radio, music, tmdb, library, backup, ui-prefs)
 │   ├── focus.js        # TV D-pad navigation engine (arrows/Enter/Back)
-│   ├── player.js       # video/audio player: native HLS → hls.js fallback, OSD, seek, volume, subtitles
+│   ├── player.js       # video/audio player: native HLS → hls.js fallback, OSD, seek, volume, subtitles, resume + auto-next countdown
 │   ├── vod-modal.js    # shared VOD details modal (used by Home and Library)
 │   ├── screens/
-│   │   ├── home.js     # server stats + hero + rails + quick actions
-│   │   ├── live.js     # catalog, favorites, groups, health, EPG, schedule, sources
+│   │   ├── home.js     # stats + hero + continue watching + genre chips/discovery + See All rails + quick actions
+│   │   ├── catalog.js  # paginated See All grid (discover + person credits) with type chips
+│   │   ├── search.js   # dedicated search screen (filters, playable check, recents, trending preview)
+│   │   ├── live.js     # catalog, favorites, groups, health, EPG, schedule, sources, live fallback/retry
 │   │   ├── media.js    # local files, upload/delete, playlists
 │   │   ├── radio.js    # directory search, custom stations, playlists
 │   │   ├── music.js    # YouTube search + playback

@@ -90,7 +90,10 @@
     // live re-render after pref mutation
     const onRefresh = () => { syncFromState(container, ctx); };
     window.addEventListener('atlas:live-refresh', onRefresh);
-    if (ctx.cleanup) ctx.cleanup(() => window.removeEventListener('atlas:live-refresh', onRefresh));
+    if (ctx.cleanup) ctx.cleanup(() => {
+      window.removeEventListener('atlas:live-refresh', onRefresh);
+      if (liveFallbackCleanup) { try { liveFallbackCleanup(); } catch (e) {} liveFallbackCleanup = null; }
+    });
 
     // summary
     const health = await healthPromise.catch(() => null);
@@ -189,6 +192,24 @@
     state = { search: '', group: '', favoritesOnly: false, showHidden: false, showAll: false, channels: [], groups: [], health: null, epgMap: {} };
   }
 
+  // Singleton live-fallback listener trio, owned by the live screen (not per modal).
+  let liveFallbackCleanup = null;
+
+  function registerLiveFallback(handlers) {
+    if (liveFallbackCleanup) {
+      try { liveFallbackCleanup(); } catch (e) {}
+      liveFallbackCleanup = null;
+    }
+    window.addEventListener('atlas:playback-error', handlers.error);
+    window.addEventListener('atlas:playback-ready', handlers.ready);
+    window.addEventListener('atlas:playback-end', handlers.ended);
+    liveFallbackCleanup = () => {
+      window.removeEventListener('atlas:playback-error', handlers.error);
+      window.removeEventListener('atlas:playback-ready', handlers.ready);
+      window.removeEventListener('atlas:playback-end', handlers.ended);
+    };
+  }
+
   async function runHealthCheck(ctx, container) {
     const btn = container.querySelector('#btn-check');
     if (btn) { btn.disabled = true; btn.innerHTML = window.AtlasIcons.icon('refresh', 18) + 'Checking…'; }
@@ -267,13 +288,71 @@
         })).sort((a, b) => (b.alive === true ? 1 : 0) - (a.alive === true ? 1 : 0));
       }
 
+      // ── Live fallback state (mirrors Android PlayerScreen) ──────
+      let banner = null;            // { el, clearTimer }
+      let retryCount = 0;           // ≤ 1 retry before provider switch
+      const triedProviders = new Set();
+      let currentProvider = null;   // provider/source name of the current attempt
+      let genToken = 0;             // generation token cancels stale timeouts
+
+      function sourceReliabilityScore(providerName) {
+        const store = window.Atlas && window.Atlas.store;
+        if (!store || !providerName) return 0.5;
+        try { return store.reliabilityScore(providerName); } catch (e) { return 0.5; }
+      }
+
+      function setBanner(text) {
+        const playerRoot = document.getElementById('player');
+        if (!playerRoot) return;
+        if (!banner) {
+          banner = { el: null, clearTimer: null };
+        }
+        if (!text) {
+          clearTimeout(banner.clearTimer);
+          if (banner.el) { banner.el.remove(); banner.el = null; }
+          return;
+        }
+        if (!banner.el) {
+          banner.el = document.createElement('div');
+          banner.el.id = 'live-status-banner';
+          playerRoot.appendChild(banner.el);
+        }
+        banner.el.textContent = text;
+      }
+
+      function clearBanner(delayMs) {
+        clearTimeout(banner && banner.clearTimer);
+        banner = banner || {};
+        banner.clearTimer = setTimeout(() => setBanner(null), delayMs || 2600);
+      }
+
+      function clearBannerImmediate() {
+        clearTimeout(banner && banner.clearTimer);
+        if (banner && banner.el) { banner.el.remove(); banner.el = null; }
+      }
+
+      function fallbackSources() {
+        const items = liveSourcesItems();
+        const tried = new Set(triedProviders);
+        return items
+          .filter(it => !tried.has(String(it.title || it.pref || '').toLowerCase()) && !tried.has(String(it.pref || '').toLowerCase()))
+          .sort((a, b) => {
+            const aliveScore = (b.alive === true ? 1 : 0) - (a.alive === true ? 1 : 0);
+            if (aliveScore !== 0) return aliveScore;
+            return sourceReliabilityScore(b.title || b.pref) - sourceReliabilityScore(a.title || a.pref);
+          });
+      }
+
       function playSource(pref, chosenTitle) {
         const items = liveSourcesItems();
+        const provider = (chosenTitle || pref || '').trim() || null;
+        currentProvider = provider;
+        triedProviders.add(String(provider || '').toLowerCase());
         const cfg = items.length ? {
           label: 'Kaynaklar',
           items,
           currentPref: pref !== undefined ? pref : null,
-          onSelect: async (item) => playSource(item.pref, item.title),
+          onSelect: async (item) => { currentProvider = item.title || item.pref; retryCount = 0; triedProviders.delete(String(currentProvider || '').toLowerCase()); triedProviders.add(String(pref || '').toLowerCase()); playSource(item.pref, item.title); },
         } : null;
         const url = ctx.api.liveStreamUrl(currentChannelId, pref);
         ctx.player.playVideo(url, {
@@ -281,8 +360,66 @@
           sub: 'Live TV' + (chosenTitle ? ' · ' + chosenTitle : ''),
           art: ctx.api.liveLogoUrl(currentChannelId),
           subs: [],
-        }, { isLive: true, sources: cfg });
+        }, { isLive: true, sources: cfg, provider });
       }
+
+      // ── Error + ready handling (live fallback) ─────────────────
+      async function handleLiveError() {
+        if (!isLiveOpen()) return;
+        const token = ++genToken;
+        retryCount++;
+        if (retryCount <= 1) {
+          setBanner('Bağlantı yenileniyor…');
+          setTimeout(() => {
+            if (token !== genToken || !isLiveOpen()) return;
+            setBanner(null);
+            playSource();
+          }, 1200);
+          return;
+        }
+        // Retry exhausted → switch to the best untried reliable source.
+        const triedCount = triedProviders.size;
+        if (triedCount <= 3) {
+          setBanner('Alternatif kaynak aranıyor…');
+          const fallbacks = fallbackSources();
+          const fallback = fallbacks[0];
+          if (fallback) {
+            const fallbackName = fallback.title || fallback.pref || '';
+            triedProviders.add(String(fallbackName).toLowerCase());
+            setBanner(`Yedek kaynağa geçildi: ${fallbackName}`);
+            clearTimeout(banner.clearTimer);
+            banner.clearTimer = setTimeout(() => setBanner(null), 3200);
+            playSource(fallback.pref, fallbackName);
+            return;
+          }
+        }
+        setBanner(null);
+        ctx.ui.toast('Canlı yayın başlatılamadı — uygun kaynak bulunamadı', 'error', 4200);
+      }
+
+      function isLiveOpen() {
+        try {
+          const p = ctx.player && ctx.player.state ? ctx.player.state() : null;
+          return !!(p && p.isLive);
+        } catch (e) { return false; }
+      }
+
+      function onReady() {
+        // Playback ready — reset retry state, clear the banner (Android clears after 2.5s).
+        retryCount = 0;
+        genToken++;
+        if (banner && banner.el) setBanner(null);
+      }
+
+      registerLiveFallback({
+        error: () => { void handleLiveError(); },
+        ready: () => onReady(),
+        ended: () => {
+          clearBannerImmediate();
+          retryCount = 0;
+          genToken++;
+        },
+      });
 
       const body = `
         <div class="list">
@@ -331,6 +468,10 @@
         sub: util().escapeHtml(ch.clean_group || ch.group || ''),
         wide: true,
         body,
+        onClose: () => {
+          // The modal closing (e.g. Play pressed) must NOT kill the fallback —
+          // the stream keeps playing in the player. Keep the singleton listeners.
+        },
         actions: [
           { label: ch.favorite ? 'Unfavorite' : '★ Favorite', primary: false, icon: 'star', onClick: () => { mutatePref(currentChannelId, current(), ctx, ch => ({ favorite: !ch.favorite }), 'Favorite updated'); return true; } },
           { label: ch.hidden ? 'Unhide' : 'Hide', icon: ch.hidden ? 'eye' : 'eyeOff', danger: !ch.hidden, onClick: () => { mutatePref(currentChannelId, current(), ctx, ch => ({ hidden: !ch.hidden }), 'Visibility updated'); return true; } },

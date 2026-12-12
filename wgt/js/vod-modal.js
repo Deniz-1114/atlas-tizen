@@ -54,6 +54,36 @@
       let sourcesCache = null;
       let sourcesInflight = null;
 
+      const seasonEpisodeCounts = {};
+      for (const s of seasons) {
+        const n = Number(s && s.season_number) || 0;
+        const c = Number(s && s.episode_count) || 0;
+        if (n > 0 && c > 0) seasonEpisodeCounts[n] = c;
+      }
+      const isSeries = vodType2 === 'series' || vodType2 === 'anime';
+      const seasonCount = (n) => seasonEpisodeCounts[n] || 0;
+
+      // Build a PlaybackArgs-like object the store + player understand.
+      function buildArgs(s, e) {
+        const isSeriesPlay = vodType2 === 'series' || vodType2 === 'anime';
+        const subtitle = isSeriesPlay ? `S${pad(s)}E${pad(e)}` : '';
+        return {
+          isLive: false,
+          mediaType: vodType2,
+          tmdbId: det.id,
+          title,
+          originalTitle: det.original_title || '',
+          year: year || '',
+          season: isSeriesPlay ? (s || 1) : 1,
+          episode: isSeriesPlay ? (e || 1) : 1,
+          totalEpisodes: isSeriesPlay ? (seasonCount(s) || 1) : 1,
+          seasonEpisodeCounts: Object.assign({}, seasonEpisodeCounts),
+          posterUrl: poster,
+          backdropUrl: backdropUrl,
+          subtitle,
+        };
+      }
+
       function audioBadge(it) {
         if (it && it.audio_label) return it.audio_label;
         if (it && it.audio_type === 'dub') return 'Dublaj';
@@ -120,15 +150,27 @@
       function doPlay(season, episode, provider, audio) {
         const s = season || 1;
         const e = episode || 1;
-        const isSeries = vodType2 === 'series' || vodType2 === 'anime';
-        const titleSub = isSeries ? `S${pad(s)}E${pad(e)}` : '';
+        const isSeriesPlay = vodType2 === 'series' || vodType2 === 'anime';
+        const titleSub = isSeriesPlay ? `S${pad(s)}E${pad(e)}` : '';
         const providerParam = provider || (inLib ? (inLib.selected_provider || 'auto') : 'auto');
         const audioParam = audio !== undefined ? audio : (selectedAudio || 'auto');
         const url = ctx.api.streamUrl({ type: vodType2, tmdbId: det.id, title, originalTitle: det.original_title, year, season: s, episode: e, provider: providerParam, audio: audioParam === 'auto' ? undefined : audioParam });
         const subBase = { type: vodType2, tmdbId: det.id, title, originalTitle: det.original_title, year, lang: 'tr', format: 'vtt', provider: providerParam };
-        if (isSeries) { subBase.season = s; subBase.episode = e; }
+        if (isSeriesPlay) { subBase.season = s; subBase.episode = e; }
         const subs = [{ url: ctx.api.subtitleUrl(subBase), label: 'Türkçe', lang: 'tr', default: true }];
-        ctx.player.playVideo(url, { title: `${title}${titleSub ? ' — ' + titleSub : ''}`, sub: year + ' · ' + vodType2, art: poster, subs }, { sources: sourcesConfig() });
+        const args = buildArgs(s, e);
+        const meta = { title: `${title}${titleSub ? ' — ' + titleSub : ''}`, sub: year + ' · ' + vodType2, art: poster, subs };
+        const playOpts = {
+          sources: sourcesConfig(),
+          provider: providerParam === 'auto' ? null : providerParam,
+          continueWatching: args,
+          onNext: (next) => {
+            const ns = (next && next.season) || s;
+            const ne = (next && next.episode) || e;
+            doPlay(ns, ne, providerParam, audioParam);
+          },
+        };
+        return ctx.player.playVideo(url, meta, playOpts);
       }
 
       const modal = ctx.ui.modal({

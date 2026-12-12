@@ -34,6 +34,15 @@
     isLive: false,
     mode: null,
     sources: null,        // { label, items, load, onSelect, currentPref, open, loading, activeIndex }
+    continueArgs: null,   // continue-watching args (non-live video plays only)
+    resumeKey: null,
+    resumeSeek: null,     // ms to seek once metadata is known
+    provider: null,
+    feedbackRecorded: false,  // source success recorded this play
+    lastContinueMs: 0,
+    onNext: null,
+    nextTimer: null,
+    nextEl: null,
   };
 
   function iconRefresh() {
@@ -282,6 +291,35 @@
     if (OSDSources) OSDSources.classList.remove('active');
   }
 
+  function recordSourceOnceReady() {
+    if (state.feedbackRecorded) return;
+    state.feedbackRecorded = true;
+    recordSourceFeedback(state.provider, true);
+    window.dispatchEvent(new CustomEvent('atlas:playback-ready', { detail: { url: state.current ? state.current.url : undefined } }));
+  }
+
+  function getResumeMs(key) {
+    if (!key) return 0;
+    const s = store();
+    if (!s) return 0;
+    try { return Math.max(0, Number(s.getResume(key)) || 0); } catch (e) { return 0; }
+  }
+
+  function maybeSeekResume() {
+    const targetMs = state.resumeSeek;
+    if (!targetMs || targetMs < 10000) return;
+    if (state.mode !== 'video') return;
+    try {
+      const targetSec = targetMs / 1000;   // store is ms, video.currentTime is seconds
+      if (isFinite(VIDEO.duration) && VIDEO.duration > 0) {
+        VIDEO.currentTime = Math.min(targetSec, Math.max(0, VIDEO.duration - 1));
+      } else {
+        VIDEO.currentTime = targetSec;
+      }
+      state.resumeSeek = 0;
+    } catch (e) {}
+  }
+
   /* ── HLS / video / audio ──────────────────────────────────────── */
 
   function teardownHls() {
@@ -323,6 +361,11 @@
    * Play a video URL (VOD / live TV / video media).
    * meta: { title, sub, art, subs: [{url, label, lang, default}] }
    * opts.sources: { label, items[]|load(), onSelect, currentPref } — Kaynaklar panel.
+   * opts.resumeKey / opts.resumeMs — seek to resume position once metadata is known.
+   * opts.continueWatching — args { mediaType, tmdbId, title, originalTitle, year, season, episode,
+   *   posterUrl, backdropUrl, subtitle, totalEpisodes, seasonEpisodeCounts } — saved every ~10s,
+   *   updated on pause/stop, and completed on end.
+   * opts.provider — stream provider id used for reliability feedback (record on ready/error).
    */
   async function playVideo(url, meta, opts = {}) {
     const resolvedState = { url, meta };
@@ -332,6 +375,14 @@
     state.mode = 'video';
     state.isLive = !!opts.isLive;
     state.sources = normalizeSources(opts);
+    state.continueArgs = (!state.isLive && opts.continueWatching) ? Object.assign({}, opts.continueWatching) : null;
+    state.resumeKey = opts.resumeKey || (state.isLive ? null : (state.continueArgs && store() ? store().resumeKeyOf(state.continueArgs.mediaType, state.continueArgs.tmdbId, state.continueArgs.season, state.continueArgs.episode) : null));
+    state.resumeSeek = state.isLive ? null : getResumeMs(state.resumeKey);
+    state.provider = opts.provider || null;
+    state.feedbackRecorded = false;
+    state.lastContinueMs = 0;
+    state.onNext = (typeof opts.onNext === 'function') ? opts.onNext : null;
+    clearAutoNext();
     hideSourcesPanel();
     setMeta(meta);
     OSD.classList.remove('osd-hidden');
@@ -369,18 +420,31 @@
       hls = new Hls({ debug: false, enableWorker: true, lowLatencyMode: !!opts.isLive });
       hls.loadSource(url);
       hls.attachMedia(VIDEO);
-      hls.on(Hls.Events.MANIFEST_PARSED, () => { VIDEO.play().catch(() => {}); });
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        setStatus('');
+        maybeSeekResume();
+        recordSourceOnceReady();
+        VIDEO.play().catch(() => {});
+      });
       hls.on(Hls.Events.ERROR, (evt, data) => {
         if (data && data.fatal) {
           setStatus('Playback error: ' + (data.details || 'stream failed'), true);
+          recordSourceFeedback(state.provider, false);
           window.dispatchEvent(new CustomEvent('atlas:playback-error', { detail: { reason: data.details } }));
         }
       });
     } else {
       VIDEO.src = url;
-      VIDEO.addEventListener('canplay', () => { setStatus(''); VIDEO.play().catch(() => {}); }, { once: true });
+      VIDEO.addEventListener('canplay', () => {
+        setStatus('');
+        maybeSeekResume();
+        recordSourceOnceReady();
+        VIDEO.play().catch(() => {});
+      }, { once: true });
+      VIDEO.addEventListener('loadedmetadata', () => { maybeSeekResume(); }, { once: true });
       VIDEO.addEventListener('error', () => {
         setStatus('Cannot play this stream (unsupported codec or unreachable server)', true);
+        recordSourceFeedback(state.provider, false);
         window.dispatchEvent(new CustomEvent('atlas:playback-error', { detail: {} }));
       }, { once: true });
       VIDEO.play().catch(() => {});
@@ -429,10 +493,23 @@
   }
 
   function stop() {
+    // Save continue-watching at the moment of stopping (Android disposes similarly).
+    if (state.continueArgs) {
+      try {
+        const el = state.mode === 'video' ? VIDEO : AUDIO;
+        const pos = el ? (el.currentTime || 0) * 1000 : 0;
+        const dur = el && isFinite(el.duration) ? el.duration * 1000 : 0;
+        state.lastContinueMs = 0;
+        saveContinueWatchingNow();
+      } catch (e) {}
+    }
     teardownVideo();
     teardownAudio();
     setStatus('');
     state.current = null; state.playing = false; state.mode = null;
+    state.continueArgs = null; state.resumeKey = null; state.resumeSeek = null; state.provider = null;
+    state.feedbackRecorded = false; state.lastContinueMs = 0; state.onNext = null;
+    clearAutoNext();
     closeSourcesPanel();
     state.sources = null;
     hideSourcesPanel();
@@ -440,6 +517,84 @@
     hide();
     iconRefresh();
     window.dispatchEvent(new CustomEvent('atlas:playback-end'));
+  }
+
+  function store() { return window.Atlas && window.Atlas.store ? window.Atlas.store : null; }
+
+  function clearAutoNext() {
+    if (state.nextTimer) { clearInterval(state.nextTimer); state.nextTimer = null; }
+    if (state.nextEl) { state.nextEl.remove(); state.nextEl = null; }
+  }
+
+  // Auto-next countdown overlay — appears when a series/anime episode finishes.
+  function showAutoNextCountdown(args, next) {
+    clearAutoNext();
+    if (!args || !next) return;
+    const playerRoot = document.getElementById('player');
+    if (!playerRoot) return;
+    let secs = 5;
+    const el = document.createElement('div');
+    el.id = 'auto-next-countdown';
+    el.innerHTML = `
+      <div class="an-kicker">Sonraki bölüm hazır</div>
+      <div class="an-title">${esc(next.subtitle || ('S' + (next.season || 1) + 'E' + (next.episode || 1)))}</div>
+      <div class="an-sub">${esc(args.title || '')}</div>
+      <div class="an-progress"><div class="an-progress-fill" id="an-fill"></div></div>
+      <div class="an-count" id="an-count">${secs}</div>
+      <div class="an-actions">
+        <button class="btn primary focusable" id="an-now" type="button">${window.AtlasIcons.icon('play', 18)}Şimdi Oynat</button>
+        <button class="btn focusable" id="an-later" type="button">Sonra</button>
+      </div>`;
+    playerRoot.appendChild(el);
+    state.nextEl = el;
+    const fill = el.querySelector('#an-fill');
+    const count = el.querySelector('#an-count');
+    const update = () => { count.textContent = secs; if (fill) fill.style.width = Math.max(0, (secs / 5) * 100) + '%'; };
+    update();
+    const fire = () => {
+      const nextArgs = next;
+      clearAutoNext();
+      try { if (state.onNext) state.onNext(nextArgs); } catch (e) {}
+    };
+    state.nextTimer = setInterval(() => {
+      secs--;
+      if (secs <= 0) { fire(); return; }
+      update();
+    }, 1000);
+    el.querySelector('#an-now').addEventListener('click', () => fire());
+    el.querySelector('#an-later').addEventListener('click', () => clearAutoNext());
+  }
+
+  function esc(s) {
+    const u = window.Atlas && window.Atlas.util;
+    return u ? u.escapeHtml(s == null ? '' : s) : String(s == null ? '' : s);
+  }
+
+  // Continue watching persistence — non-live video only. Throttled by caller.
+  function saveContinueWatchingNow() {
+    const s = store();
+    const args = state.continueArgs;
+    if (!s || !args) return;
+    const el = state.mode === 'video' ? VIDEO : AUDIO;
+    const pos = el ? (el.currentTime || 0) * 1000 : 0;
+    const dur = el && isFinite(el.duration) ? el.duration * 1000 : 0;
+    try { s.saveContinueWatching(args, pos, dur); } catch (e) {}
+  }
+
+  // Save every ~10s (throttled from the timeupdate handler).
+  function maybeSaveContinueWatching() {
+    const args = state.continueArgs;
+    if (!args) return;
+    const now = Date.now();
+    if (now - state.lastContinueMs < 10000) return;
+    state.lastContinueMs = now;
+    saveContinueWatchingNow();
+  }
+
+  function recordSourceFeedback(provider, working) {
+    const s = store();
+    if (!s || !provider) return;
+    try { s.recordSourceFeedback(provider, working); } catch (e) {}
   }
 
   // Sync UI state as playback state changes.
@@ -453,8 +608,23 @@
   // Event hooks
   VIDEO.addEventListener('play', () => { state.playing = true; iconRefresh(); syncOsdTime(); });
   VIDEO.addEventListener('pause', syncPlaying);
-  VIDEO.addEventListener('ended', syncPlaying);
-  VIDEO.addEventListener('timeupdate', () => { updateProgress(VIDEO); syncOsdTime(); });
+  VIDEO.addEventListener('ended', () => {
+    syncPlaying();
+    // Save continue-watching with the final position — Android removes the finished item.
+    if (state.continueArgs) {
+      const args = state.continueArgs;
+      try {
+        const el = state.mode === 'video' ? VIDEO : AUDIO;
+        const pos = el && isFinite(el.duration) ? el.duration * 1000 : 0;
+        state.lastContinueMs = 0;
+        store() && store().saveContinueWatching(args, pos, pos);
+      } catch (e) {}
+      const s = window.Atlas && window.Atlas.store;
+      const next = s ? s.nextEpisode(args) : null;
+      if (next) showAutoNextCountdown(args, next);
+    }
+  });
+  VIDEO.addEventListener('timeupdate', () => { updateProgress(VIDEO); syncOsdTime(); maybeSaveContinueWatching(); });
   AUDIO.addEventListener('play', () => { state.playing = true; iconRefresh(); syncOsdTime(); });
   AUDIO.addEventListener('pause', syncPlaying);
   AUDIO.addEventListener('ended', syncPlaying);

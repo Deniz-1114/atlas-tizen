@@ -216,6 +216,7 @@
 
   const TABS = [
     { id: 'home', label: 'Home', icon: 'home' },
+    { id: 'search', label: 'Search', icon: 'search' },
     { id: 'live', label: 'Live TV', icon: 'live' },
     { id: 'media', label: 'Media', icon: 'folder' },
     { id: 'radio', label: 'Radio', icon: 'radio' },
@@ -249,8 +250,10 @@
     view.innerHTML = '';
     view.scrollTop = 0;
     const screen = window.Screens[id];
+    const route = opts && typeof opts === 'object' ? opts : {};
     const ctx = {
       go,
+      route,
       ui: { toast, modal, confirm, promptModal, overlay, hideOverlay },
       api: App.api,
       state: window.Atlas.state,
