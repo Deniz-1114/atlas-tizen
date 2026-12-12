@@ -9,8 +9,8 @@ and surfaces every feature the server exposes:
 - **Media** — local audio/video files (Range seeking), upload, delete, playlists (`media.m3u`)
 - **Radio** — Radio Browser directory (search, country), import/click-report, saved custom stations, playlist (`radio.m3u`)
 - **Music** — YouTube audio search + playback via `/api/music/*` (search/resolve/stream)
-- **Library** — saved VOD titles (movies/series/anime), provider preference, playlist (`playlist.m3u`), add/remove, copy VOD playlist URL
-- **Admin** — extra sources (built-in presets, remote URL lists, M3U file upload), EPG status + manual refresh, scheduler status, auto-refresh settings, UI preferences, backup export / restore
+- **Library** — saved VOD titles (movies/series/anime), live-title search (`/api/search`), provider preference, playlist (`playlist.m3u`), add/remove, copy VOD playlist URL
+- **Admin** — extra sources (built-in presets, remote URL lists, M3U file upload), EPG status + manual refresh, scheduler status, auto-refresh settings, UI preferences, VOD provider list, backup export / restore, multi-user session (sign in / create account / sign out)
 
 All screens work with both **single-user** (HTTP Basic + optional `X-Atlas-Token` for mutating calls) and **multi-user** (session token) servers. Playback URLs (`/stream/resolve`, `/live/stream`, `/media/file`, `/guide.xml.gz`, playlists) automatically receive `?token=<sessionToken>` in multi-user mode.
 
@@ -40,8 +40,8 @@ wgt/
 │   │   ├── media.js    # local files, upload/delete, playlists
 │   │   ├── radio.js    # directory search, custom stations, playlists
 │   │   ├── music.js    # YouTube search + playback
-│   │   ├── library.js  # saved titles, provider preference
-│   │   └── admin.js    # extra sources, EPG, scheduler, backup/restore, UI prefs
+│   │   ├── library.js  # saved titles, title search, provider preference
+│   │   └── admin.js    # sources, EPG/scheduler, providers, backup/restore, UI prefs, session auth
 │   └── app.js          # bootstrap, router, toasts, modal stack, connection modal
 └── README.md           # this file
 ```
@@ -97,4 +97,4 @@ The client consumes every route the embedded `anthology-dav` engine exposes:
 
 ## Testing
 
-The screens and modals are guarded by a headless jsdom smoke-test harness (not shipped) covering: boot, navigation, Home stats, VOD details modal, Live TV grid + channel modal + favorite toggle, Media list + player, Radio catalog + add station, Admin sources save + EPG refresh + presets, Backup modal, all modal-closing paths.
+The screens and modals are guarded by a headless jsdom smoke-test harness (not shipped) covering: boot, navigation, Home stats, VOD details modal, Live TV grid + channel modal + favorite toggle, Media list + player, Radio catalog + add station, Admin sources save + EPG refresh + presets, Backup modal, session sign-in/out, title search, provider list.
