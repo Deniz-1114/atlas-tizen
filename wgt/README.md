@@ -80,13 +80,12 @@ The client consumes every route the embedded `anthology-dav` engine exposes:
 |---|---|
 | `/api/auth/register\|login\|logout\|me` | Admin → Session (sign in / create account / sign out) |
 | `/api/status` | Home (health + counts), top-bar status chip |
-| `/api/search` | Library / Home (title search) |
-| `/api/sources` | VOD provider info |
+| `/api/search` | Library (title search; also surfaces results to VOD modal) |
 | `/api/library` (GET / add / remove / provider) | Library, Home |
 | `/api/providers` | Admin (provider list) |
 | `/api/music/search` `/resolve` `/stream/*` | Music |
 | `/api/live/channels` `/health` `/health/check` `/logo` `/sources` `/prefs` `/prefs/bulk` `/epg` `/epg/status` `/epg/refresh` `/scheduler` `/extra-sources` (GET/PUT/POST upload/DELETE) `/reload` | Live TV, Admin |
-| `/api/tmdb/home` `/details` `/season` `/discover` `/person` | Home, VOD modal |
+| `/api/tmdb/home` `/details` `/season` `/discover` `/person` | Home, VOD modal (`/discover` and `/person` are client-supported; not surfaced in the UI) |
 | `/api/backup` (GET) + `/api/backup/restore` (POST) | Admin |
 | `/api/ui-prefs` (GET/PUT) | Admin |
 | `/api/media` (GET/POST upload) `/media/{id}` DELETE | Media |

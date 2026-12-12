@@ -8,7 +8,7 @@
   let state = { data: null, uiPrefs: null, backup: null, err: null };
 
   async function render(container, ctx) {
-    state = { data: null, uiPrefs: null, backup: null, err: null, auth: null };
+    state = { data: null, uiPrefs: null, backup: null, err: null, auth: null, providers: null };
     container.innerHTML = `
       <div class="screen-head">
         <div>
@@ -45,14 +45,16 @@
 
     async function load() {
       try {
-        const [data, prefs, auth] = await Promise.all([
+        const [data, prefs, auth, providers] = await Promise.all([
           ctx.api.liveExtraSources({ timeout: 30000 }).catch(() => null),
           ctx.api.uiPrefsGet({ timeout: 15000 }).catch(() => null),
           ctx.api.authMe({ timeout: 15000 }).catch(() => null),
+          ctx.api.providers({ timeout: 15000 }).catch(() => null),
         ]);
         state.data = data;
         state.uiPrefs = (prefs && prefs.prefs) || null;
         state.auth = auth;
+        state.providers = Array.isArray(providers) ? providers : null;
       } catch (err) {
         state.err = err && err.message || '';
       }
@@ -206,6 +208,16 @@
           <div class="panel-title">${window.AtlasIcons.icon('shield', 24)}Session</div>
           <div class="panel-body">${sessionBodyHtml(state.auth)}</div>
         </div>
+
+        <div class="panel" style="margin-top:18px">
+          <div class="panel-title">${window.AtlasIcons.icon('bolt', 24)}VOD providers</div>
+          <div class="panel-body">
+            <p class="form-note" style="margin-bottom:12px">${state.providers ? state.providers.length + ' stream providers known to this server. Tap a provider to see its details.' : 'Loading provider list…'}</p>
+            <div class="chip-grid" id="admin-providers">
+              ${state.providers ? state.providers.map(p => `<button class="chip focusable" data-prov="${util().escapeAttr(p.id || '')}" type="button" title="${util().escapeAttr(p.domain || '')}">${util().escapeHtml(p.title || p.name || p.id)}</button>`).join('') : ''}
+            </div>
+          </div>
+        </div>
       `;
 
       wireAdminActions(container, ctx, { presets, regions, config });
@@ -282,6 +294,15 @@
           await load();
         } catch (err) { ctx.ui.toast(err && err.message || 'Refresh failed', 'error', 4200); }
         ctx.ui.hideOverlay();
+      });
+
+      // VOD providers
+      container.querySelectorAll('[data-prov]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = (state.providers || []).find(x => x.id === btn.dataset.prov);
+          if (!p) return;
+          ctx.ui.toast((p.title || p.name || p.id) + (p.domain ? ' · ' + p.domain : p.category ? ' · ' + p.category : ''), 'info', 4200);
+        });
       });
 
       // Session (multi-user auth)
