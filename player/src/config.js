@@ -10,7 +10,6 @@ const settingsDefaults = {
   autoQuality: true,
   autoRefreshPlaylist: true,
   channelSort: 'provider',
-  updateCheck: false,
   showWatermark: true,
   showResolutionBadge: true,
   // Desktop test relay (branch-only, never shipped): base URL + per-channel

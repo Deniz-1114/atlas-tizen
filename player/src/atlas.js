@@ -38,3 +38,40 @@ export function sourceDetails(source) {
   const latency = online && source.latency_ms > 0 ? `${source.latency_ms} ms` : '';
   return [source.quality, status, latency].filter(Boolean).join(' · ');
 }
+
+// The Android resolver can spend 18s searching providers before it even opens
+// the winning stream. Do not apply live TV's short tune timeout here.
+export const VOD_TIMEOUT = 35000;
+
+export function isAtlasVod(value) {
+  if (!value || !value.includes('/stream/resolve?')) return false;
+  try {
+    const url = new URL(value);
+    return (
+      /^https?:$/.test(url.protocol) &&
+      url.pathname.endsWith('/stream/resolve') &&
+      (url.searchParams.has('tmdb_id') || url.searchParams.has('title'))
+    );
+  } catch {
+    return false;
+  }
+}
+
+// Some Atlas versions emit http:// links even for an HTTPS playlist request.
+// Only repair the same server's resolver links, not third-party media URLs.
+export function atlasVodUrl(value, playlist) {
+  if (!playlist || !playlist.startsWith('https://') || !isAtlasVod(value)) return value;
+  const url = new URL(value);
+  if (url.protocol === 'http:' && url.host === new URL(playlist).host) {
+    return value.replace(/^http:/i, 'https:');
+  }
+  return value;
+}
+
+export function vodMimeType(contentType) {
+  const type = (contentType || '').split(';')[0].trim().toLowerCase();
+  if (/^(audio|application)\/(x-mpegurl|mpegurl|vnd\.apple\.mpegurl)$/.test(type))
+    return 'application/vnd.apple.mpegurl';
+  if (type === 'application/dash+xml' || type.startsWith('video/')) return type;
+  return null;
+}

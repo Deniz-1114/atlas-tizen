@@ -43,7 +43,7 @@ function getNetworkIp() {
 function showBanner(ip, ruleCount) {
   const sep = '─'.repeat(50);
   console.log(`\n${ANSI.bold}╔${sep}╗${ANSI.reset}`);
-  console.log(`${ANSI.bold}║${ANSI.reset}  ${ANSI.cyan}${ANSI.bold}EN IPTV — Proxy Server${ANSI.reset}             ${ANSI.bold}║${ANSI.reset}`);
+  console.log(`${ANSI.bold}║${ANSI.reset}  ${ANSI.cyan}${ANSI.bold}Atlas — Proxy Server${ANSI.reset}             ${ANSI.bold}║${ANSI.reset}`);
   console.log(`${ANSI.bold}╠${sep}╣${ANSI.reset}`);
   console.log(`${ANSI.bold}║${ANSI.reset}  ${ANSI.green}Local:${ANSI.reset}   https://localhost:${PORT}             ${ANSI.bold}║${ANSI.reset}`);
   console.log(`${ANSI.bold}║${ANSI.reset}  ${ANSI.green}Network:${ANSI.reset} https://${ip}:${PORT}             ${ANSI.bold}║${ANSI.reset}`);
@@ -116,7 +116,7 @@ async function ensureCert() {
   const altNames = [{ type: 2, value: 'localhost' }, { type: 7, ip: '127.0.0.1' }];
   if (ip !== '127.0.0.1' && ip !== 'localhost') altNames.push({ type: 7, ip });
   const pems = await s.generate(
-    [{ name: 'commonName', value: 'localhost' }, { name: 'organizationName', value: 'EN IPTV Proxy' }],
+    [{ name: 'commonName', value: 'localhost' }, { name: 'organizationName', value: 'Atlas Proxy' }],
     { days: 3650, keySize: 2048, extensions: [{ name: 'subjectAltName', altNames }] }
   );
   fs.writeFileSync(keyPath, pems.private);
@@ -138,7 +138,7 @@ async function start() {
       const html = `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>EN Proxy</title>
+<title>Atlas Proxy</title>
 <style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0d1117;color:#c9d1d9;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px}
 .card{text-align:center;max-width:400px}
 h1{font-size:24px;margin:0 0 8px 0;color:#fff}

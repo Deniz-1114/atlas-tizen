@@ -1,6 +1,18 @@
-# Changelog
+# Atlas Tizen changelog
 
-All notable changes to EN TV Player will be documented in this file.
+## [2.1.0] - 2026-12-13
+
+- Adopt the Atlas Android sunset artwork, TV launcher banner, navy surfaces and coral controls.
+- Install separately as `AtlasTizen.Atlas`. Playlists from v2.0.0 must be added again.
+- Allow more than three saved playlists and wrap cards into scrollable rows.
+- Improve movie and episode format detection and allow more time for Atlas Server to resolve streams.
+- Remove automatic app update checks and telemetry. Playlist refresh is still available.
+
+## [2.0.0] - 2026-12-13
+
+- Add dynamic Atlas live source switching to the EN TV Player base.
+
+# Upstream EN TV Player history
 
 ## [3.2.0] - 2026-10-14
 

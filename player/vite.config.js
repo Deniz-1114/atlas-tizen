@@ -15,7 +15,7 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(getAppVersion()),
   },
   root: '.',
-  base: '/enplayer/',
+  base: './',
   // Vitest (node env, no jsdom): unit tests cover DOM-free logic only —
   // see AGENTS.md § Test Process. The __APP_VERSION__ define keeps
   // config.js importable under test.

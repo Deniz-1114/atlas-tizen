@@ -1,0 +1,108 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { fetchPlaylist, parseM3u } from './utils.js';
+import { initPlayer, loadChannel, stop } from './player.js';
+import * as avplay from './avplay.js';
+
+const load = vi.hoisted(() => vi.fn());
+vi.mock('shaka-player', () => ({
+  default: {
+    polyfill: { installAll() {} },
+    Player: class {
+      static isBrowserSupported() {
+        return true;
+      }
+      getNetworkingEngine() {
+        return null;
+      }
+      configure() {}
+      addEventListener() {}
+      async attach() {}
+      async unload() {}
+      async destroy() {}
+      load = load;
+    },
+  },
+}));
+vi.mock('./avplay.js', () => ({
+  isAvailable: () => true,
+  stop: vi.fn(),
+  onBuffering: vi.fn(),
+  onError: vi.fn(),
+  play: vi.fn(async () => true),
+}));
+
+const server = 'http://atlas.local:8085';
+const url =
+  server + '/stream/resolve?type=movie&tmdb_id=123&title=A+%7C+B&year=2025&provider=auto&audio=auto&quality=auto';
+const playlist = `#EXTM3U
+#EXTINF:-1 tvg-id="123" group-title="Filmler",A | B (2025)
+#EXTVLCOPT:sub-file=${server}/sub/resolve?type=movie&tmdb_id=123&lang=tr&format=vtt
+${url}`;
+const [movie] = parseM3u(playlist);
+
+beforeEach(async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('document', { getElementById: () => null });
+  await initPlayer({
+    addEventListener() {},
+    removeEventListener() {},
+    load() {},
+    pause() {},
+    classList: { add() {}, remove() {} },
+  });
+});
+afterEach(() => {
+  stop();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+it('waits for slow Atlas provider discovery and gives Shaka the HLS type', async () => {
+  expect(movie.url).toBe(url);
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 18000));
+      return new Response(null, { headers: { 'content-type': 'application/vnd.apple.mpegurl; charset=utf-8' } });
+    }),
+  );
+  const playing = loadChannel(movie);
+  await vi.advanceTimersByTimeAsync(18000);
+  expect(await playing).toBe(true);
+  expect(fetch).toHaveBeenCalledWith(url, expect.objectContaining({ method: 'HEAD' }));
+  expect(load).toHaveBeenCalledWith(url, undefined, 'application/vnd.apple.mpegurl');
+});
+
+it('routes progressive movies to AVPlay rather than an HLS parser', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(null, { headers: { 'content-type': 'video/mp4' } })),
+  );
+  expect(await loadChannel({ ...movie, url: url + '&edition=2' })).toBe(true);
+  expect(avplay.play).toHaveBeenCalledWith(url + '&edition=2', expect.objectContaining({ timeoutMs: 35000 }));
+  expect(load).not.toHaveBeenCalled();
+});
+
+it('detects an extensionless HLS episode when HEAD is unavailable', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 405 }))
+      .mockResolvedValueOnce(new Response('#EXTM3U\n#EXT-X-VERSION:3\n')),
+  );
+  const episode = url.replace('movie', 'series') + '&season=1&episode=2';
+  expect(await loadChannel({ ...movie, url: episode })).toBe(true);
+  expect(load).toHaveBeenCalledWith(episode, undefined, 'application/vnd.apple.mpegurl');
+});
+
+it('repairs same-server HTTP links when Atlas serves a playlist over HTTPS', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(playlist)),
+  );
+  const [entry] = await fetchPlaylist('https://atlas.local:8085/playlist.m3u');
+  expect(entry.url).toBe(url.replace('http:', 'https:'));
+  expect(parseM3u(playlist, 'https://other.example/playlist.m3u')[0].url).toBe(url);
+});

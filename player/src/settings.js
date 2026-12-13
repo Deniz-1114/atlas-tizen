@@ -1,7 +1,6 @@
 import { getSettings, saveSettings, getActivePlaylist, APP_VERSION } from './config.js';
 import { fetchPlaylistEntry, escapeHtml } from './utils.js';
 import { login as xtreamLogin } from './xtream.js';
-import { setConsented } from './update.js';
 import * as player from './player.js';
 import * as ui from './ui.js';
 
@@ -18,14 +17,19 @@ let editMode = false;
 let addType = 'm3u';
 let editType = 'm3u';
 
+// Use vector icons instead of emoji, which are absent on some TV fonts.
+function icon(path) {
+  return `<svg aria-hidden="true" width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+}
+const sourceIcon = icon('M3 4h18v13H3z M8 21h8 M12 17v4');
+const groupsIcon = icon('M2 5h8l2 3h10v12H2z');
+const linkIcon = icon('M9 15l6-6 M10 7l2-2a5 5 0 0 1 7 7l-2 2 M14 17l-2 2a5 5 0 0 1-7-7l2-2');
+
 const NAV_ITEMS = [
-  { id: 'source', icon: '📡', label: 'Channel Source' },
+  { id: 'source', icon: sourceIcon, label: 'Channel Source' },
   { id: 'playback', icon: '▶', label: 'Playback' },
   { id: 'about', icon: 'ℹ', label: 'About' },
 ];
-
-// Max saved playlists (was 8 — capped at 3 to keep the source card compact).
-const MAX_PLAYLISTS = 3;
 
 // Tizen TVs don't open the IME on programmatic focus — the keyboard only
 // appears on an explicit user gesture, so the first OK re-focuses the field
@@ -59,10 +63,9 @@ export function openAddForm(type) {
   editMode = false;
   editIndex = -1;
   addType = type === 'xtream' ? 'xtream' : 'm3u';
-  focusIdx = 0;
   container.classList.remove('hidden');
   render();
-  applyFocus();
+  moveSettingsFocus('pl-add-type-' + addType);
 }
 
 export function hide() {
@@ -257,10 +260,7 @@ export function selectFocused() {
   }
 
   if (el.id === 'pl-add-btn') {
-    addMode = true;
-    addType = 'm3u';
-    render();
-    applyFocus();
+    el.click();
     return;
   }
 
@@ -268,13 +268,7 @@ export function selectFocused() {
   // "pl-edit-save"/"pl-edit-cancel" buttons start with the same prefix and
   // used to be swallowed here, so editing a playlist never saved.
   if (el.id && /^pl-edit-\d+$/.test(el.id)) {
-    const idx = parseInt(el.id.split('-')[2], 10);
-    const entry = getSettings().playlists[idx];
-    editMode = true;
-    editIndex = idx;
-    editType = entry && entry.type === 'xtream' ? 'xtream' : 'm3u';
-    render();
-    applyFocus();
+    el.click();
     return;
   }
 
@@ -399,7 +393,6 @@ function saveAddPlaylist() {
   const nameEl = document.getElementById('pl-add-name');
   const name = nameEl ? nameEl.value.trim() : '';
   const settings = getSettings();
-  if (settings.playlists.length >= MAX_PLAYLISTS) return;
   const playlists = settings.playlists;
   const base = { name: name || 'Unnamed', addedAt: new Date().toISOString(), lastPlayedAt: null };
   if (addType === 'xtream') {
@@ -421,8 +414,7 @@ function saveAddPlaylist() {
     activeEl.blur();
   }
   document.body.focus();
-  focusIdx = 0;
-  applyFocus();
+  moveSettingsFocus('playlist-entry-' + (playlists.length - 1));
 }
 
 function valOf(id) {
@@ -546,7 +538,6 @@ function buildFocusOrder() {
   } else if (activeSection === 'playback') {
     focusOrder.push(document.getElementById('toggle-autoq'));
     focusOrder.push(document.getElementById('toggle-auto-refresh'));
-    focusOrder.push(document.getElementById('toggle-update-check'));
     focusOrder.push(document.getElementById('toggle-watermark'));
     focusOrder.push(document.getElementById('toggle-badge'));
     focusOrder.push(document.getElementById('toggle-proxymenu'));
@@ -568,6 +559,7 @@ function applyFocus() {
   // the keyboard instead of acting on a field the user already left.
   document.querySelectorAll('input[data-ime]').forEach((i) => i.removeAttribute('data-ime'));
   buildFocusOrder();
+  focusIdx = Math.min(focusIdx, focusOrder.length - 1);
   if (focusIdx >= 0 && focusIdx < focusOrder.length) {
     const el = focusOrder[focusIdx];
     if (el) {
@@ -618,8 +610,8 @@ function render() {
       '<nav class="settings-nav">' +
         '<div class="nav-header">' +
           '<div class="nav-logo">' +
-            '<img class="icon" src="logo.svg" alt="EN IPTV logo">' +
-            '<div class="text">EN <span>IPTV</span></div>' +
+            '<img class="icon" src="atlas.png" alt="Atlas logo">' +
+            '<div class="text">ATLAS</div>' +
           '</div>' +
           '<div class="nav-sub">Settings</div>' +
         '</div>' +
@@ -650,7 +642,7 @@ function render() {
   if (activeSection === 'source') {
     for (let i = 0; i < s.playlists.length; i++) {
       const entry = document.getElementById('playlist-entry-' + i);
-      if (entry) {
+      if (entry && !editMode) {
         entry.addEventListener('click', () => {
           saveSettings({ activePlaylistIndex: i });
           render();
@@ -663,8 +655,9 @@ function render() {
           e.stopPropagation();
           editMode = true;
           editIndex = i;
+          editType = s.playlists[i].type === 'xtream' ? 'xtream' : 'm3u';
           render();
-          applyFocus();
+          moveSettingsFocus('pl-edit-type-' + editType);
         });
       }
       const deleteBtn = document.getElementById('pl-delete-' + i);
@@ -688,11 +681,7 @@ function render() {
     }
     const addBtn = document.getElementById('pl-add-btn');
     if (addBtn) {
-      addBtn.addEventListener('click', () => {
-        addMode = true;
-        render();
-        applyFocus();
-      });
+      addBtn.addEventListener('click', () => openAddForm('m3u'));
     }
     const saveBtn = document.getElementById('pl-add-save');
     if (saveBtn) {
@@ -747,7 +736,8 @@ function render() {
         applyFocus();
       });
     }
-    document.getElementById('settings-fetch-btn').addEventListener('click', handleFetch);
+    const fetchBtn = document.getElementById('settings-fetch-btn');
+    if (fetchBtn) fetchBtn.addEventListener('click', handleFetch);
   } else if (activeSection === 'playback') {
     document.querySelectorAll('.toggle').forEach(t => {
       t.addEventListener('click', function() {
@@ -759,9 +749,6 @@ function render() {
         } else if (this.id === 'toggle-auto-refresh') {
           const enabled = this.classList.contains('on');
           saveSettings({ autoRefreshPlaylist: enabled });
-        } else if (this.id === 'toggle-update-check') {
-          const enabled = this.classList.contains('on');
-          setConsented(enabled);
         } else if (this.id === 'toggle-watermark') {
           const enabled = this.classList.contains('on');
           saveSettings({ showWatermark: enabled });
@@ -796,9 +783,9 @@ function render() {
 function renderSourceCard(s, lastFetched) {
   let html = '';
   html += '<div class="setting-card">';
-  html += '<div class="card-header"><h3><span class="card-icon">\u{1F4E1}</span> Channel Source</h3></div>';
+  html += '<div class="card-header"><h3><span class="card-icon">' + sourceIcon + '</span> Channel Source</h3></div>';
   html += '<div class="card-body">';
-  html += '<p class="hint" style="margin-bottom:32px;">Saved playlists (' + s.playlists.length + '/' + MAX_PLAYLISTS + '). Select one, then press Active.</p>';
+  html += '<p class="hint" style="margin-bottom:32px;">Saved playlists (' + s.playlists.length + '). Select one, then press Active.</p>';
   if (addMode) {
     html += '<div class="input-group">';
     html += '<label>Source Type</label>';
@@ -903,9 +890,7 @@ function renderSourceCard(s, lastFetched) {
     }
     html += '</div>';
     html += '<div class="btn-group">';
-    if (s.playlists.length < MAX_PLAYLISTS) {
-      html += '<button id="pl-add-btn" class="btn btn-secondary">+ Add Playlist</button>';
-    }
+    html += '<button id="pl-add-btn" class="btn btn-secondary">+ Add Playlist</button>';
     html += '<button id="settings-fetch-btn" class="btn btn-primary">Active</button>';
     html += '</div>';
     html += '<div id="settings-fetch-status" class="status-info hidden" style="margin-top:24px;"></div>';
@@ -919,7 +904,6 @@ function renderPlaybackCard() {
   const s = getSettings();
   const autoQ = s.autoQuality !== false;
   const autoRefresh = s.autoRefreshPlaylist !== false;
-  const updateCheck = s.updateCheck === true;
   const watermark = s.showWatermark !== false;
   const badge = s.showResolutionBadge !== false;
   const proxyMenu = s.showProxyMenu === true;
@@ -935,10 +919,6 @@ function renderPlaybackCard() {
   html += '<div class="toggle-row">';
   html += '<div><div class="toggle-label">Auto refresh playlist</div><div class="toggle-desc">Download and update playlist from source on app launch</div></div>';
   html += '<div class="toggle' + (autoRefresh ? ' on' : '') + '" id="toggle-auto-refresh"><div class="knob"></div></div>';
-  html += '</div>';
-  html += '<div class="toggle-row">';
-  html += '<div><div class="toggle-label">Check for updates</div><div class="toggle-desc">Notify when a new version is available (anonymous)</div></div>';
-  html += '<div class="toggle' + (updateCheck ? ' on' : '') + '" id="toggle-update-check"><div class="knob"></div></div>';
   html += '</div>';
   html += '<div class="toggle-row">';
   html += '<div><div class="toggle-label">App logo</div><div class="toggle-desc">Show logo and name in the top-left corner</div></div>';
@@ -979,7 +959,7 @@ function renderGroupsCard() {
   const names = groupNames();
   let html = '';
   html += '<div class="setting-card">';
-  html += '<div class="card-header"><h3><span class="card-icon">\u{1F4C1}</span> Groups</h3></div>';
+  html += '<div class="card-header"><h3><span class="card-icon">' + groupsIcon + '</span> Groups</h3></div>';
   html += '<div class="card-body">';
   if (names.length === 0) {
     html += '<div class="toggle-row"><div><div class="toggle-label">No groups yet</div><div class="toggle-desc">Load a playlist to manage groups</div></div></div>';
@@ -999,18 +979,18 @@ function renderAboutCard() {  let html = '';
   html += '<div class="setting-card">';
   html += '<div class="card-header"><h3><span class="card-icon">\u2139</span> About</h3></div>';
   html += '<div class="card-body">';
-  html += '<p class="about-text">EN IPTV Player is built for modern IPTV sources, with first-class support for MPD streams and tokenized live channels that other Tizen players drop.</p>';
-  html += '<div class="toggle-row"><div><div class="toggle-label">App</div></div><div class="toggle-value">EN IPTV Player</div></div>';
+  html += '<p class="about-text">Watch live TV and movies from Atlas Server, M3U playlists or an Xtream login.</p>';
+  html += '<div class="toggle-row"><div><div class="toggle-label">App</div></div><div class="toggle-value">Atlas</div></div>';
   html += '<div class="toggle-row"><div><div class="toggle-label">Version</div></div><div class="toggle-value">' + APP_VERSION + '</div></div>';
   html += '<div class="toggle-row"><div><div class="toggle-label">Engine</div></div><div class="toggle-value">Shaka Player</div></div>';
   html += '<div class="toggle-row"><div><div class="toggle-label">Native playback</div></div><div class="toggle-value">' + (player.isNativeAvailable() ? 'Available' : 'Not available') + '</div></div>';
   html += '</div></div>';
   html += '<div class="setting-card">';
-  html += '<div class="card-header"><h3><span class="card-icon">\u{1F517}</span> Links</h3></div>';
+  html += '<div class="card-header"><h3><span class="card-icon">' + linkIcon + '</span> Links</h3></div>';
   html += '<div class="card-body">';
-  html += '<div class="toggle-row"><div><div class="toggle-label">Developer</div></div><div class="toggle-value">Nur-allhi</div></div>';
-  html += '<div class="toggle-row"><div><div class="toggle-label">GitHub</div></div><div class="toggle-value"><a class="about-link" href="https://github.com/Nur-allhi" target="_blank" rel="noopener">github.com/Nur-allhi</a></div></div>';
-  html += '<div class="toggle-row"><div><div class="toggle-label">Telegram</div></div><div class="toggle-value"><a class="about-link" href="https://t.me/eniptvplayer" target="_blank" rel="noopener">t.me/eniptvplayer</a></div></div>';
+  html += '<div class="toggle-row"><div><div class="toggle-label">Developer</div></div><div class="toggle-value">Deniz-1114</div></div>';
+  html += '<div class="toggle-row"><div><div class="toggle-label">GitHub</div></div><div class="toggle-value"><a class="about-link" href="https://github.com/Deniz-1114/atlas-tizen" target="_blank" rel="noopener">github.com/Deniz-1114/atlas-tizen</a></div></div>';
+  html += '<div class="toggle-row"><div><div class="toggle-label">Based on</div></div><div class="toggle-value">EN TV Player · Nur-allhi (MIT)</div></div>';
   html += '</div></div>';
   return html;
 }

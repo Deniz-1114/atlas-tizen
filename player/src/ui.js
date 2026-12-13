@@ -1498,12 +1498,6 @@ function setBufferingPercent(percent) {
   if (p) p.textContent = (typeof percent === 'number' ? percent : 0) + '%' + attemptSuffix(tuneAttempt);
 }
 
-/* Update badge on the Settings menu button (gentle, non-blocking) */
-export function setUpdateBadge(visible) {
-  const btn = document.getElementById('settings-btn');
-  if (btn) btn.classList.toggle('has-update', !!visible);
-}
-
 /* Desktop test relay label (branch-only): Proxy (test): On/Off */
 export function setProxyToggleLabel(on) {
   const btn = document.getElementById('proxy-toggle-btn');

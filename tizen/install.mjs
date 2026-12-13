@@ -45,7 +45,7 @@ const fileBuffer = await new Promise((resolve, reject) => {
 const body = Buffer.concat([
   Buffer.from(
     `--${boundary}\r\n` +
-    `Content-Disposition: form-data; name="file"; filename="IPTV-Player.wgt"\r\n` +
+    `Content-Disposition: form-data; name="file"; filename="Atlas-Tizen.wgt"\r\n` +
     `Content-Type: application/octet-stream\r\n\r\n`
   ),
   fileBuffer,

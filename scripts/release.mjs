@@ -71,10 +71,9 @@ if (!mainJs.includes(`version: '${base}'`)) {
 }
 
 // ── Plan ────────────────────────────────────────────────────────────
-const assetName = beta ? `EN-IPTV_Player-testbuild-${version}.wgt` : `EN-IPTV_Player_v${version}.wgt`;
+const assetName = beta ? `Atlas-Tizen-testbuild-${version}.wgt` : `Atlas-Tizen-v${version}.wgt`;
 console.log(`release ${tag} (${beta ? 'beta' : 'stable'}) from ${branch}`);
 console.log(`  asset: ${assetName}`);
-if (!beta && !/^EN-IPTV_Player_v.*[.]wgt$/.test(assetName)) fail('asset name must match the community-bundle pattern');
 if (dryRun) process.exit(0);
 
 async function ask(question) {
@@ -119,14 +118,14 @@ run('npm run tizen');
 
 const outDir = join(ROOT, beta ? 'beta' : 'stable');
 const built = readdirSync(outDir)
-  .filter((f) => f.startsWith(`EN-IPTV_Player_v${version}_`) && f.endsWith('.wgt'))
+  .filter((f) => f.startsWith(`Atlas-Tizen-v${version}_`) && f.endsWith('.wgt'))
   .map((f) => ({ file: f, mtime: statSync(join(outDir, f)).mtimeMs }))
   .sort((a, b) => b.mtime - a.mtime)[0];
 if (!built) fail(`built WGT not found in ${outDir}/`);
 if (Date.now() - built.mtime > 10 * 60 * 1000) fail('newest WGT is older than 10 minutes — the build may have failed');
 const assetPath = beta ? join(outDir, assetName) : join(ROOT, 'releases', assetName);
 copyFileSync(join(outDir, built.file), assetPath);
-if (!beta) copyFileSync(assetPath, join(ROOT, 'releases', 'EN-IPTV_Player.wgt'));
+if (!beta) copyFileSync(assetPath, join(ROOT, 'releases', 'Atlas-Tizen.wgt'));
 
 // ── Release notes from the changelog ────────────────────────────────
 function changelogSection(md, heading) {
@@ -160,7 +159,7 @@ run(`gh release create ${tag} "${assetPath}" --title ${tag}${beta ? ' --prerelea
 if (!beta) {
   const stats = JSON.parse(
     sh(
-      'gh api repos/Nur-allhi/en-tvplayer/releases --jq "[.[] | {tag: .tag_name, downloads: ([.assets[] | .download_count] | add)}]"',
+      'gh api repos/Deniz-1114/atlas-tizen/releases --jq "[.[] | {tag: .tag_name, downloads: ([.assets[] | .download_count] | add)}]"',
     ),
   );
   const rows = stats.map((r) => `| ${r.tag} | ${r.downloads} |`).join('\n');

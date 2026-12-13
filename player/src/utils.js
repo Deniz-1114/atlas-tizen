@@ -1,3 +1,4 @@
+import { atlasVodUrl, isAtlasVod, VOD_TIMEOUT } from './atlas.js';
 import { fetchXtreamChannels } from './xtream.js';
 
 export function processStreamUrl(rawUrl) {  // Kodi pipe suffix, literal '|' or URL-encoded '%7C' (playlists that
@@ -203,7 +204,7 @@ export function parseLicenseKeyValue(raw) {
   return null;
 }
 
-export function parseM3u(text) {
+export function parseM3u(text, playlistUrl) {
   const lines = text.split('\n');
   const result = [];
   let index = 0;
@@ -268,7 +269,10 @@ export function parseM3u(text) {
             if (parsed) drm = parsed;
           }
         }
-        const { url, extraHeaders } = processStreamUrl(rawUrl);
+        // An encoded pipe in a movie title is data, not a Kodi header delimiter.
+        const { url, extraHeaders } = isAtlasVod(rawUrl)
+          ? { url: atlasVodUrl(rawUrl, playlistUrl) }
+          : processStreamUrl(rawUrl);
         if (extraHeaders) {
           customHeaders = { ...(customHeaders || {}), ...extraHeaders };
         }
@@ -293,7 +297,8 @@ function fetchWithTimeout(url, ms) {
 export async function fetchPlaylist(url) {
   let resp;
   try {
-    resp = await fetchWithTimeout(url, 10000);
+    const vodPlaylist = /\/playlist\.m3u8?(?:[?#]|$)/i.test(url);
+    resp = await fetchWithTimeout(url, vodPlaylist ? VOD_TIMEOUT : 10000);
   } catch {
     throw new Error('Could not load playlist. Please check the URL and your internet connection.');
   }
@@ -309,7 +314,7 @@ export async function fetchPlaylist(url) {
     throw new Error('The playlist file has an unexpected format.');
   }
   if (text.includes('#EXTM3U')) {
-    return parseM3u(text);
+    return parseM3u(text, url);
   }    throw new Error('This playlist format is not supported. Please use an M3U or JSON playlist.');
 }
 
