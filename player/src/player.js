@@ -1,4 +1,4 @@
-import { isAtlasVod, vodMimeType, VOD_TIMEOUT } from './atlas.js';
+import { atlasStream, isAtlasVod, vodMimeType, VOD_TIMEOUT } from './atlas.js';
 import shaka from 'shaka-player';
 import config, { getSettings } from './config.js';
 import { withAuthQuery, redactUrl } from './utils.js';
@@ -796,6 +796,7 @@ export async function loadChannel(channel) {
     videoErrorCount = 0;
 
     if (error && error.code === 7000) return false;
+    if (canRetryLiveFormat(error, channel)) return retryLiveFormat(channel);
     if (channel.tryNextSource && error && error.code === 4000 && !sniffTriedUrls.has(channel.url)) {
       sniffTriedUrls.add(channel.url);
       const mime = await probeChannelFormat(channel);
@@ -1026,6 +1027,13 @@ function handlePlayerError(error) {
   // Suppress errors while auto-advance is pending
   if (advancePending) return;
 
+  // The load rejection owns startup recovery. Don't launch a second native
+  // tune if Shaka also emits the same error as an event.
+  if (canRetryLiveFormat(error, currentChannel)) {
+    if (!initialLoadPending) retryLiveFormat(currentChannel);
+    return;
+  }
+
   // Transient upstream blip (5xx/429/408, HTTP_ERROR, TIMEOUT) while frames
   // are actually rendering: Shaka retries the failed update internally, so
   // tearing down the player here turns every hiccup into a visible restart
@@ -1178,6 +1186,29 @@ function handlePlayerError(error) {
       }, 4000);
     }
   }
+}
+
+// 4032 means the browser has no usable variant, not necessarily that the
+// Samsung hardware decoder cannot play it. Keep the exact source and token.
+function canRetryLiveFormat(error, channel) {
+  return (
+    error &&
+    error.code === 4032 &&
+    channel &&
+    !channel.drm &&
+    atlasStream(channel.url) &&
+    avplay.isAvailable() &&
+    !avplayFailedUrls.has(channel.url) &&
+    !avplayPreferredUrls.has(channel.url)
+  );
+}
+
+function retryLiveFormat(channel) {
+  logEvent('WARN', 'Browser rejected live format (4032) — trying Samsung AVPlay');
+  avplayPreferredUrls.add(channel.url);
+  // Re-enter the normal native path to invalidate stale Shaka events and
+  // cancel scheduled retries before tearing the browser player down.
+  return loadChannel(channel);
 }
 
 // Native last resort for loads the browser stack cannot complete: CORS-blocked
@@ -1432,9 +1463,9 @@ async function loadViaAvplay(channel, myToken) {
   });
   avplay.onError((type) => {
     if (myToken !== loadToken) return;
-    if (channel.tryNextSource && channel.tryNextSource()) return;
     avplayFailedUrls.add(channel.url);
     avplayPreferredUrls.delete(channel.url);
+    if (channel.tryNextSource && channel.tryNextSource()) return;
     logEvent('ERROR', 'Native playback failed (' + type + '): ' + (channel.name || channel.url.slice(0, 60)));
     showError('This channel could not play on your TV. Try another channel.');
   });
@@ -1452,9 +1483,9 @@ async function loadViaAvplay(channel, myToken) {
   if (myToken !== loadToken) return false;
   showLoading(false);
   if (!ok) {
-    if (channel.tryNextSource && channel.tryNextSource()) return false;
     avplayFailedUrls.add(channel.url);
     avplayPreferredUrls.delete(channel.url);
+    if (channel.tryNextSource && channel.tryNextSource()) return false;
     showError('This channel could not play on your TV. Try another channel.');
     return false;
   }

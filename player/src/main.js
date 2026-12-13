@@ -149,6 +149,15 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '2.1.1-beta.3',
+    sections: [
+      {
+        type: 'fixed',
+        items: ['If the browser rejects a live format (4032), Atlas tries the same source in Samsung AVPlay.'],
+      },
+    ],
+  },
+  {
     version: '2.1.1-beta.2',
     sections: [
       {

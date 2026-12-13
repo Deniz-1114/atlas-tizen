@@ -106,3 +106,25 @@ it('repairs same-server HTTP links when Atlas serves a playlist over HTTPS', asy
   expect(entry.url).toBe(url.replace('http:', 'https:'));
   expect(parseM3u(playlist, 'https://other.example/playlist.m3u')[0].url).toBe(url);
 });
+
+it('tries the exact Atlas live source in Samsung AVPlay before switching on Shaka 4032', async () => {
+  const live = server + '/live/stream?id=tv%3Anews&source=TV%20HD&token=abc';
+  const tryNextSource = vi.fn(() => true);
+  load.mockRejectedValueOnce({ code: 4032 });
+  expect(await loadChannel({ url: live, tryNextSource })).toBe(true);
+  expect(avplay.play).toHaveBeenCalledWith(live, expect.any(Object));
+  expect(tryNextSource).not.toHaveBeenCalled();
+  expect(await loadChannel({ url: live })).toBe(true);
+  expect(load).toHaveBeenCalledTimes(1);
+  expect(avplay.play).toHaveBeenCalledTimes(2);
+});
+
+it('continues automatic selection when native playback also rejects the format', async () => {
+  const live = server + '/live/stream?id=music&source=HD';
+  const tryNextSource = vi.fn(() => true);
+  load.mockRejectedValueOnce({ code: 4032 });
+  avplay.play.mockResolvedValueOnce(false);
+  expect(await loadChannel({ url: live, tryNextSource })).toBe(false);
+  expect(tryNextSource).toHaveBeenCalledTimes(1);
+  expect(avplay.play).toHaveBeenCalledTimes(1);
+});
