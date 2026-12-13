@@ -149,3 +149,32 @@ export function stop() {
   const obj = avObject || document.getElementById('avplayer');
   if (obj) obj.classList.add('hidden');
 }
+
+// AVPlay uses milliseconds; expose seconds like HTMLMediaElement.
+export function position() {
+  if (!active || !isAvailable()) return null;
+  try {
+    const api = window.webapis.avplay;
+    return { time: api.getCurrentTime() / 1000, duration: api.getDuration() / 1000 };
+  } catch {
+    return null;
+  }
+}
+
+export function seek(seconds, onFailure) {
+  if (!active || !isAvailable()) return false;
+  try {
+    const api = window.webapis.avplay;
+    const session = errorCallback;
+    api.seekTo(
+      Math.round(seconds * 1000),
+      () => {},
+      () => {
+        if (active && session === errorCallback) onFailure();
+      },
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}

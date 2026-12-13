@@ -958,7 +958,7 @@ async function destroyPlayer(keepElement) {
     player = null;
   }
   if (videoElement) {
-    videoElement.src = '';
+    if (videoElement.removeAttribute) videoElement.removeAttribute('src');
     videoElement.load();
   }
   currentChannel = null;
@@ -1489,6 +1489,7 @@ async function loadViaAvplay(channel, myToken) {
     showError('This channel could not play on your TV. Try another channel.');
     return false;
   }
+  avplayPaused = false;
   useAvplay = true;
   hideError();
   reconnectAttempts = 0;
@@ -1551,7 +1552,8 @@ export function stop() {
   avplay.stop();
   userPaused = false;
   if (videoElement) videoElement.classList.remove('hidden');
-  destroyPlayer().catch(() => {});
+  showPlayState(false);
+  destroyPlayer(videoElement).catch(() => {});
   showLoading(false);
   hideError();
 }
@@ -1559,25 +1561,40 @@ export function stop() {
 let avplayPaused = false;
 let avplayBufferPercent = 0;
 
-export function togglePlay() {
+export function togglePlay(action = 'playpause') {
+  if (!useAvplay && !videoElement) return;
+  const paused = useAvplay ? avplayPaused : videoElement.paused;
+  if ((action === 'play' && !paused) || (action === 'pause' && paused)) return;
   if (useAvplay) {
-    if (avplayPaused) {
-      avplayPaused = false;
-      avplay.resume();
-    } else {
-      avplayPaused = true;
-      avplay.pause();
-    }
-    return;
-  }
-  if (!videoElement) return;
-
-  if (videoElement.paused) {
-    userPaused = false;
-    tryResumeVideo();
+    avplayPaused = !paused;
+    if (paused) avplay.resume();
+    else avplay.pause();
   } else {
-    userPaused = true;
-    videoElement.pause();
+    userPaused = !paused;
+    if (paused) tryResumeVideo();
+    else videoElement.pause();
+  }
+}
+
+export function moviePosition() {
+  if (useAvplay) {
+    const state = avplay.position();
+    return state && { ...state, paused: avplayPaused };
+  }
+  if (!videoElement) return null;
+  return { time: videoElement.currentTime, duration: videoElement.duration, paused: videoElement.paused };
+}
+
+export function seekMovie(delta, onFailure) {
+  const state = moviePosition();
+  if (!state || !Number.isFinite(state.duration) || state.duration <= 0 || !Number.isFinite(state.time)) return false;
+  const target = Math.max(0, Math.min(state.duration - 1, state.time + delta));
+  if (useAvplay) return avplay.seek(target, onFailure);
+  try {
+    videoElement.currentTime = target;
+    return true;
+  } catch {
+    return false;
   }
 }
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fetchPlaylist, parseM3u } from './utils.js';
-import { initPlayer, loadChannel, stop } from './player.js';
+import { initPlayer, loadChannel, stop, seekMovie, togglePlay } from './player.js';
 import * as avplay from './avplay.js';
 
 const load = vi.hoisted(() => vi.fn());
@@ -26,6 +26,10 @@ vi.mock('shaka-player', () => ({
 vi.mock('./avplay.js', () => ({
   isAvailable: () => true,
   stop: vi.fn(),
+  pause: vi.fn(),
+  resume: vi.fn(),
+  position: vi.fn(),
+  seek: vi.fn(() => true),
   onBuffering: vi.fn(),
   onError: vi.fn(),
   play: vi.fn(async () => true),
@@ -127,4 +131,28 @@ it('continues automatic selection when native playback also rejects the format',
   expect(await loadChannel({ url: live, tryNextSource })).toBe(false);
   expect(tryNextSource).toHaveBeenCalledTimes(1);
   expect(avplay.play).toHaveBeenCalledTimes(1);
+});
+
+it('uses native movie controls, clamps seeks and respects distinct play and pause keys', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(null, { headers: { 'content-type': 'video/mp4' } })),
+  );
+  expect(await loadChannel({ ...movie, url: url + '&edition=controls' })).toBe(true);
+  avplay.position.mockReturnValue({ time: 5, duration: 120 });
+  togglePlay('pause');
+  togglePlay('pause');
+  expect(avplay.pause).toHaveBeenCalledTimes(1);
+  expect(seekMovie(-10)).toBe(true);
+  expect(avplay.seek).toHaveBeenLastCalledWith(0, undefined);
+  expect(seekMovie(10)).toBe(true);
+  expect(avplay.seek).toHaveBeenLastCalledWith(15, undefined);
+  avplay.position.mockReturnValue({ time: 119, duration: 120 });
+  seekMovie(10);
+  expect(avplay.seek).toHaveBeenLastCalledWith(119, undefined);
+  togglePlay('play');
+  togglePlay('play');
+  expect(avplay.resume).toHaveBeenCalledTimes(1);
+  avplay.position.mockReturnValue({ time: 1, duration: 0 });
+  expect(seekMovie(10)).toBe(false);
 });

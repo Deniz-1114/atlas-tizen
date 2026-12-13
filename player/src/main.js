@@ -1,4 +1,11 @@
-import { atlasStream, sourcePlaybackUrl, rankedSourceNames, requestSources, shouldRankSources } from './atlas.js';
+import {
+  isAtlasVod,
+  atlasStream,
+  sourcePlaybackUrl,
+  rankedSourceNames,
+  requestSources,
+  shouldRankSources,
+} from './atlas.js';
 import { getSettings, saveSettings, getActivePlaylist, getHiddenGroups, APP_VERSION } from './config.js';
 import * as player from './player.js';
 import * as ui from './ui.js';
@@ -148,6 +155,18 @@ function hideBootSplash(holdAfterTypeMs = 0, onDone = null) {
 const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
+  {
+    version: '2.2.0-beta.1',
+    sections: [
+      {
+        type: 'added',
+        items: [
+          'Movies and episodes: press OK to pause or resume, Left or Right to skip 10 seconds, and Back to stop.',
+          'See the title, progress and remote shortcuts during playback. Press Up for the list or Down for the menu.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.1.1',
     sections: [
@@ -522,7 +541,10 @@ function startPlayer() {
     ui.hideBuffering();
     ui.hideEmptyLogo();
   });
-  addCleanupListener(videoEl, 'click', () => player.togglePlay());
+  addCleanupListener(videoEl, 'click', () => {
+    player.togglePlay();
+    if (movie) showMovieControls();
+  });
 
   addCleanupListener(videoEl, 'play', () => {
     let btn = document.getElementById('playpause-button');
@@ -730,6 +752,41 @@ function forcePaint() {
   } catch {}
 }
 
+let movie = null;
+let movieTimer = null;
+
+function hideMovieControls() {
+  clearInterval(movieTimer);
+  movieTimer = null;
+  document.getElementById('movie-controls').classList.add('hidden');
+}
+
+function movieClock(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return '--:--';
+  const hours = Math.floor(seconds / 3600);
+  const two = (n) => ('0' + Math.floor(n % 60)).slice(-2);
+  return (hours ? hours + ':' : '') + two(seconds / 60) + ':' + two(seconds);
+}
+
+function showMovieControls() {
+  hideMovieControls();
+  if (!movie || ui.isSidebarOpen() || ui.isRightSidebarOpen()) return;
+  const until = Date.now() + 5000;
+  function update() {
+    const state = player.moviePosition();
+    if (!state || (!state.paused && Date.now() >= until)) return hideMovieControls();
+    const { time, duration, paused } = state;
+    document.getElementById('movie-time').textContent = movieClock(time) + ' / ' + movieClock(duration);
+    const percent = duration > 0 ? Math.max(0, Math.min(100, (100 * time) / duration)) : 0;
+    document.getElementById('movie-progress').style.width = percent + '%';
+    document.getElementById('movie-toggle').textContent = paused ? 'OK · Play' : 'OK · Pause';
+  }
+  document.getElementById('movie-title').textContent = movie.name;
+  document.getElementById('movie-controls').classList.remove('hidden');
+  movieTimer = setInterval(update, 500);
+  update();
+}
+
 let autoDiscovery = null;
 
 async function handleChannelSelect(channel, source, alternatives) {
@@ -741,7 +798,11 @@ async function handleChannelSelect(channel, source, alternatives) {
   const mySeq = ++tuneSeq;
   currentIndex = channels.indexOf(channel);
   // Keep playlist identity stable for resume, sorting and channel navigation.
+  hideMovieControls();
   const stream = atlasStream(channel.url);
+  const path = channel.url.split(/[?#]/)[0];
+  movie =
+    !stream && (isAtlasVod(channel.url) || /\/(movie|series)\/|\.(mp4|mkv|mov|webm|m4v)$/i.test(path)) ? channel : null;
   const automatic = alternatives !== undefined || shouldRankSources(stream, source);
   const playbackUrl = () => (stream && source !== undefined ? sourcePlaybackUrl(stream, source) : channel.url);
   ui.setAtlasStream(automatic ? atlasStream(sourcePlaybackUrl(stream, '')) : atlasStream(playbackUrl()), (name) => {
@@ -830,6 +891,7 @@ async function handleChannelSelect(channel, source, alternatives) {
   if (mySeq !== tuneSeq) return;
   if (!ok && playback.tryNextSource && playback.tryNextSource()) return;
   tuneSucceeded = ok === true;
+  if (ok && movie) showMovieControls();
   if (!ok) {
     hideProgress();
     ui.hideBuffering();
@@ -1262,12 +1324,29 @@ function handleRemoteAction(action, value) {
     return;
   }
 
+  // Only intercept full-screen movie controls, never menu navigation or live TV.
+  if (movie) {
+    if (['left', 'right', 'rewind', 'forward'].includes(action)) {
+      const failed = () => ui.showTransientNotice('Seeking is unavailable for this stream.');
+      if (!player.seekMovie(action === 'left' || action === 'rewind' ? -10 : 10, failed)) failed();
+      showMovieControls();
+      return;
+    }
+    if (action === 'select') action = 'playpause';
+    if (action === 'back') action = 'stop';
+    if (action === 'up') action = 'left';
+    if (action === 'down') action = 'right';
+    hideMovieControls();
+  }
+
   switch (action) {
     case 'up':
+    case 'rewind':
     case 'prev':
       zapChannel(-1);
       break;
     case 'down':
+    case 'forward':
     case 'next':
     case 'channelUp':
       zapChannel(1);
@@ -1300,9 +1379,12 @@ function handleRemoteAction(action, value) {
     case 'playpause':
     case 'play':
     case 'pause':
-      player.togglePlay();
+      player.togglePlay(action);
+      if (movie) showMovieControls();
       break;
     case 'stop':
+      movie = null;
+      lastIntent = null;
       ++tuneSeq;
       if (autoDiscovery) autoDiscovery.abort();
       autoDiscovery = null;

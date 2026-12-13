@@ -1784,3 +1784,25 @@ html, body {
 #atlas-sources > div {
   padding: calc(16px * var(--tv-scale)) calc(40px * var(--tv-scale));
 }
+
+#movie-controls {
+  position: absolute;
+  bottom: 6%;
+  left: 12%;
+  right: 12%;
+  z-index: 5;
+  background: rgba(10, 16, 29, .95);
+  border: 1px solid var(--atlas-border);
+  border-radius: 1vw;
+  padding: 1.5vw 2vw;
+  color: var(--atlas-text);
+  font-size: 1.55vw;
+  pointer-events: none;
+}
+.movie-row { display: flex; justify-content: space-between; align-items: center; }
+#movie-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#movie-time { flex: none; margin-left: 1em; font-variant-numeric: tabular-nums; }
+.movie-track { margin: 1vw 0; background: var(--atlas-border); height: .42vw; border-radius: 1vw; overflow: hidden; }
+#movie-progress { height: 100%; background: var(--atlas-accent); }
+.movie-keys { color: var(--atlas-muted); font-size: 1.35vw; }
+#movie-toggle { color: var(--atlas-accent); font-weight: 700; }
