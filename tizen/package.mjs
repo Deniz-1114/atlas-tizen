@@ -12,6 +12,8 @@ const TIZEN = __dirname;
 // Read app version from player package.json
 const playerPkg = JSON.parse(readFileSync(join(ROOT, 'player', 'package.json'), 'utf-8'));
 const APP_VERSION = playerPkg.version;
+// Tizen requires a numeric widget version even for prerelease builds.
+const WIDGET_VERSION = APP_VERSION.split('-')[0];
 
 // Get git info for build naming
 const commitHash = execSync('git rev-parse --short HEAD', { encoding: 'utf-8' }).trim();
@@ -114,7 +116,7 @@ mkdirSync(TEMP, { recursive: true });
 // Use the same app identity as Tizen Studio, including in local builds.
 const configXml = readFileSync(join(TIZEN, 'config.xml'), 'utf8').replace(
   /(<widget[^>]*?\bversion=")[^"]+"/,
-  `$1${APP_VERSION}"`,
+  `$1${WIDGET_VERSION}"`,
 );
 writeFileSync(join(TEMP, 'config.xml'), configXml);
 cpSync(DIST, TEMP, { recursive: true });

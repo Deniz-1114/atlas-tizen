@@ -149,6 +149,12 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '2.1.1-beta.1',
+    sections: [
+      { type: 'fixed', items: ['Live source selection on older Samsung TVs.', 'Playback starts after activating a playlist.'] },
+    ],
+  },
+  {
     version: '2.1.0',
     sections: [
       { type: 'added', items: ['Atlas for Samsung TV, with the Android app’s sunset logo and coral theme.'] },
