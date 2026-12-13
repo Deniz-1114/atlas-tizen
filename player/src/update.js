@@ -4,12 +4,12 @@
 // required. See docs/TELEMETRY.md for the optional ping endpoint.
 import { APP_VERSION, getSettings, saveSettings } from './config.js';
 
-const VERSION_URL = 'https://cdn.jsdelivr.net/gh/Nur-allhi/en-tvplayer@main/version.json';
+const VERSION_URL = 'https://cdn.jsdelivr.net/gh/Deniz-1114/atlas-tizen@latest/version.json';
 // Deploy the worker in docs/TELEMETRY.md and paste its URL here to enable
 // anonymous install counting. Empty = ping disabled, update check still works.
 const PING_URL = '';
 const CONSENT_KEY = 'en_update_consent';
-const CACHE_KEY = 'en_update_cache';
+const CACHE_KEY = 'atlas_update_cache';
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 export function hasConsented() {
