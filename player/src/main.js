@@ -381,7 +381,15 @@ function startPlayer() {
       settings.hide();
       ui.stopInactivityTimer();
       refreshProxyMenu();
+      // Activation must tune a channel, not just populate the sidebar. The
+      // Sources button belongs to the tuned channel, not the playlist.
+      if (!channels.length) {
+        showEmptyState();
+        return;
+      }
       showPlayer();
+      ui.showGroupChannels('All Channels');
+      restoreLastSession();
     },
     onClose: () => {
       settings.hide();
@@ -561,7 +569,12 @@ function startPlayer() {
 // its group is now hidden. Identity is the channel URL (stable across
 // playlist refresh and re-sort); a raw index would rot on every fetch.
 function restoreLastSession() {
-  let idx = 0;
+  const firstVisible = filterDisplayChannels(channels, getHiddenGroups(), 'all')[0];
+  if (!firstVisible) {
+    ui.showEmptyLogo('All groups are hidden — enable a group in Settings');
+    return;
+  }
+  let idx = channels.indexOf(firstVisible);
   try {
     const s = getSettings();
     const at = findResumeIndex(channels, s && s.lastChannelUrl, getHiddenGroups());

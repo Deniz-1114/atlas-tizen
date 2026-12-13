@@ -1,9 +1,31 @@
+// Older Tizen engines implement URL but not URL.searchParams. Keep the raw
+// query pairs so switching sources never re-encodes server tokens or IDs.
+function decodeParam(value) {
+  try {
+    return decodeURIComponent(value.replace(/\+/g, ' '));
+  } catch {
+    return value;
+  }
+}
+
+function queryPairs(url) {
+  return url.search ? url.search.slice(1).split('&') : [];
+}
+
+export function atlasParam(url, key) {
+  for (const pair of queryPairs(url)) {
+    const [name, ...parts] = pair.split('=');
+    if (decodeParam(name) === key) return decodeParam(parts.join('='));
+  }
+  return null;
+}
+
 // Use the stream ID, not tvg-id: Atlas strips the tv: prefix from tvg-id.
 export function atlasStream(value) {
   try {
     const url = new URL(value);
     if (!/^https?:$/.test(url.protocol) || !url.pathname.endsWith('/live/stream')) return null;
-    return url.searchParams.get('id') ? url : null;
+    return atlasParam(url, 'id') ? url : null;
   } catch {
     return null;
   }
@@ -11,19 +33,43 @@ export function atlasStream(value) {
 
 export function sourcePlaybackUrl(stream, name) {
   const url = new URL(stream.href);
-  url.searchParams.delete('src');
-  url.searchParams.delete('source');
-  if (name) url.searchParams.set('source', name);
+  const pairs = queryPairs(url).filter((pair) => {
+    const key = decodeParam(pair.split('=')[0]);
+    return key !== 'src' && key !== 'source';
+  });
+  if (name) pairs.push('source=' + encodeURIComponent(name));
+  url.search = pairs.join('&');
   return url.href;
 }
 
 export async function discoverSources(stream, signal) {
   const url = new URL(sourcePlaybackUrl(stream, ''));
   url.pathname = url.pathname.replace(/\/live\/stream$/, '/api/live/sources');
-  const response = await fetch(url.href, { signal });
+  const response = await fetch(url.href, signal ? { signal } : {});
   if (!response.ok) throw new Error('Source discovery failed');
   const { sources } = await response.json();
   return (sources || []).filter((s) => s && typeof s.name === 'string' && s.name.trim());
+}
+
+// Fetch on early Tizen cannot be aborted. Still settle the UI on timeout
+// or dismissal, and let the caller discard responses from previous tunes.
+export function requestSources(stream) {
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  let abort;
+  const cancelled = new Promise((_, reject) => {
+    abort = () => {
+      if (controller) controller.abort();
+      reject(new Error('Source request cancelled'));
+    };
+  });
+  const timer = setTimeout(abort, 20000);
+  const result = Promise.race([discoverSources(stream, controller && controller.signal), cancelled]);
+  // Promise.finally is also absent on some older TVs.
+  result.then(
+    () => clearTimeout(timer),
+    () => clearTimeout(timer),
+  );
+  return { result, abort };
 }
 
 export function sourceDetails(source) {
@@ -50,7 +96,7 @@ export function isAtlasVod(value) {
     return (
       /^https?:$/.test(url.protocol) &&
       url.pathname.endsWith('/stream/resolve') &&
-      (url.searchParams.has('tmdb_id') || url.searchParams.has('title'))
+      (atlasParam(url, 'tmdb_id') !== null || atlasParam(url, 'title') !== null)
     );
   } catch {
     return false;
