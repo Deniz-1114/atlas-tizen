@@ -1,155 +1,27 @@
-# 📺 EN TV Player
+# Atlas for Samsung Tizen
 
-**The IPTV player for Samsung Tizen TVs** — plays DRM-protected channels other players can't, with no server required.
+<img src="tizen/icon.png" width="240" alt="Atlas sunset and wordmark">
 
-[![Downloads](https://img.shields.io/github/downloads/Nur-allhi/en-tvplayer/total)](https://github.com/Nur-allhi/en-tvplayer/releases)
-[![Latest release](https://img.shields.io/github/v/release/Nur-allhi/en-tvplayer)](https://github.com/Nur-allhi/en-tvplayer/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tizen](https://img.shields.io/badge/Tizen-5.0+-red?logo=samsung)]()
+**Current version: v2.1.0** · [Download Atlas](https://github.com/Deniz-1114/atlas-tizen/releases/latest) · [Changelog](CHANGELOG.md)
 
-> **Atlas Tizen v2.0.0** · [Download the widget](https://github.com/Deniz-1114/atlas-tizen/releases/tag/v2.0.0)
->
-> **Looking for** a Samsung Tizen IPTV player — an M3U/M3U8 playlist player for Samsung Smart TV, sideloaded as a `.wgt` file, that plays DRM-protected (ClearKey / PlayReady) channels? That's this app.
+Atlas plays live TV and movies on Samsung TVs running Tizen 5.0 or later. It uses the sunset artwork and dark coral theme from [Atlas for Android](https://github.com/Deniz-1114/atlas-android). Bring your own M3U/M3U8 playlists or Xtream login, or connect to [Atlas Server](https://github.com/Deniz-1114/atlas-server-android).
 
----
+## Install and connect
 
-## Atlas live sources
+1. Download the `.wgt` linked in the latest release. Sideload it using a Samsung TV installer or [Tizen Studio](tizen/README.md). Your TV may require signing with a Samsung TV certificate profile.
+2. Open **Atlas** and choose **M3U / M3U8 Playlist**. For Atlas Server, use the address shown on your Android device, not `localhost`.
+3. Add `http://<server-ip>:8085/live.m3u` for live TV or `http://<server-ip>:8085/playlist.m3u` for movies and episodes. Add more under **Settings → Channel Source**. There is no fixed playlist count; storage depends on the TV.
 
-Add `http://<server-ip>:8085/live.m3u` as a playlist. While watching an Atlas channel, press **Right → Sources → OK**. Use **Up/Down** to highlight a source and **OK** to switch. Choose **Automatic** to let the server decide, **Refresh sources** to check again, or **Back** to leave playback unchanged.
+**Upgrading from v2.0.0:** Atlas uses a separate application ID (`AtlasTizen.Atlas`). Keep the older player installed until you have re-entered your playlists. Saved settings do not move between applications. Updates are manual.
 
-The player requests `/api/live/sources?id=…` when you open the menu, not while loading the playlist. Source changes apply to the current tune only and do not change server preferences or add duplicate channels.
+## Remote controls
 
-## Why EN TV Player?
+- **Left / OK** opens the channel list. Use **Up / Down** to navigate and **OK** to play.
+- **Right** opens playback options. On Atlas live channels, choose **Sources** to check available streams, quality and latency. Choose a source or **Automatic** to let the server decide. No `?sources=all` is needed.
+- **Back** closes a menu. **CH+ / CH−** switches channels.
 
-Most IPTV players fail on Samsung Tizen TVs when channels are **DRM-protected**. EN TV Player was built to solve exactly that.
+## Development
 
-- 🔓 **DRM that works** — ClearKey and PlayReady channels play where other players show black screens
-- 📡 **No server needed** — paste your M3U/M3U8 playlist URL and watch
-- 📺 **Built for the 10-foot experience** — full remote support, big readable UI, channel groups
-- 🆓 **Free and open source (MIT)**
+Use Node.js 22 and run `npm ci`, then `npm run dev`. Run `npm test` and `npm run lint` before packaging. See [Tizen packaging](tizen/README.md) for build instructions.
 
----
-
-## 🚀 Install
-
-### Option 1: Apps2Samsung (recommended)
-
-1. Download [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung/releases)
-2. Enable Developer Mode on your TV (press `1-2-3-4-5` in the Apps menu)
-3. Enter your TV's IP in Apps2Samsung
-4. Pick **EN TV Player** from the community catalog (or your downloaded `.wgt`) and click Install
-5. For manual updates, check [Atlas Tizen releases](https://github.com/Deniz-1114/atlas-tizen/releases).
-
-### Option 2: Tizen Studio CLI
-
-```bash
-tizen install -n EN-IPTV_Player.wgt -s <TV_IP>
-```
-
-> Updates must be signed with the same key — reinstalling never touches your channels or settings.
-
----
-
-## ✨ Features
-
-| | |
-|---|---|
-| 🔓 DRM playback | ClearKey + PlayReady protected channels |
-| 📃 Playlists | M3U/M3U8 + Xtream login, no fixed saved playlist limit, auto-refresh on launch |
-| 🗂️ Organization | Channel groups (hideable), provider order or A–Z, cross-group search, number jump |
-| ✨ First run | Source picker: M3U or Xtream right after install |
-| 🎚️ Per-channel proxy | Testing relay for stubborn streams (desktop, opt-in via Settings) |
-| 📶 Smart playback | Auto quality, stream-format auto-detection, live-token retry |
-| 🎮 Remote-first | Full Samsung remote support incl. color keys & channel up/down |
-
----
-
-## ⚠️ Limitations
-
-Samsung TVs are closed hardware with real limits — here is what the app can and cannot do about them:
-
-- **DRM systems:** ClearKey and PlayReady channels are supported. Channels using any other protection system will not play — there is no workaround for that.
-- **Picture quality:** Auto quality stays at FHD or below, because higher variants stall on most Tizen hardware and connections. You can still pick a higher quality manually from the menu if your TV and line handle it.
-- **Odd codecs:** Streams the TV browser cannot decode are retried through the TV's built-in player. A few exotic formats will not play in either — try a native player app for those.
-- **Fast switching on protected channels:** the TV has a limited number of decoder key sessions. After very rapid zapping a channel can miss its start — just select it again from the list.
-- **Slow servers:** if the relay itself is slow, channels buffer no matter the app. The status line tells you what is happening; waiting or picking another channel are the only fixes.
-
----
-
-## 🎮 Remote Control
-
-| Key | Action |
-|-----|--------|
-| ↑ / ↓ | Navigate channel list |
-| ← / → | Open/close sidebar |
-| Enter | Select channel |
-| Back | Close menu / exit |
-| Volume ↑/↓ | Adjust volume |
-| Red / Green / Yellow / Blue | Green: groups · Blue: settings (Red/Yellow reserved) |
-| Channel Up/Down | Previous / next channel |
-| Numbers | Jump to channel |
-
----
-
-## 📖 First Run
-
-1. Install the app and open it from "My Apps"
-2. Pick a source: **M3U / M3U8 Playlist** or **Xtream Login**
-3. Paste your playlist URL (or enter host + username + password) → Save → Fetch
-4. Start watching! The app can auto-refresh your playlist on every launch (Settings → Playback)
-
----
-
-## 🛟 Troubleshooting
-
-| Problem | Solution |
-|---------|----------|
-| Channel won't play | Check the playlist URL, try a fixed quality from the menu, or another channel |
-| Channel doesn't start after fast switching | Open the channel list and select the same channel again — the first attempt can lose a race on slow servers |
-| Channel list empty | Re-paste your M3U URL in Settings → Channel Source |
-| App missing from My Apps | Restart the TV, verify Developer Mode is still on |
-
----
-
-## 🌱 Improvements
-
-EN TV Player gets better with every release, driven by real reports from TV owners — see the [changelog](CHANGELOG.md) for what's already fixed. Got an idea? Open a ticket under [Bugs & Feature Requests](#-bugs--feature-requests).
-
----
-
-## 💬 Contact
-
-> **A hobby project:** EN TV Player is built and maintained by one person in their spare time. There are no ETAs and no guaranteed fixes — clear, reproducible reports (see below) always get attention first. Thank you for understanding! 🙏
-
-Questions, broken channels, or just want to say hi? Join the channel: **[@eniptvplayer](https://t.me/eniptvplayer)**
-
----
-
-## 🐛 Bugs & 💡 Feature Requests
-
-Prefer GitHub? Open a ticket on [GitHub Issues](https://github.com/Nur-allhi/en-tvplayer/issues).
-
-**Rules:** search first · one issue per ticket · stay respectful — and describe it properly so it can actually be fixed:
-
-- **What** happened vs. what you expected
-- **When** it happens — every time, only after fast switching, only some channels (which ones?)
-- **Versions** — app version, TV model, Tizen version, playlist type (M3U or Xtream)
-- **Logs** — inspector console lines around the moment, if you can grab them
-- **Privacy** — never post playlist passwords or private stream links
-
----
-
-## 🔗 Links
-
-- [Releases](https://github.com/Nur-allhi/en-tvplayer/releases) — download the WGT
-- [Changelog](CHANGELOG.md) — what changed in each version
-- [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) — easy installer
-- [Tizen Community Packages](https://github.com/Apps2Samsung/tizen-community-packages)
-
----
-
-## License
-
-MIT — see [LICENSE](LICENSE).
-
-⭐ If EN TV Player is useful to you, a star on GitHub helps others find it. Thank you! 🙏
+Based on [EN TV Player](https://github.com/Nur-allhi/en-tvplayer) by Nur-allhi. Original copyright and [MIT license](LICENSE) retained.

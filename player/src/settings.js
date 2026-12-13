@@ -17,8 +17,16 @@ let editMode = false;
 let addType = 'm3u';
 let editType = 'm3u';
 
+// Use vector icons instead of emoji, which are absent on some TV fonts.
+function icon(path) {
+  return `<svg aria-hidden="true" width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+}
+const sourceIcon = icon('M3 4h18v13H3z M8 21h8 M12 17v4');
+const groupsIcon = icon('M2 5h8l2 3h10v12H2z');
+const linkIcon = icon('M9 15l6-6 M10 7l2-2a5 5 0 0 1 7 7l-2 2 M14 17l-2 2a5 5 0 0 1-7-7l2-2');
+
 const NAV_ITEMS = [
-  { id: 'source', icon: '📡', label: 'Channel Source' },
+  { id: 'source', icon: sourceIcon, label: 'Channel Source' },
   { id: 'playback', icon: '▶', label: 'Playback' },
   { id: 'about', icon: 'ℹ', label: 'About' },
 ];
@@ -602,8 +610,8 @@ function render() {
       '<nav class="settings-nav">' +
         '<div class="nav-header">' +
           '<div class="nav-logo">' +
-            '<img class="icon" src="logo.svg" alt="EN IPTV logo">' +
-            '<div class="text">EN <span>IPTV</span></div>' +
+            '<img class="icon" src="atlas.png" alt="Atlas logo">' +
+            '<div class="text">ATLAS</div>' +
           '</div>' +
           '<div class="nav-sub">Settings</div>' +
         '</div>' +
@@ -775,7 +783,7 @@ function render() {
 function renderSourceCard(s, lastFetched) {
   let html = '';
   html += '<div class="setting-card">';
-  html += '<div class="card-header"><h3><span class="card-icon">\u{1F4E1}</span> Channel Source</h3></div>';
+  html += '<div class="card-header"><h3><span class="card-icon">' + sourceIcon + '</span> Channel Source</h3></div>';
   html += '<div class="card-body">';
   html += '<p class="hint" style="margin-bottom:32px;">Saved playlists (' + s.playlists.length + '). Select one, then press Active.</p>';
   if (addMode) {
@@ -951,7 +959,7 @@ function renderGroupsCard() {
   const names = groupNames();
   let html = '';
   html += '<div class="setting-card">';
-  html += '<div class="card-header"><h3><span class="card-icon">\u{1F4C1}</span> Groups</h3></div>';
+  html += '<div class="card-header"><h3><span class="card-icon">' + groupsIcon + '</span> Groups</h3></div>';
   html += '<div class="card-body">';
   if (names.length === 0) {
     html += '<div class="toggle-row"><div><div class="toggle-label">No groups yet</div><div class="toggle-desc">Load a playlist to manage groups</div></div></div>';
@@ -971,18 +979,18 @@ function renderAboutCard() {  let html = '';
   html += '<div class="setting-card">';
   html += '<div class="card-header"><h3><span class="card-icon">\u2139</span> About</h3></div>';
   html += '<div class="card-body">';
-  html += '<p class="about-text">EN IPTV Player is built for modern IPTV sources, with first-class support for MPD streams and tokenized live channels that other Tizen players drop.</p>';
-  html += '<div class="toggle-row"><div><div class="toggle-label">App</div></div><div class="toggle-value">EN IPTV Player</div></div>';
+  html += '<p class="about-text">Watch live TV and movies from Atlas Server, M3U playlists or an Xtream login.</p>';
+  html += '<div class="toggle-row"><div><div class="toggle-label">App</div></div><div class="toggle-value">Atlas</div></div>';
   html += '<div class="toggle-row"><div><div class="toggle-label">Version</div></div><div class="toggle-value">' + APP_VERSION + '</div></div>';
   html += '<div class="toggle-row"><div><div class="toggle-label">Engine</div></div><div class="toggle-value">Shaka Player</div></div>';
   html += '<div class="toggle-row"><div><div class="toggle-label">Native playback</div></div><div class="toggle-value">' + (player.isNativeAvailable() ? 'Available' : 'Not available') + '</div></div>';
   html += '</div></div>';
   html += '<div class="setting-card">';
-  html += '<div class="card-header"><h3><span class="card-icon">\u{1F517}</span> Links</h3></div>';
+  html += '<div class="card-header"><h3><span class="card-icon">' + linkIcon + '</span> Links</h3></div>';
   html += '<div class="card-body">';
-  html += '<div class="toggle-row"><div><div class="toggle-label">Developer</div></div><div class="toggle-value">Nur-allhi</div></div>';
-  html += '<div class="toggle-row"><div><div class="toggle-label">GitHub</div></div><div class="toggle-value"><a class="about-link" href="https://github.com/Nur-allhi" target="_blank" rel="noopener">github.com/Nur-allhi</a></div></div>';
-  html += '<div class="toggle-row"><div><div class="toggle-label">Telegram</div></div><div class="toggle-value"><a class="about-link" href="https://t.me/eniptvplayer" target="_blank" rel="noopener">t.me/eniptvplayer</a></div></div>';
+  html += '<div class="toggle-row"><div><div class="toggle-label">Developer</div></div><div class="toggle-value">Deniz-1114</div></div>';
+  html += '<div class="toggle-row"><div><div class="toggle-label">GitHub</div></div><div class="toggle-value"><a class="about-link" href="https://github.com/Deniz-1114/atlas-tizen" target="_blank" rel="noopener">github.com/Deniz-1114/atlas-tizen</a></div></div>';
+  html += '<div class="toggle-row"><div><div class="toggle-label">Based on</div></div><div class="toggle-value">EN TV Player · Nur-allhi (MIT)</div></div>';
   html += '</div></div>';
   return html;
 }

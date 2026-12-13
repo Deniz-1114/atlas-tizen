@@ -1,5 +1,5 @@
 import { execSync } from 'child_process';
-import { existsSync, mkdirSync, cpSync, readFileSync, writeFileSync, rmSync, renameSync } from 'fs';
+import { existsSync, mkdirSync, cpSync, readFileSync, writeFileSync, rmSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -8,7 +8,6 @@ const ROOT = join(__dirname, '..');
 const DIST = join(ROOT, 'player', 'dist');
 const TIZEN = __dirname;
 
-const PKG = 'IPTVPlayer'; // Must be EXACTLY 10 chars!
 
 // Read app version from player package.json
 const playerPkg = JSON.parse(readFileSync(join(ROOT, 'player', 'package.json'), 'utf-8'));
@@ -18,7 +17,7 @@ const APP_VERSION = playerPkg.version;
 const commitHash = execSync('git rev-parse --short HEAD', { encoding: 'utf-8' }).trim();
 const branch = execSync('git rev-parse --abbrev-ref HEAD', { encoding: 'utf-8' }).trim();
 const versionType = branch === 'main' ? 'stable' : 'beta';
-const WGT_NAME = `EN-IPTV_Player_v${APP_VERSION}_${commitHash}.wgt`;
+const WGT_NAME = `Atlas-Tizen-v${APP_VERSION}_${commitHash}.wgt`;
 const OUTPUT_DIR = join(ROOT, versionType);
 if (!existsSync(OUTPUT_DIR)) mkdirSync(OUTPUT_DIR, { recursive: true });
 
@@ -65,7 +64,7 @@ if (!OPENSSL) {
   process.exit(1);
 }
 
-const SDB = findSDB();
+const SDB = process.platform === 'win32' ? findSDB() : null;
 if (!SDB) {
   console.log('\n TizenSdb not found — skipping SDB check (packaging only)\n');
 }
@@ -90,7 +89,7 @@ if (!existsSync(KEY_FILE) || !existsSync(CERT_FILE)) {
   execSync(`${OPENSSL} genrsa -out "${KEY_FILE}" 2048`, { stdio: 'inherit' });
   execSync(
     `${OPENSSL} req -new -x509 -key "${KEY_FILE}" -out "${CERT_FILE}" ` +
-    `-days 36500 -subj "/CN=IPTVPlayer/O=Self/OU=Personal"`,
+    `-days 36500 -subj "/CN=AtlasTizen/O=Self/OU=Personal"`,
     { stdio: 'inherit' }
   );
 } else {
@@ -112,40 +111,14 @@ console.log('\n Building .wgt...');
 // Create temp dir with package structure
 mkdirSync(TEMP, { recursive: true });
 
-// Config with 10-char package name
-const configXml = `<?xml version="1.0" encoding="UTF-8"?>
-<widget xmlns:tizen="http://tizen.org/ns/widgets"
-        xmlns="http://www.w3.org/ns/widgets"
-        id="https://iptvplayer"
-        version="${APP_VERSION}"
-        viewmodes="maximized">
-  <access origin="*" subdomains="true"/>
-  <tizen:application id="${PKG}.IPTV" package="${PKG}" required_version="5.0"/>
-  <author href="http://iptvplayer">EN-IPTV Player</author>
-  <content src="index.html"/>
-  <feature name="http://tizen.org/feature/screen.size.all"/>
-  <icon src="icon.png"/>
-  <name>EN-IPTV Player v${APP_VERSION}</name>
-  <tizen:privilege name="http://tizen.org/privilege/internet"/>
-  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
-  <tizen:profile name="tv-samsung"/>
-  <tizen:setting screen-orientation="landscape"
-                 context-menu="enable"
-                 background-support="disable"
-                 encryption="disable"
-                 install-location="auto"
-                 hwkey-event="enable"/>
-</widget>`;
+// Use the same app identity as Tizen Studio, including in local builds.
+const configXml = readFileSync(join(TIZEN, 'config.xml'), 'utf8').replace(
+  /(<widget[^>]*?\bversion=")[^"]+"/,
+  `$1${APP_VERSION}"`,
+);
 writeFileSync(join(TEMP, 'config.xml'), configXml);
-
-// Copy app files
 cpSync(DIST, TEMP, { recursive: true });
-
-// Fix paths: strip /enplayer/ base prefix (WGT serves from root)
-const htmlPath = join(TEMP, 'index.html');
-let html = readFileSync(htmlPath, 'utf-8');
-html = html.replace(/\/enplayer\//g, '/');
-writeFileSync(htmlPath, html);
+cpSync(join(ROOT, 'LICENSE'), join(TEMP, 'LICENSE.txt'));
 
 // Copy app icon (spec-size 512x423 launcher art — not the small test icon)
 cpSync(join(TIZEN, 'icon.png'), join(TEMP, 'icon.png'));

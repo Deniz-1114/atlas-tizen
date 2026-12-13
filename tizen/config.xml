@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget xmlns:tizen="http://tizen.org/ns/widgets"
         xmlns="http://www.w3.org/ns/widgets"
-        id="https://iptvplayer"
-        version="2.0.0"
+        id="https://github.com/Deniz-1114/atlas-tizen"
+        version="2.1.0"
         viewmodes="maximized">
   <access origin="*" subdomains="true"/>
-  <tizen:application id="IPTVPlayer.IPTV" package="IPTVPlayer" required_version="5.0"/>
-  <author href="http://iptvplayer">EN-IPTV Player</author>
+  <tizen:application id="AtlasTizen.Atlas" package="AtlasTizen" required_version="5.0"/>
+  <author href="https://github.com/Deniz-1114">Atlas</author>
   <content src="index.html"/>
   <feature name="http://tizen.org/feature/screen.size.all"/>
   <icon src="icon.png"/>
-  <name>EN-IPTV Player</name>
+  <name>Atlas</name>
   <tizen:privilege name="http://tizen.org/privilege/internet"/>
   <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
   <tizen:profile name="tv-samsung"/>

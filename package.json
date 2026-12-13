@@ -1,7 +1,7 @@
 {
-  "name": "en-tvplayer",
-  "version": "2.0.0",
-  "description": "Samsung Tizen TV IPTV Player — install on any Tizen 5.0+ TV",
+  "name": "atlas-tizen",
+  "version": "2.1.0",
+  "description": "Atlas — live TV and movies for Samsung Tizen",
   "type": "module",
   "scripts": {
     "dev": "npm run dev -w player",
@@ -27,7 +27,7 @@
     "tv",
     "player"
   ],
-  "author": "Nur-allhi",
+  "author": "Deniz-1114",
   "license": "MIT",
   "lint-staged": {
     "player/src/**/*.js": [

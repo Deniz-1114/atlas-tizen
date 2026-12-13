@@ -37,8 +37,8 @@ function getDisplayChannels() {
   return filterDisplayChannels(channels, getHiddenGroups(), selectedGroup);
 }
 
-const BOOT_TITLE = 'EN IPTV';
-const BOOT_TAGLINE = 'Smart IPTV Player for Samsung TV';
+const BOOT_TITLE = 'ATLAS';
+const BOOT_TAGLINE = 'Live TV and movies';
 const BOOT_TITLE_DELAY = 500;
 const BOOT_TITLE_CHAR = 90;
 const BOOT_TAGLINE_GAP = 200;
@@ -88,9 +88,7 @@ function showBootSplash(statusText) {
     BOOT_TAGLINE_GAP +
     BOOT_TAGLINE.length * BOOT_TAGLINE_CHAR;
   startTypewriter(titleEl, BOOT_TITLE, BOOT_TITLE_CHAR, BOOT_TITLE_DELAY, () => {
-    // Colorize "IPTV" once typing finishes, drop the caret.
     if (titleEl) {
-      titleEl.innerHTML = 'EN <span>IPTV</span>';
       titleEl.classList.remove('typing');
     }
     startTypewriter(typeEl, BOOT_TAGLINE, BOOT_TAGLINE_CHAR, BOOT_TAGLINE_GAP);
@@ -150,6 +148,14 @@ function hideBootSplash(holdAfterTypeMs = 0, onDone = null) {
 const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
+  {
+    version: '2.1.0',
+    sections: [
+      { type: 'added', items: ['Atlas for Samsung TV, with the Android app’s sunset logo and coral theme.'] },
+      { type: 'changed', items: ['Save more than three playlists. App update checks have been removed.'] },
+      { type: 'fixed', items: ['More time for Atlas Server to find a movie or episode and detect its format.'] },
+    ],
+  },
   {
     version: '2.0.0',
     sections: [

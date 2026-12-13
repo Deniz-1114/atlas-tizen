@@ -1,8 +1,8 @@
 {
-  "name": "@en-iptv/player",
-  "version": "2.0.0",
+  "name": "@atlas-tizen/player",
+  "version": "2.1.0",
   "type": "module",
-  "description": "EN IPTV — Shaka-powered player SPA",
+  "description": "Atlas — Shaka-powered player SPA",
   "scripts": {
     "dev": "vite --port 5173 --host",
     "build": "vite build",
