@@ -1,3 +1,4 @@
+import { isAtlasVod, vodMimeType, VOD_TIMEOUT } from './atlas.js';
 import shaka from 'shaka-player';
 import config, { getSettings } from './config.js';
 import { withAuthQuery, redactUrl } from './utils.js';
@@ -435,16 +436,16 @@ function isNativeLoadCrash(error) {
 // from the URL (no extension) or the server's Content-Type. Probe the first
 // bytes of the stream ourselves and return the format Shaka should use.
 // Returns null when the format cannot be determined.
-async function probeChannelFormat(channel) {
+async function probeChannelFormat(channel, vod = false) {
   if (!channel) return null;
   const controller = new AbortController();
   probeController = controller;
+  const timer = setTimeout(() => controller.abort(), vod ? VOD_TIMEOUT : 8000);
   try {
     const authedUrl = withAuthQuery(channel.url, channel.authQuery);
     const targetUrl = channel.useProxy ? toProxied(authedUrl) : authedUrl;
     if (!targetUrl) return null;
 
-    const timer = setTimeout(() => controller.abort(), 8000);
     const headers = {};
     if (channel.userAgent) headers['User-Agent'] = channel.userAgent;
     if (channel.customHeaders) {
@@ -457,15 +458,15 @@ async function probeChannelFormat(channel) {
       }
     }
 
+    // Atlas resolves and caches HEAD requests. Avoid Shaka's short default
+    // HEAD timeout and its unbounded GET fallback for progressive movies.
+    if (vod) {
+      const head = await fetch(targetUrl, { method: 'HEAD', headers, signal: controller.signal });
+      const mime = head.ok && vodMimeType(head.headers.get('content-type'));
+      if (mime) return mime;
+    }
     const resp = await fetch(targetUrl, { headers, signal: controller.signal });
-    if (!resp.ok) {
-      clearTimeout(timer);
-      return null;
-    }
-    if (!resp.body || typeof resp.body.getReader !== 'function') {
-      clearTimeout(timer);
-      return null;
-    }
+    if (!resp.ok || !resp.body || typeof resp.body.getReader !== 'function') return null;
 
     const reader = resp.body.getReader();
     let bytes = new Uint8Array(0);
@@ -483,8 +484,6 @@ async function probeChannelFormat(channel) {
     try {
       await reader.cancel();
     } catch {}
-    clearTimeout(timer);
-    if (probeController === controller) probeController = null;
     if (bytes.length < 8) return null;
 
     // MP4: ftyp box at offset 4.
@@ -514,9 +513,12 @@ async function probeChannelFormat(channel) {
     }
     return null;
   } catch (e) {
-    if (probeController === controller) probeController = null;
     logEvent('WARN', 'Format probe failed: ' + (e && e.message ? e.message : e));
     return null;
+  } finally {
+    clearTimeout(timer);
+    controller.abort();
+    if (probeController === controller) probeController = null;
   }
 }
 
@@ -603,13 +605,24 @@ export async function loadChannel(channel) {
     return loadViaAvplay(channel, myToken);
   }
 
+  const vod = isAtlasVod(channel.url);
+  let vodMime = null;
+  if (vod) {
+    await destroyPlayer(videoElement);
+    if (myToken !== loadToken) return false;
+    currentChannel = channel;
+    vodMime = await probeChannelFormat(channel, true);
+    if (myToken !== loadToken) return false;
+  }
+
   // Direct-media URLs (raw .ts/.mp4/…, never HLS/DASH manifests) go native
   // first on Tizen: Shaka has no top-level parser for them, so a Shaka-first
   // attempt just hangs until the watchdog kills it. DRM stays on Shaka (CDM).
   // On native failure (recorded, never retried) the Shaka path below runs as
   // a second chance. Desktop has no native stack — unchanged behavior.
-  if (!channel.drm && avplay.isAvailable() && !avplayFailedUrls.has(channel.url) && detectMimeType(url)) {
-    await destroyPlayer(videoElement);
+  const directMedia = vod ? vodMime && vodMime.startsWith('video/') : detectMimeType(url);
+  if (!channel.drm && avplay.isAvailable() && !avplayFailedUrls.has(channel.url) && directMedia) {
+    if (!vod) await destroyPlayer(videoElement);
     if (myToken !== loadToken) return false;
     currentChannel = channel;
     const okNative = await loadViaAvplay(channel, myToken);
@@ -618,6 +631,7 @@ export async function loadChannel(channel) {
       avplayPreferredUrls.add(channel.url);
       return true;
     }
+    avplay.stop();
   }
 
   try {
@@ -626,7 +640,7 @@ export async function loadChannel(channel) {
     // network request. Destroy+recreate guarantees a clean slate.
     const el = videoElement;
     const tDestroy = Date.now();
-    await destroyPlayer(el);
+    if (!vod) await destroyPlayer(el);
     if (myToken !== loadToken) return false;
     const tInit = Date.now();
 
@@ -645,6 +659,17 @@ export async function loadChannel(channel) {
     currentChannel = channel;
     if (myToken !== loadToken) return false;
 
+    if (vod) {
+      hideError();
+      showLoading(true);
+      player.configure({
+        manifest: {
+          retryParameters: { timeout: VOD_TIMEOUT, connectionTimeout: VOD_TIMEOUT },
+          hls: { ignoreTextStreamFailures: true },
+        },
+        streaming: { ignoreTextStreamFailures: true },
+      });
+    }
     if (channel.drm) {
       // T-034: prefer the multi-key map; fall back to the legacy single pair.
       const clearKeys = channel.drm.clearKeys || (channel.drm.keyId ? { [channel.drm.keyId]: channel.drm.key } : {});
@@ -674,7 +699,7 @@ export async function loadChannel(channel) {
       if (elapsed >= 10 && currentChannel) {
         showTuneElapsed(currentChannel.name, elapsed);
       }
-      if (idleFor >= 15000 || Date.now() - loadStart > 60000) {
+      if (idleFor >= (vod ? VOD_TIMEOUT : 15000) || Date.now() - loadStart > 60000) {
         clearInterval(loadingTimeout);
         loadingTimeout = null;
         logEvent(
@@ -710,7 +735,7 @@ export async function loadChannel(channel) {
     // A probed format (BUG-014) takes priority over URL-pattern detection.
     // Look the probe up by clean channel URL: `url` may carry a `?_t` cache
     // buster (BUG-017) while the probe is stored under the original URL.
-    const mimeType = sniffedMimeUrls.get(channel.url) || detectMimeType(url);
+    const mimeType = vodMime || sniffedMimeUrls.get(channel.url) || detectMimeType(url);
     const tLoad = Date.now();
     if (mimeType) {
       logEvent('INFO', 'Detected MIME type: ' + mimeType + ' for ' + url.slice(0, 80));
@@ -718,10 +743,9 @@ export async function loadChannel(channel) {
     } else {
       await player.load(url);
     }
+    if (myToken !== loadToken) return false;
     clearInterval(loadingTimeout);
     loadingTimeout = null;
-
-    if (myToken !== loadToken) return false;
 
     // Load done — first frame is up. Hand buffering state to the pill UI.
     initialLoadPending = false;
@@ -751,9 +775,9 @@ export async function loadChannel(channel) {
     );
     return true;
   } catch (error) {
+    if (myToken !== loadToken) return false;
     clearInterval(loadingTimeout);
     loadingTimeout = null;
-    if (myToken !== loadToken) return false;
 
     initialLoadPending = false;
     showLoading(false);
@@ -1388,6 +1412,7 @@ async function loadViaAvplay(channel, myToken) {
   const ok = await avplay.play(avplayStreamUrl(channel), {
     userAgent: channel.userAgent || null,
     referer,
+    timeoutMs: isAtlasVod(channel.url) ? VOD_TIMEOUT : undefined,
   });
   if (myToken !== loadToken) return false;
   showLoading(false);
@@ -1454,6 +1479,8 @@ export function reloadChannel() {
 }
 
 export function stop() {
+  ++loadToken;
+  if (probeController) probeController.abort();
   avplay.stop();
   userPaused = false;
   if (videoElement) videoElement.classList.remove('hidden');

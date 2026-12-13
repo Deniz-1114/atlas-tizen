@@ -675,18 +675,6 @@ html, body {
   margin-left: calc(28px * var(--tv-scale));
 }
 
-/* Update badge dot (shown when a newer release is available) */
-.right-sidebar-btn.has-update::after {
-  content: '';
-  display: inline-block;
-  width: calc(10px * var(--tv-scale));
-  height: calc(10px * var(--tv-scale));
-  border-radius: 50%;
-  background: #ED421F;
-  margin-left: 10px;
-  vertical-align: middle;
-}
-
 /* Channel OSD (brief overlay when switching channels from remote) */
 .channel-osd {
   position: absolute;
@@ -1489,19 +1477,15 @@ html, body {
 /* === Playlist list (for Channel Source card) === */
 .settings-page .playlist-list {
   display: flex;
-  flex-direction: row;
+  flex-wrap: wrap;
   align-items: stretch;
   margin-bottom: calc(23px * var(--tv-scale));
   min-width: 0;
 }
-.playlist-list > * + * { margin-top: calc(12px * var(--tv-scale)); }
-.settings-page .playlist-list > * + * {
-  margin-top: 0;
-  margin-left: calc(12px * var(--tv-scale));
-}
 
 .settings-page .playlist-entry {
-  flex: 1;
+  /* Three cards per row including horizontal margins; wrap additional cards. */
+  flex: 1 0 calc(33.33% - 24px * var(--tv-scale));
   min-width: 0;
   display: flex;
   flex-direction: column;

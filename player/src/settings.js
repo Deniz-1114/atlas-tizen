@@ -1,7 +1,6 @@
 import { getSettings, saveSettings, getActivePlaylist, APP_VERSION } from './config.js';
 import { fetchPlaylistEntry, escapeHtml } from './utils.js';
 import { login as xtreamLogin } from './xtream.js';
-import { setConsented } from './update.js';
 import * as player from './player.js';
 import * as ui from './ui.js';
 
@@ -23,9 +22,6 @@ const NAV_ITEMS = [
   { id: 'playback', icon: '▶', label: 'Playback' },
   { id: 'about', icon: 'ℹ', label: 'About' },
 ];
-
-// Max saved playlists (was 8 — capped at 3 to keep the source card compact).
-const MAX_PLAYLISTS = 3;
 
 // Tizen TVs don't open the IME on programmatic focus — the keyboard only
 // appears on an explicit user gesture, so the first OK re-focuses the field
@@ -59,10 +55,9 @@ export function openAddForm(type) {
   editMode = false;
   editIndex = -1;
   addType = type === 'xtream' ? 'xtream' : 'm3u';
-  focusIdx = 0;
   container.classList.remove('hidden');
   render();
-  applyFocus();
+  moveSettingsFocus('pl-add-type-' + addType);
 }
 
 export function hide() {
@@ -257,10 +252,7 @@ export function selectFocused() {
   }
 
   if (el.id === 'pl-add-btn') {
-    addMode = true;
-    addType = 'm3u';
-    render();
-    applyFocus();
+    el.click();
     return;
   }
 
@@ -268,13 +260,7 @@ export function selectFocused() {
   // "pl-edit-save"/"pl-edit-cancel" buttons start with the same prefix and
   // used to be swallowed here, so editing a playlist never saved.
   if (el.id && /^pl-edit-\d+$/.test(el.id)) {
-    const idx = parseInt(el.id.split('-')[2], 10);
-    const entry = getSettings().playlists[idx];
-    editMode = true;
-    editIndex = idx;
-    editType = entry && entry.type === 'xtream' ? 'xtream' : 'm3u';
-    render();
-    applyFocus();
+    el.click();
     return;
   }
 
@@ -399,7 +385,6 @@ function saveAddPlaylist() {
   const nameEl = document.getElementById('pl-add-name');
   const name = nameEl ? nameEl.value.trim() : '';
   const settings = getSettings();
-  if (settings.playlists.length >= MAX_PLAYLISTS) return;
   const playlists = settings.playlists;
   const base = { name: name || 'Unnamed', addedAt: new Date().toISOString(), lastPlayedAt: null };
   if (addType === 'xtream') {
@@ -421,8 +406,7 @@ function saveAddPlaylist() {
     activeEl.blur();
   }
   document.body.focus();
-  focusIdx = 0;
-  applyFocus();
+  moveSettingsFocus('playlist-entry-' + (playlists.length - 1));
 }
 
 function valOf(id) {
@@ -546,7 +530,6 @@ function buildFocusOrder() {
   } else if (activeSection === 'playback') {
     focusOrder.push(document.getElementById('toggle-autoq'));
     focusOrder.push(document.getElementById('toggle-auto-refresh'));
-    focusOrder.push(document.getElementById('toggle-update-check'));
     focusOrder.push(document.getElementById('toggle-watermark'));
     focusOrder.push(document.getElementById('toggle-badge'));
     focusOrder.push(document.getElementById('toggle-proxymenu'));
@@ -568,6 +551,7 @@ function applyFocus() {
   // the keyboard instead of acting on a field the user already left.
   document.querySelectorAll('input[data-ime]').forEach((i) => i.removeAttribute('data-ime'));
   buildFocusOrder();
+  focusIdx = Math.min(focusIdx, focusOrder.length - 1);
   if (focusIdx >= 0 && focusIdx < focusOrder.length) {
     const el = focusOrder[focusIdx];
     if (el) {
@@ -650,7 +634,7 @@ function render() {
   if (activeSection === 'source') {
     for (let i = 0; i < s.playlists.length; i++) {
       const entry = document.getElementById('playlist-entry-' + i);
-      if (entry) {
+      if (entry && !editMode) {
         entry.addEventListener('click', () => {
           saveSettings({ activePlaylistIndex: i });
           render();
@@ -663,8 +647,9 @@ function render() {
           e.stopPropagation();
           editMode = true;
           editIndex = i;
+          editType = s.playlists[i].type === 'xtream' ? 'xtream' : 'm3u';
           render();
-          applyFocus();
+          moveSettingsFocus('pl-edit-type-' + editType);
         });
       }
       const deleteBtn = document.getElementById('pl-delete-' + i);
@@ -688,11 +673,7 @@ function render() {
     }
     const addBtn = document.getElementById('pl-add-btn');
     if (addBtn) {
-      addBtn.addEventListener('click', () => {
-        addMode = true;
-        render();
-        applyFocus();
-      });
+      addBtn.addEventListener('click', () => openAddForm('m3u'));
     }
     const saveBtn = document.getElementById('pl-add-save');
     if (saveBtn) {
@@ -747,7 +728,8 @@ function render() {
         applyFocus();
       });
     }
-    document.getElementById('settings-fetch-btn').addEventListener('click', handleFetch);
+    const fetchBtn = document.getElementById('settings-fetch-btn');
+    if (fetchBtn) fetchBtn.addEventListener('click', handleFetch);
   } else if (activeSection === 'playback') {
     document.querySelectorAll('.toggle').forEach(t => {
       t.addEventListener('click', function() {
@@ -759,9 +741,6 @@ function render() {
         } else if (this.id === 'toggle-auto-refresh') {
           const enabled = this.classList.contains('on');
           saveSettings({ autoRefreshPlaylist: enabled });
-        } else if (this.id === 'toggle-update-check') {
-          const enabled = this.classList.contains('on');
-          setConsented(enabled);
         } else if (this.id === 'toggle-watermark') {
           const enabled = this.classList.contains('on');
           saveSettings({ showWatermark: enabled });
@@ -798,7 +777,7 @@ function renderSourceCard(s, lastFetched) {
   html += '<div class="setting-card">';
   html += '<div class="card-header"><h3><span class="card-icon">\u{1F4E1}</span> Channel Source</h3></div>';
   html += '<div class="card-body">';
-  html += '<p class="hint" style="margin-bottom:32px;">Saved playlists (' + s.playlists.length + '/' + MAX_PLAYLISTS + '). Select one, then press Active.</p>';
+  html += '<p class="hint" style="margin-bottom:32px;">Saved playlists (' + s.playlists.length + '). Select one, then press Active.</p>';
   if (addMode) {
     html += '<div class="input-group">';
     html += '<label>Source Type</label>';
@@ -903,9 +882,7 @@ function renderSourceCard(s, lastFetched) {
     }
     html += '</div>';
     html += '<div class="btn-group">';
-    if (s.playlists.length < MAX_PLAYLISTS) {
-      html += '<button id="pl-add-btn" class="btn btn-secondary">+ Add Playlist</button>';
-    }
+    html += '<button id="pl-add-btn" class="btn btn-secondary">+ Add Playlist</button>';
     html += '<button id="settings-fetch-btn" class="btn btn-primary">Active</button>';
     html += '</div>';
     html += '<div id="settings-fetch-status" class="status-info hidden" style="margin-top:24px;"></div>';
@@ -919,7 +896,6 @@ function renderPlaybackCard() {
   const s = getSettings();
   const autoQ = s.autoQuality !== false;
   const autoRefresh = s.autoRefreshPlaylist !== false;
-  const updateCheck = s.updateCheck === true;
   const watermark = s.showWatermark !== false;
   const badge = s.showResolutionBadge !== false;
   const proxyMenu = s.showProxyMenu === true;
@@ -935,10 +911,6 @@ function renderPlaybackCard() {
   html += '<div class="toggle-row">';
   html += '<div><div class="toggle-label">Auto refresh playlist</div><div class="toggle-desc">Download and update playlist from source on app launch</div></div>';
   html += '<div class="toggle' + (autoRefresh ? ' on' : '') + '" id="toggle-auto-refresh"><div class="knob"></div></div>';
-  html += '</div>';
-  html += '<div class="toggle-row">';
-  html += '<div><div class="toggle-label">Check for updates</div><div class="toggle-desc">Notify when a new version is available (anonymous)</div></div>';
-  html += '<div class="toggle' + (updateCheck ? ' on' : '') + '" id="toggle-update-check"><div class="knob"></div></div>';
   html += '</div>';
   html += '<div class="toggle-row">';
   html += '<div><div class="toggle-label">App logo</div><div class="toggle-desc">Show logo and name in the top-left corner</div></div>';

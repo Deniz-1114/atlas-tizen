@@ -4,7 +4,6 @@ import * as player from './player.js';
 import * as ui from './ui.js';
 import * as remote from './remote.js';
 import * as settings from './settings.js';
-import { checkForUpdate, sendUsagePing, consentAsked, hasConsented, setConsented } from './update.js';
 import { fetchPlaylistEntry, fetchPlaylistWithRetry } from './utils.js';
 import { filterDisplayChannels, findResumeIndex, findIntentIndex, tuneSuperseded } from './logic.js';
 
@@ -191,13 +190,6 @@ function showWhatsNew() {
   if (verEl) verEl.textContent = 'v' + APP_VERSION;
   const iconMap = { added: ['\u2713', 'added'], fixed: ['\u26A0', 'fixed'], changed: ['\u2192', 'changed'] };
   let html = '';
-  if (pendingUpdate) {
-    html += '<div class="wn-section">';
-    html += '<div class="wn-section-title">Update available: v' + pendingUpdate.latest + '</div>';
-    html +=
-      '<div class="wn-item"><span class="wn-icon added">\u2192</span><span>Download the latest widget from Atlas Tizen releases.</span></div>';
-    html += '</div>';
-  }
   for (const entry of CHANGELOG) {
     if (entry.version === '1.0.0') break;
     html += '<div class="wn-section">';
@@ -262,10 +254,6 @@ async function init() {
   remote.init(handleRemoteAction);
 
   registerTizenKeys();
-
-  // Update checker (from feature/update-check): opt-in prompt + background
-  // version check. Was defined but never invoked — wire it at boot.
-  scheduleUpdateCheck();
 
   document.addEventListener('tizenhwkey', (e) => {
     if (e.keyName === 'back') {
@@ -602,35 +590,6 @@ function showEmptyState() {
   if (nameEl) nameEl.textContent = 'No channels';
   const infoEl = document.getElementById('channel-info');
   if (infoEl) infoEl.textContent = 'Open Settings to add a playlist';
-}
-
-let pendingUpdate = null;
-
-function runUpdateCheck() {
-  sendUsagePing();
-  checkForUpdate().then((info) => {
-    if (info) {
-      pendingUpdate = info;
-      ui.setUpdateBadge(true);
-    }
-  });
-}
-
-// Gentle, non-blocking: ask once, otherwise check silently in background.
-function scheduleUpdateCheck() {
-  setTimeout(() => {
-    if (!consentAsked()) {
-      ui.showConfirmDialog(
-        'Check for app updates on launch? Anonymous version check only — no personal data.',
-        (ok) => {
-          setConsented(ok === true);
-          if (ok === true) runUpdateCheck();
-        },
-      );
-    } else if (hasConsented()) {
-      runUpdateCheck();
-    }
-  }, 1500);
 }
 
 function showFirstRun() {

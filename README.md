@@ -26,8 +26,6 @@ Most IPTV players fail on Samsung Tizen TVs when channels are **DRM-protected**.
 - 🔓 **DRM that works** — ClearKey and PlayReady channels play where other players show black screens
 - 📡 **No server needed** — paste your M3U/M3U8 playlist URL and watch
 - 📺 **Built for the 10-foot experience** — full remote support, big readable UI, channel groups
-- 🔄 **Stays current** — optional in-app update checker tells you when a new version drops
-- 🔒 **Private by default** — everything stays on your TV; usage stats are strictly opt-in
 - 🆓 **Free and open source (MIT)**
 
 ---
@@ -40,7 +38,7 @@ Most IPTV players fail on Samsung Tizen TVs when channels are **DRM-protected**.
 2. Enable Developer Mode on your TV (press `1-2-3-4-5` in the Apps menu)
 3. Enter your TV's IP in Apps2Samsung
 4. Pick **EN TV Player** from the community catalog (or your downloaded `.wgt`) and click Install
-5. Re-run the installer whenever the app tells you an update is available
+5. For manual updates, check [Atlas Tizen releases](https://github.com/Deniz-1114/atlas-tizen/releases).
 
 ### Option 2: Tizen Studio CLI
 
@@ -57,12 +55,11 @@ tizen install -n EN-IPTV_Player.wgt -s <TV_IP>
 | | |
 |---|---|
 | 🔓 DRM playback | ClearKey + PlayReady protected channels |
-| 📃 Playlists | M3U/M3U8 + Xtream login, multiple saved playlists, auto-refresh on launch |
+| 📃 Playlists | M3U/M3U8 + Xtream login, no fixed saved playlist limit, auto-refresh on launch |
 | 🗂️ Organization | Channel groups (hideable), provider order or A–Z, cross-group search, number jump |
 | ✨ First run | Source picker: M3U or Xtream right after install |
 | 🎚️ Per-channel proxy | Testing relay for stubborn streams (desktop, opt-in via Settings) |
 | 📶 Smart playback | Auto quality, stream-format auto-detection, live-token retry |
-| 🔔 Update checker | Opt-in notice when a new version is available |
 | 🎮 Remote-first | Full Samsung remote support incl. color keys & channel up/down |
 
 ---
@@ -109,7 +106,6 @@ Samsung TVs are closed hardware with real limits — here is what the app can an
 |---------|----------|
 | Channel won't play | Check the playlist URL, try a fixed quality from the menu, or another channel |
 | Channel doesn't start after fast switching | Open the channel list and select the same channel again — the first attempt can lose a race on slow servers |
-| "Update available" badge | Reinstall via Apps2Samsung — settings are kept |
 | Channel list empty | Re-paste your M3U URL in Settings → Channel Source |
 | App missing from My Apps | Restart the TV, verify Developer Mode is still on |
 

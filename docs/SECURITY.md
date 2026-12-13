@@ -28,10 +28,7 @@
 | DRM keys | localStorage | User's own data |
 | Xtream credentials | localStorage | Host + username + password, device-local only, sent only to the user's own provider host |
 
-**No data leaves the device by default. Telemetry is strictly opt-in**
-(Settings → Playback → "Check for updates", asked once on first launch,
-default off) — see `docs/TELEMETRY.md` for exactly what is sent. No cloud
-dependency is required for playback.
+The app does not check for software updates or send usage statistics. Playlist refreshes still contact the configured providers.
 
 ---
 

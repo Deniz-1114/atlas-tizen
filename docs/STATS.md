@@ -43,6 +43,4 @@ gh api repos/Nur-allhi/en-tvplayer/releases --jq \
 
 ## Active users
 
-Active-user counting requires the opt-in anonymous ping
-(`docs/TELEMETRY.md`). Until the ping endpoint is deployed, active usage is
-unknown by design — the app phones home to nothing.
+The app does not report usage statistics.
