@@ -149,29 +149,15 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
-    version: '2.1.1-beta.3',
-    sections: [
-      {
-        type: 'fixed',
-        items: ['If the browser rejects a live format (4032), Atlas tries the same source in Samsung AVPlay.'],
-      },
-    ],
-  },
-  {
-    version: '2.1.1-beta.2',
+    version: '2.1.1',
     sections: [
       {
         type: 'added',
         items: [
-          'Automatic ranks sources for every Atlas live channel by health, quality and latency.',
-          'If playback fails or stalls, Atlas tries another source. You can still choose one manually.',
+          'Automatic mode ranks live sources by health, quality and latency and tries alternatives if playback fails.',
+          'If the browser rejects a live format (4032), Atlas tries the same source in Samsung AVPlay.',
         ],
       },
-    ],
-  },
-  {
-    version: '2.1.1-beta.1',
-    sections: [
       {
         type: 'fixed',
         items: ['Live source selection on older Samsung TVs.', 'Playback starts after activating a playlist.'],
