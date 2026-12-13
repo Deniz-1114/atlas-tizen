@@ -438,7 +438,14 @@ function isNativeLoadCrash(error) {
 // Returns null when the format cannot be determined.
 async function probeChannelFormat(channel, vod = false) {
   if (!channel) return null;
-  const controller = new AbortController();
+  // Early Tizen has fetch without AbortController. Bound reads there too.
+  const native = typeof AbortController === 'function' ? new AbortController() : null;
+  let cancel;
+  const cancelled = new Promise((resolve) => {
+    cancel = resolve;
+  });
+  const controller = native || { abort: () => cancel(null) };
+  const bounded = (request) => (native ? request : Promise.race([request, cancelled]));
   probeController = controller;
   const timer = setTimeout(() => controller.abort(), vod ? VOD_TIMEOUT : 8000);
   try {
@@ -461,18 +468,23 @@ async function probeChannelFormat(channel, vod = false) {
     // Atlas resolves and caches HEAD requests. Avoid Shaka's short default
     // HEAD timeout and its unbounded GET fallback for progressive movies.
     if (vod) {
-      const head = await fetch(targetUrl, { method: 'HEAD', headers, signal: controller.signal });
-      const mime = head.ok && vodMimeType(head.headers.get('content-type'));
+      const head = await bounded(fetch(targetUrl, { method: 'HEAD', headers, signal: controller.signal }));
+      const mime = head && head.ok && vodMimeType(head.headers.get('content-type'));
       if (mime) return mime;
     }
-    const resp = await fetch(targetUrl, { headers, signal: controller.signal });
-    if (!resp.ok || !resp.body || typeof resp.body.getReader !== 'function') return null;
+    const resp = await bounded(fetch(targetUrl, { headers, signal: controller.signal }));
+    if (!resp || !resp.ok || !resp.body || typeof resp.body.getReader !== 'function') return null;
 
     const reader = resp.body.getReader();
     let bytes = new Uint8Array(0);
     const MAX = 65536;
     while (bytes.length < MAX) {
-      const { value, done } = await reader.read();
+      const chunk = await bounded(reader.read());
+      if (!chunk) {
+        reader.cancel().catch(() => {});
+        return null;
+      }
+      const { value, done } = chunk;
       if (done) break;
       if (value) {
         const next = new Uint8Array(bytes.length + value.length);
@@ -784,6 +796,18 @@ export async function loadChannel(channel) {
     videoErrorCount = 0;
 
     if (error && error.code === 7000) return false;
+    if (channel.tryNextSource && error && error.code === 4000 && !sniffTriedUrls.has(channel.url)) {
+      sniffTriedUrls.add(channel.url);
+      const mime = await probeChannelFormat(channel);
+      if (myToken !== loadToken) return false;
+      if (mime) {
+        sniffedMimeUrls.set(channel.url, mime);
+        return loadChannel(channel);
+      }
+    }
+    // The automatic source queue owns startup recovery, not the retry loop
+    // for a single fixed URL. Never schedule both for the same failure.
+    if (channel.tryNextSource && channel.tryNextSource()) return false;
 
     // After a timeout, the player was destroyed above. Recreate it so the
     // next channel switch works.
@@ -1012,6 +1036,14 @@ function handlePlayerError(error) {
     return;
   }
 
+  if (
+    !initialLoadPending &&
+    currentChannel &&
+    currentChannel.tryNextSource &&
+    !isRenderingFrames() &&
+    currentChannel.tryNextSource()
+  )
+    return;
   consecutiveErrors++;
 
   // Native crash inside Shaka during playback — retry once with HLS PDT sync
@@ -1257,6 +1289,7 @@ function startStallWatchdog() {
       }
       consecutiveErrors++;
       logEvent('WARN', 'Stall detected (no progress for 15s)');
+      if (currentChannel && currentChannel.tryNextSource && currentChannel.tryNextSource()) return;
       if (consecutiveErrors >= 3) {
         consecutiveErrors = 0;
         hardReloads++;
@@ -1367,6 +1400,7 @@ function startBlackWatchdog() {
 function onBlackScreen() {
   if (!currentChannel || avplayFailedUrls.has(currentChannel.url)) return;
   if (!avplay.isAvailable()) {
+    if (currentChannel.tryNextSource && currentChannel.tryNextSource()) return;
     logEvent('ERROR', 'Undecodable stream, no native fallback: ' + currentChannel.url.slice(0, 100));
     showError('This channel uses a format the TV browser cannot display. Try a native player app for this channel.');
     return;
@@ -1398,6 +1432,7 @@ async function loadViaAvplay(channel, myToken) {
   });
   avplay.onError((type) => {
     if (myToken !== loadToken) return;
+    if (channel.tryNextSource && channel.tryNextSource()) return;
     avplayFailedUrls.add(channel.url);
     avplayPreferredUrls.delete(channel.url);
     logEvent('ERROR', 'Native playback failed (' + type + '): ' + (channel.name || channel.url.slice(0, 60)));
@@ -1417,6 +1452,7 @@ async function loadViaAvplay(channel, myToken) {
   if (myToken !== loadToken) return false;
   showLoading(false);
   if (!ok) {
+    if (channel.tryNextSource && channel.tryNextSource()) return false;
     avplayFailedUrls.add(channel.url);
     avplayPreferredUrls.delete(channel.url);
     showError('This channel could not play on your TV. Try another channel.');

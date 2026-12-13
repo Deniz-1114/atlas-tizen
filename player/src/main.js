@@ -1,4 +1,4 @@
-import { atlasStream, sourcePlaybackUrl } from './atlas.js';
+import { atlasStream, sourcePlaybackUrl, rankedSourceNames, requestSources, shouldRankSources } from './atlas.js';
 import { getSettings, saveSettings, getActivePlaylist, getHiddenGroups, APP_VERSION } from './config.js';
 import * as player from './player.js';
 import * as ui from './ui.js';
@@ -149,9 +149,24 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '2.1.1-beta.2',
+    sections: [
+      {
+        type: 'added',
+        items: [
+          'Automatic ranks sources for every Atlas live channel by health, quality and latency.',
+          'If playback fails or stalls, Atlas tries another source. You can still choose one manually.',
+        ],
+      },
+    ],
+  },
+  {
     version: '2.1.1-beta.1',
     sections: [
-      { type: 'fixed', items: ['Live source selection on older Samsung TVs.', 'Playback starts after activating a playlist.'] },
+      {
+        type: 'fixed',
+        items: ['Live source selection on older Samsung TVs.', 'Playback starts after activating a playlist.'],
+      },
     ],
   },
   {
@@ -720,7 +735,11 @@ function forcePaint() {
   } catch {}
 }
 
-async function handleChannelSelect(channel, source) {
+let autoDiscovery = null;
+
+async function handleChannelSelect(channel, source, alternatives) {
+  if (autoDiscovery) autoDiscovery.abort();
+  autoDiscovery = null;
   // Record the tune intent FIRST (before the paint-delay await below): the
   // background refresh may land while this tune is still yielding, and it
   // needs the latest intent to decide on a fresh-URL re-tune.
@@ -728,8 +747,9 @@ async function handleChannelSelect(channel, source) {
   currentIndex = channels.indexOf(channel);
   // Keep playlist identity stable for resume, sorting and channel navigation.
   const stream = atlasStream(channel.url);
-  const playback = stream && source !== undefined ? { ...channel, url: sourcePlaybackUrl(stream, source) } : channel;
-  ui.setAtlasStream(atlasStream(playback.url), (name) => {
+  const automatic = alternatives !== undefined || shouldRankSources(stream, source);
+  const playbackUrl = () => (stream && source !== undefined ? sourcePlaybackUrl(stream, source) : channel.url);
+  ui.setAtlasStream(automatic ? atlasStream(sourcePlaybackUrl(stream, '')) : atlasStream(playbackUrl()), (name) => {
     const original = channels.find((entry) => entry.url === channel.url);
     if (original) handleChannelSelect(original, name);
     else ui.showTransientNotice('Channel no longer in playlist');
@@ -771,6 +791,31 @@ async function handleChannelSelect(channel, source) {
   // player belongs to it now, so bail before touching anything. The UI above
   // already shows the latest channel; only the load is skipped.
   if (tuneSuperseded(mySeq, tuneSeq)) return;
+  if (automatic && !alternatives) {
+    autoDiscovery = requestSources(stream, 8000);
+    try {
+      alternatives = rankedSourceNames(await autoDiscovery.result);
+    } catch {
+      // Discovery is optional. The server can still resolve its default URL.
+      alternatives = [];
+    }
+    if (mySeq !== tuneSeq) return;
+    autoDiscovery = null;
+    source = alternatives.shift() || '';
+  }
+  const playback = source !== undefined ? { ...channel, url: playbackUrl() } : channel;
+  if (automatic && source) {
+    ui.setAutomaticSource(source);
+    // One attempt per unique name. Finish with normal server resolution so
+    // playback still works if the catalog was incomplete or stale.
+    playback.tryNextSource = () => {
+      if (mySeq !== tuneSeq) return false;
+      const original = channels.find((entry) => entry.url === channel.url);
+      if (!original) return false;
+      handleChannelSelect(original, alternatives.shift() || '', alternatives);
+      return true;
+    };
+  }
   // Stamp the active playlist so Channel Source cards can show "last played".
   try {
     const s = getSettings();
@@ -788,6 +833,7 @@ async function handleChannelSelect(channel, source) {
   ui.setProxyToggleLabel(!!(getSettings().proxyChannels || {})[channel.url]);
   const ok = await player.loadChannel(playback);
   if (mySeq !== tuneSeq) return;
+  if (!ok && playback.tryNextSource && playback.tryNextSource()) return;
   tuneSucceeded = ok === true;
   if (!ok) {
     hideProgress();
@@ -890,7 +936,7 @@ async function refreshChannelsInBackground() {
     // never got anywhere, re-tune the same channel with its fresh URL
     // instead of stranding the user on the brand screen. Working playback
     // is never touched.
-    if (!playbackStarted && !tuneSucceeded && lastIntent) {
+    if (!autoDiscovery && !playbackStarted && !tuneSucceeded && lastIntent) {
       const at = findIntentIndex(channels, lastIntent);
       if (at >= 0) ui.selectChannel(at, true);
     }
@@ -1262,6 +1308,9 @@ function handleRemoteAction(action, value) {
       player.togglePlay();
       break;
     case 'stop':
+      ++tuneSeq;
+      if (autoDiscovery) autoDiscovery.abort();
+      autoDiscovery = null;
       player.stop();
       ui.showEmptyLogo('Playback stopped — pick a channel to watch');
       ui.toggleSidebar();

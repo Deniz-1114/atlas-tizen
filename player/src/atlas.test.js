@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { atlasParam, requestSources, atlasStream, sourcePlaybackUrl, discoverSources, sourceDetails } from './atlas.js';
+import {
+  rankedSourceNames,
+  shouldRankSources,
+  atlasParam,
+  requestSources,
+  atlasStream,
+  sourcePlaybackUrl,
+  discoverSources,
+  sourceDetails,
+} from './atlas.js';
 import { parseM3u } from './utils.js';
 
 const base = 'http://atlas.local:8085/prefix';
@@ -85,5 +94,39 @@ describe('older Samsung browsers', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('Atlas automatic selection', () => {
+  it('ranks every Atlas live channel regardless of the station ID', () => {
+    for (const id of ['tv%3Anews', 'tv%3AbeINSports1.tr', 'music', '123']) {
+      expect(shouldRankSources(atlasStream(`${base}/live/stream?id=${id}`))).toBe(true);
+    }
+    expect(shouldRankSources(atlasStream(url + '&source=auto'))).toBe(true);
+    expect(shouldRankSources(atlasStream(base + '/normal.m3u8'))).toBe(false);
+    expect(shouldRankSources(atlasStream(base + '/stream/resolve?type=movie'))).toBe(false);
+  });
+  it('respects manual and playlist choices until Automatic is selected', () => {
+    expect(shouldRankSources(stream, 'Manual')).toBe(false);
+    for (const pin of ['&src=0', '&source=HD']) {
+      const pinned = atlasStream(url + pin);
+      expect(shouldRankSources(pinned)).toBe(false);
+      expect(shouldRankSources(pinned, '')).toBe(true);
+    }
+  });
+  it('orders by reachability, quality and latency and never repeats names', () => {
+    expect(
+      rankedSourceNames([
+        { name: 'Backup', quality: '1080p' },
+        { name: 'Offline', health_status: 'dead' },
+        { name: 'Blocked', health_status: 'geo' },
+        { name: 'Slow', alive: true, quality: '1080p', latency_ms: 480 },
+        { name: 'SD', alive: true, quality: '480p', latency_ms: 20 },
+        { name: 'Fast', alive: true, quality: 'FHD', latency_ms: 75 },
+        { name: 'fast', alive: true, quality: '720p' },
+        { name: 'Cached', health_status: 'ok', quality: '4K' },
+      ]),
+    ).toEqual(['Fast', 'Slow', 'SD', 'Cached', 'Backup']);
+    expect(rankedSourceNames([])).toEqual([]);
   });
 });

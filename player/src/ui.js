@@ -824,6 +824,10 @@ export function setAtlasStream(stream, select) {
   }
 }
 
+export function setAutomaticSource(name) {
+  document.getElementById('atlas-sources-btn').textContent = `Sources: Auto · ${name} ›`;
+}
+
 function showSourcePanel(open) {
   sourcesOpen = open;
   document.querySelector('#right-sidebar .right-sidebar-content').classList.toggle('hidden', open);
