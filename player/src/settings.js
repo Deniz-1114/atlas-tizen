@@ -203,7 +203,7 @@ export function selectFocused() {
   if (!el) return;
 
   if (el.classList.contains('nav-item')) {
-    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    Array.from(document.querySelectorAll('.nav-item')).forEach(n => n.classList.remove('active'));
     el.classList.add('active');
     activeSection = el.dataset.section;
     focusIdx = 0;
@@ -490,7 +490,7 @@ async function testXtreamLogin(prefix) {
 
 function buildFocusOrder() {
   focusOrder = [];
-  document.querySelectorAll('.nav-item').forEach(el => focusOrder.push(el));
+  Array.from(document.querySelectorAll('.nav-item')).forEach(el => focusOrder.push(el));
 
   if (activeSection === 'source') {
     if (addMode) {
@@ -550,14 +550,14 @@ function buildFocusOrder() {
 }
 
 function clearFocus() {
-  document.querySelectorAll('[data-focused]').forEach(el => el.removeAttribute('data-focused'));
+  Array.from(document.querySelectorAll('[data-focused]')).forEach(el => el.removeAttribute('data-focused'));
 }
 
 function applyFocus() {
   clearFocus();
   // Stale IME-engage flags die on every focus move — the next OK re-opens
   // the keyboard instead of acting on a field the user already left.
-  document.querySelectorAll('input[data-ime]').forEach((i) => i.removeAttribute('data-ime'));
+  Array.from(document.querySelectorAll('input[data-ime]')).forEach((i) => i.removeAttribute('data-ime'));
   buildFocusOrder();
   focusIdx = Math.min(focusIdx, focusOrder.length - 1);
   if (focusIdx >= 0 && focusIdx < focusOrder.length) {
@@ -628,9 +628,9 @@ function render() {
 
   buildFocusOrder();
 
-  document.querySelectorAll('.nav-item').forEach(item => {
+  Array.from(document.querySelectorAll('.nav-item')).forEach(item => {
     item.addEventListener('click', () => {
-      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      Array.from(document.querySelectorAll('.nav-item')).forEach(n => n.classList.remove('active'));
       item.classList.add('active');
       activeSection = item.dataset.section;
       focusIdx = 0;
@@ -739,7 +739,7 @@ function render() {
     const fetchBtn = document.getElementById('settings-fetch-btn');
     if (fetchBtn) fetchBtn.addEventListener('click', handleFetch);
   } else if (activeSection === 'playback') {
-    document.querySelectorAll('.toggle').forEach(t => {
+    Array.from(document.querySelectorAll('.toggle')).forEach(t => {
       t.addEventListener('click', function() {
         this.classList.toggle('on');
         if (this.id === 'toggle-autoq') {

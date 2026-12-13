@@ -1,4 +1,4 @@
-import { discoverSources, sourceDetails } from './atlas.js';
+import { atlasParam, requestSources, sourceDetails } from './atlas.js';
 import { escapeHtml } from './utils.js';
 import { getHiddenGroups } from './config.js';
 import { filterDisplayChannels, slowHintFor, attemptSuffix } from './logic.js';
@@ -183,7 +183,7 @@ export function renderGroupList() {
 
 export function updateGroupFocus() {
   const items = document.querySelectorAll('#group-list .group-item');
-  items.forEach((item, idx) => {
+  Array.from(items).forEach((item, idx) => {
     item.classList.toggle('focused', idx === groupFocusedIndex);
   });
   if (items[groupFocusedIndex]) {
@@ -340,7 +340,7 @@ function renderSearchResults() {
 
 function updateSearchFocus() {
   const items = document.querySelectorAll('#search-results .search-item');
-  items.forEach((item, i) => item.classList.toggle('focused', i === searchFocus));
+  Array.from(items).forEach((item, i) => item.classList.toggle('focused', i === searchFocus));
   if (items[searchFocus]) {
     // Instant + minimal scroll: see updateGroupFocus.
     items[searchFocus].scrollIntoView({ block: 'nearest', behavior: 'auto' });
@@ -433,13 +433,7 @@ export function renderChannelList() {
   const container = document.getElementById('channel-list');
   if (!container) return;
 
-  let displayChannels;
-  if (selectedGroup === 'all' || !selectedGroup) {
-    displayChannels = channels;
-  } else {
-    displayChannels = channels.filter((ch) => (ch.group || 'Ungrouped') === selectedGroup);
-  }
-
+  const displayChannels = getDisplayChannels();
   const total = displayChannels.length;
   if (total > VIRTUAL_SIZE) {
     const half = Math.floor(VIRTUAL_SIZE / 2);
@@ -819,7 +813,7 @@ export function setAtlasStream(stream, select) {
   button.classList.toggle('hidden', !stream);
   button.onclick = null;
   if (stream) {
-    const selected = stream.searchParams.get('source') || '';
+    const selected = atlasParam(stream, 'source') || '';
     button.textContent = `Sources: ${selected || 'Automatic'} ›`;
     button.onclick = () => openAtlasSources(stream, selected, select);
   }
@@ -853,9 +847,8 @@ export function closeAtlasSources() {
 
 async function openAtlasSources(stream, selected, select) {
   const panel = showSourcePanel(true);
-  const request = new AbortController();
+  const request = requestSources(stream);
   sourceRequest = request;
-  const timer = setTimeout(() => request.abort(), 20000);
   function addOption(label, action, detail, active) {
     const button = document.createElement('button');
     button.className = 'right-sidebar-btn';
@@ -873,14 +866,14 @@ async function openAtlasSources(stream, selected, select) {
     toggleRightSidebar();
     select(name);
   }
-  addOption('Automatic', () => choose(''), 'Let Atlas choose', !selected && !stream.searchParams.has('src'));
+  addOption('Automatic', () => choose(''), 'Let Atlas choose', !selected && atlasParam(stream, 'src') === null);
   const status = document.createElement('div');
   status.textContent = 'Checking sources…';
   panel.appendChild(status);
   buildRightItems();
   updateRightFocus();
   try {
-    const sources = await discoverSources(stream, request.signal);
+    const sources = await request.result;
     if (request !== sourceRequest) return;
     if (sources.length) status.remove();
     else status.textContent = 'No other sources found.';
@@ -890,8 +883,6 @@ async function openAtlasSources(stream, selected, select) {
   } catch {
     if (request !== sourceRequest) return;
     status.textContent = 'Could not load sources.';
-  } finally {
-    clearTimeout(timer);
   }
   sourceRequest = null;
   addOption('Refresh sources', () => openAtlasSources(stream, selected, select));
@@ -1126,7 +1117,7 @@ function setAudioOpen(open) {
 function buildRightItems() {
   rightItems = [];
   if (sourcesOpen) {
-    document.querySelectorAll('#atlas-sources button').forEach((element) => rightItems.push({ type: 'button', element }));
+    Array.from(document.querySelectorAll('#atlas-sources button')).forEach((element) => rightItems.push({ type: 'button', element }));
     return;
   }
   const sources = document.getElementById('atlas-sources-btn');
@@ -1328,7 +1319,7 @@ function updateActiveChannel() {
   const items = document.querySelectorAll('.channel-item');
   const displayChannels = getDisplayChannels();
   const playingDisplayIdx = displayChannels.indexOf(channels[currentIndex]);
-  items.forEach((item) => {
+  Array.from(items).forEach((item) => {
     const idx = parseInt(item.dataset.index, 10);
     item.classList.toggle('active', idx === playingDisplayIdx);
   });
@@ -1374,7 +1365,7 @@ function stopMarquee() {
 function updateFocus() {
   stopMarquee();
   const items = document.querySelectorAll('.channel-item');
-  items.forEach((item) => {
+  Array.from(items).forEach((item) => {
     const idx = parseInt(item.dataset.index, 10);
     const nowFocused = idx === focusedIndex;
     item.classList.toggle('focused', nowFocused);

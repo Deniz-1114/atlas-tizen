@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { atlasStream, sourcePlaybackUrl, discoverSources, sourceDetails } from './atlas.js';
+import { atlasParam, requestSources, atlasStream, sourcePlaybackUrl, discoverSources, sourceDetails } from './atlas.js';
 import { parseM3u } from './utils.js';
 
 const base = 'http://atlas.local:8085/prefix';
@@ -46,5 +46,44 @@ describe('Atlas live sources', () => {
     );
     expect(await discoverSources(stream)).toEqual([]);
     await expect(discoverSources(stream)).rejects.toThrow();
+  });
+});
+
+describe('older Samsung browsers', () => {
+  it('discovers and switches without URL.searchParams or AbortController', async () => {
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        get searchParams() {
+          throw new Error('not supported');
+        }
+      },
+    );
+    vi.stubGlobal('AbortController', undefined);
+    const fetcher = vi.fn(async () => ({ ok: true, json: async () => ({ sources: [{ name: 'A + B' }] }) }));
+    vi.stubGlobal('fetch', fetcher);
+    const original = atlasStream(url + '&source=First+HD&src=1');
+    expect(atlasParam(original, 'source')).toBe('First HD');
+    expect(await requestSources(original).result).toEqual([{ name: 'A + B' }]);
+    expect(fetcher).toHaveBeenCalledWith(`${base}/api/live/sources?id=tv%3Anews%2B1&token=abc`, {});
+    const selected = atlasStream(sourcePlaybackUrl(original, 'A + B'));
+    expect(atlasParam(selected, 'source')).toBe('A + B');
+    expect(sourcePlaybackUrl(selected, '')).toBe(url);
+  });
+
+  it('allows dismissal and timeout even when fetch cannot abort', async () => {
+    vi.stubGlobal('AbortController', undefined);
+    vi.stubGlobal('fetch', () => new Promise(() => {}));
+    vi.useFakeTimers();
+    try {
+      const first = requestSources(stream);
+      first.abort();
+      await expect(first.result).rejects.toThrow('cancelled');
+      const second = requestSources(stream);
+      vi.advanceTimersByTime(20000);
+      await expect(second.result).rejects.toThrow('cancelled');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
