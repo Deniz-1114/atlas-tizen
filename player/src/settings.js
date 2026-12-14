@@ -1,3 +1,4 @@
+import { discoverServer, importServer, loadServerFeed } from './server.js';
 import { getSettings, saveSettings, getActivePlaylist, APP_VERSION } from './config.js';
 import { fetchPlaylistEntry, escapeHtml } from './utils.js';
 import { login as xtreamLogin } from './xtream.js';
@@ -13,7 +14,7 @@ let focusIdx = 0;
 let focusOrder = [];
 let addMode = false;
 let editMode = false;
-// Playlist form type: 'm3u' (URL) or 'xtream' (host + credentials).
+// Add form also supports 'atlas'; saved entries use 'm3u' (URL) or 'xtream' (host + credentials).
 let addType = 'm3u';
 let editType = 'm3u';
 
@@ -55,20 +56,21 @@ export function show() {
 }
 
 // Opens Settings → Source with the add form showing, preset to the given
-// type ('m3u' or 'xtream'). Used by the first-run source picker.
+// type ('atlas', 'm3u' or 'xtream'). Used by the first-run source picker.
 export function openAddForm(type) {
   if (!container) return;
   activeSection = 'source';
   addMode = true;
   editMode = false;
   editIndex = -1;
-  addType = type === 'xtream' ? 'xtream' : 'm3u';
+  addType = type === 'atlas' || type === 'xtream' ? type : 'm3u';
   container.classList.remove('hidden');
   render();
-  moveSettingsFocus('pl-add-type-' + addType);
+  moveSettingsFocus(addType === 'atlas' ? 'pl-add-server' : 'pl-add-type-' + addType);
 }
 
 export function hide() {
+  connectionAttempt++;
   if (!container) return;
   container.classList.add('hidden');
 }
@@ -233,7 +235,7 @@ export function selectFocused() {
     // desktop-only keydown Enter handlers never run. Make OK inside a text
     // field act like pressing Enter on a desktop form: advance to the next
     // field, or save from the last field (playlist URL).
-    if (el.id === 'pl-add-name') {
+    if (el.id === 'pl-add-name' || el.id === 'pl-add-server') {
       saveAddPlaylist();
     } else if (el.id === 'pl-add-url') {
       moveSettingsFocus('pl-add-name');
@@ -286,6 +288,11 @@ export function selectFocused() {
       render();
       applyFocus();
     });
+    return;
+  }
+
+  if (el.id === 'pl-add-type-atlas') {
+    setFormType('pl-add', 'atlas');
     return;
   }
 
@@ -389,7 +396,39 @@ function moveSettingsFocus(targetId) {
   }
 }
 
+let connectionAttempt = 0;
+
+async function connectServer() {
+  const field = document.getElementById('pl-add-server');
+  const status = document.getElementById('pl-add-server-status');
+  if (!field || !status) return;
+  const address = field.value;
+  const attempt = ++connectionAttempt;
+  const current = () => attempt === connectionAttempt && isVisible() && addType === 'atlas' &&
+    document.getElementById('pl-add-server') === field && field.value === address;
+  status.textContent = 'Checking Atlas Server…';
+  try {
+    const server = await discoverServer(address);
+    if (!current()) return;
+    const loaded = await loadServerFeed(server, (entry) => {
+      status.textContent = 'Loading ' + entry.name + '…';
+      return fetchPlaylistEntry(entry);
+    }, current);
+    if (!current() || !loaded) return;
+    const { channels, preferred } = loaded;
+    const imported = importServer(getSettings().playlists, { ...server, preferred });
+    saveSettings({ ...imported, channels, channelsFetched: new Date().toISOString() });
+    addMode = false;
+    render();
+    moveSettingsFocus('playlist-entry-' + imported.activePlaylistIndex);
+    if (onPlaylistFetched) onPlaylistFetched(channels);
+  } catch (error) {
+    if (current()) status.textContent = error.message;
+  }
+}
+
 function saveAddPlaylist() {
+  if (addType === 'atlas') return connectServer();
   const nameEl = document.getElementById('pl-add-name');
   const name = nameEl ? nameEl.value.trim() : '';
   const settings = getSettings();
@@ -451,10 +490,17 @@ function saveEditPlaylist() {
   applyFocus();
 }
 
-// Switches the add/edit form between M3U URL and Xtream login fields
+// Switches the add/edit form between Atlas Server, M3U URL and Xtream login fields
 // without re-rendering (typed values survive).
 function setFormType(prefix, type) {
-  if (prefix === 'pl-add') addType = type;
+  if (prefix === 'pl-add') {
+    connectionAttempt++;
+    addType = type;
+    document.getElementById('pl-add-atlas-fields').classList.toggle('hidden', type !== 'atlas');
+    document.getElementById('pl-add-type-atlas').classList.toggle('active', type === 'atlas');
+    document.getElementById('pl-add-name').parentElement.classList.toggle('hidden', type === 'atlas');
+    document.getElementById('pl-add-save').textContent = type === 'atlas' ? 'Connect' : 'Save';
+  }
   else editType = type;
   const m3u = document.getElementById(prefix + '-m3u-fields');
   const xt = document.getElementById(prefix + '-xtream-fields');
@@ -466,7 +512,7 @@ function setFormType(prefix, type) {
   if (xtBtn) xtBtn.classList.toggle('active', type === 'xtream');
   const testBtn = document.getElementById(prefix + '-test');
   if (testBtn) testBtn.classList.toggle('hidden', type !== 'xtream');
-  moveSettingsFocus(prefix + (type === 'm3u' ? '-url' : '-host'));
+  moveSettingsFocus(prefix + (type === 'atlas' ? '-server' : type === 'm3u' ? '-url' : '-host'));
 }
 
 // Tests Xtream credentials, reporting plainly in the form status line.
@@ -494,9 +540,12 @@ function buildFocusOrder() {
 
   if (activeSection === 'source') {
     if (addMode) {
+      focusOrder.push(document.getElementById('pl-add-type-atlas'));
       focusOrder.push(document.getElementById('pl-add-type-m3u'));
       focusOrder.push(document.getElementById('pl-add-type-xtream'));
-      if (addType === 'xtream') {
+      if (addType === 'atlas') {
+        focusOrder.push(document.getElementById('pl-add-server'));
+      } else if (addType === 'xtream') {
         focusOrder.push(document.getElementById('pl-add-host'));
         focusOrder.push(document.getElementById('pl-add-user'));
         focusOrder.push(document.getElementById('pl-add-pass'));
@@ -504,7 +553,7 @@ function buildFocusOrder() {
       } else {
         focusOrder.push(document.getElementById('pl-add-url'));
       }
-      focusOrder.push(document.getElementById('pl-add-name'));
+      if (addType !== 'atlas') focusOrder.push(document.getElementById('pl-add-name'));
       focusOrder.push(document.getElementById('pl-add-save'));
       focusOrder.push(document.getElementById('pl-add-cancel'));
     } else if (editMode && editIndex >= 0) {
@@ -689,6 +738,8 @@ function render() {
         saveAddPlaylist();
       });
     }
+    const atlasBtn = document.getElementById('pl-add-type-atlas');
+    if (atlasBtn) atlasBtn.addEventListener('click', () => setFormType('pl-add', 'atlas'));
     const addTypeM3u = document.getElementById('pl-add-type-m3u');
     if (addTypeM3u) {
       addTypeM3u.addEventListener('click', () => setFormType('pl-add', 'm3u'));
@@ -789,12 +840,17 @@ function renderSourceCard(s, lastFetched) {
   if (addMode) {
     html += '<div class="input-group">';
     html += '<label>Source Type</label>';
-    html += '<div class="select-grid">';
-    html += '<button id="pl-add-type-m3u" class="select-opt' + (addType !== 'xtream' ? ' active' : '') + '" type="button">M3U URL</button>';
+    html += '<div class="select-grid source-types">';
+    html += '<button id="pl-add-type-atlas" class="select-opt' + (addType === 'atlas' ? ' active' : '') + '" type="button">Atlas Server</button>';
+    html += '<button id="pl-add-type-m3u" class="select-opt' + (addType === 'm3u' ? ' active' : '') + '" type="button">M3U URL</button>';
     html += '<button id="pl-add-type-xtream" class="select-opt' + (addType === 'xtream' ? ' active' : '') + '" type="button">Xtream Login</button>';
     html += '</div>';
     html += '</div>';
-    html += '<div id="pl-add-m3u-fields"' + (addType === 'xtream' ? ' class="hidden"' : '') + '>';
+    html += '<div id="pl-add-atlas-fields" class="input-group' + (addType === 'atlas' ? '' : ' hidden') + '">';
+    html += '<label for="pl-add-server">Server IP or URL</label>';
+    html += '<input id="pl-add-server" class="input-field" type="text" placeholder="192.168.1.105" />';
+    html += '<p id="pl-add-server-status" role="status" class="hint">Default port: 8085. Available playlists will appear in Channel Source.</p></div>';
+    html += '<div id="pl-add-m3u-fields"' + (addType !== 'm3u' ? ' class="hidden"' : '') + '>';
     html += '<div class="input-group">';
     html += '<label for="pl-add-url">Playlist URL</label>';
     html += '<input id="pl-add-url" class="input-field" type="text" placeholder="https://..." />';
@@ -815,13 +871,13 @@ function renderSourceCard(s, lastFetched) {
     html += '</div>';
     html += '<div id="pl-add-test-status" class="status-info hidden" style="margin-top:12px;"></div>';
     html += '</div>';
-    html += '<div class="input-group">';
+    html += '<div class="input-group' + (addType === 'atlas' ? ' hidden' : '') + '">';
     html += '<label for="pl-add-name">Playlist Name</label>';
     html += '<input id="pl-add-name" class="input-field" type="text" placeholder="My Playlist" />';
     html += '</div>';
     html += '<div class="btn-group">';
     html += '<button id="pl-add-test" class="btn btn-secondary' + (addType !== 'xtream' ? ' hidden' : '') + '" type="button">Test Login</button>';
-    html += '<button id="pl-add-save" class="btn btn-primary">Save</button>';
+    html += '<button id="pl-add-save" class="btn btn-primary">' + (addType === 'atlas' ? 'Connect' : 'Save') + '</button>';
     html += '<button id="pl-add-cancel" class="btn btn-secondary">Cancel</button>';
     html += '</div>';
   } else {

@@ -9,8 +9,10 @@ Atlas plays live TV and movies on Samsung TVs running Tizen 5.0 or later. It use
 ## Install and connect
 
 1. Download the `.wgt` linked in the latest release. Sideload it using a Samsung TV installer or [Tizen Studio](tizen/README.md). Your TV may require signing with a Samsung TV certificate profile.
-2. Open **Atlas** and choose **M3U / M3U8 Playlist**. For Atlas Server, use the address shown on your Android device, not `localhost`.
-3. Add `http://<server-ip>:8085/live.m3u` for live TV or `http://<server-ip>:8085/playlist.m3u` for movies and episodes. Add more under **Settings → Channel Source**. There is no fixed playlist count; storage depends on the TV.
+2. Choose **Atlas Server** at first launch or **Settings → Channel Source → Add Playlist → Atlas Server**. Enter the Android device’s LAN address (for example, `192.168.1.105`) and choose **Connect**. Bare addresses use port 8085. Explicit ports and complete HTTP(S) base URLs are accepted.
+3. The TV checks `/api/status` and saves the advertised **Live TV**, **Movies & Series**, **Radio** and **Local Media** playlists. Choose a saved entry in **Channel Source** and press OK to switch. Only one catalog loads at a time. This first setup flow supports single-user servers without authentication.
+
+Manual **M3U Playlist** and **Xtream Login** remain available. There is no fixed playlist count; storage depends on the TV.
 
 **Upgrading from v2.0.0:** Atlas uses a separate application ID (`AtlasTizen.Atlas`). Keep the older player installed until you have re-entered your playlists. Saved settings do not move between applications. Updates are manual.
 

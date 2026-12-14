@@ -495,20 +495,12 @@ function startPlayer() {
     });
   }
 
-  const onboardM3u = document.getElementById('onboard-m3u');
-  if (onboardM3u) {
-    addCleanupListener(onboardM3u, 'click', () => {
-      onboardFocus = 0;
+  onboardingTypes.forEach((type, index) => {
+    addCleanupListener(document.getElementById('onboard-' + type), 'click', () => {
+      onboardFocus = index;
       selectOnboarding();
     });
-  }
-  const onboardXtream = document.getElementById('onboard-xtream');
-  if (onboardXtream) {
-    addCleanupListener(onboardXtream, 'click', () => {
-      onboardFocus = 1;
-      selectOnboarding();
-    });
-  }
+  });
 
   // Desktop test relay toggle: visible only on local test hosts (localhost,
   // loopback, .local, LAN IPs — never in the TV build, which runs from
@@ -674,8 +666,9 @@ function showFirstRun() {
   });
 }
 
-/* First-run source picker: M3U playlist or Xtream login, straight into the
+/* First-run source picker: Atlas Server, M3U playlist or Xtream login, straight into the
    matching Settings add form. Shown only on true first installs. */
+const onboardingTypes = ['atlas', 'm3u', 'xtream'];
 let onboardFocus = 0;
 
 function isOnboardingOpen() {
@@ -699,20 +692,15 @@ function hideOnboarding() {
 }
 
 function updateOnboardFocus() {
-  const m3uBtn = document.getElementById('onboard-m3u');
-  const xtBtn = document.getElementById('onboard-xtream');
-  if (m3uBtn) {
-    if (onboardFocus === 0) m3uBtn.setAttribute('data-focused', '');
-    else m3uBtn.removeAttribute('data-focused');
-  }
-  if (xtBtn) {
-    if (onboardFocus === 1) xtBtn.setAttribute('data-focused', '');
-    else xtBtn.removeAttribute('data-focused');
-  }
+  onboardingTypes.forEach((type, index) => {
+    const button = document.getElementById('onboard-' + type);
+    if (index === onboardFocus) button.setAttribute('data-focused', '');
+    else button.removeAttribute('data-focused');
+  });
 }
 
 function selectOnboarding() {
-  const type = onboardFocus === 1 ? 'xtream' : 'm3u';
+  const type = onboardingTypes[onboardFocus];
   hideOnboarding();
   showSettingsPage();
   settings.openAddForm(type);
@@ -1110,7 +1098,9 @@ function handleRemoteAction(action, value) {
       case 'right':
       case 'up':
       case 'down':
-        onboardFocus = onboardFocus === 0 ? 1 : 0;
+        onboardFocus =
+          (onboardFocus + (action === 'left' || action === 'up' ? -1 : 1) + onboardingTypes.length) %
+          onboardingTypes.length;
         updateOnboardFocus();
         break;
       case 'select':
