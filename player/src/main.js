@@ -1,3 +1,5 @@
+import { stationItem, backupMovies, catalogRequest, identity, subtitleUrl, matchingTrack } from './catalog.js';
+import { createHub } from './hub.js';
 import {
   isAtlasVod,
   atlasStream,
@@ -156,6 +158,20 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.0.0-alpha.1',
+    sections: [
+      {
+        type: 'added',
+        items: [
+          'Connect once in Settings → Channel Source → Add Playlist → Atlas Server.',
+          'Explore movies, series, live TV and radio. Search and play titles without adding them to the server library.',
+          'Choose providers, resume watching, and save favorites on your TV.',
+        ],
+      },
+      { type: 'fixed', items: ['The title bar now disappears after autoplay and session restore.'] },
+    ],
+  },
+  {
     version: '2.2.0-beta.1',
     sections: [
       {
@@ -308,6 +324,12 @@ async function init() {
 
   const autoRefresh = s.autoRefreshPlaylist !== false;
 
+  if (activePlaylist && activePlaylist.atlasBase) {
+    channels = s.channels || [];
+    startPlayer();
+    hideBootSplashAndMaybeWhatsNew();
+    return;
+  }
   if (autoRefresh && activePlaylist && activePlaylist.url) {
     // Auto-refresh: always fetch fresh playlist on boot.
     if (s.channels && s.channels.length > 0) {
@@ -399,6 +421,167 @@ function refreshProxyMenu() {
   if (label) label.classList.toggle('hidden', !show);
 }
 
+let hub = null;
+let progressTimer = null;
+
+let nextTimer = null;
+let pendingNext = null;
+function cancelNext() {
+  clearInterval(nextTimer);
+  pendingNext = null;
+  document.getElementById('up-next').classList.add('hidden');
+}
+
+async function movieEnded() {
+  if (!hub || hub.visible() || !movie || !movie.catalogItem || !tuneSucceeded) return;
+  const item = movie.catalogItem;
+  const token = tuneSeq;
+  tuneSucceeded = false;
+  clearInterval(progressTimer);
+  hideMovieControls();
+  hub.history.update({ ...item, position: 0 });
+  if (!item.episode || getSettings().autoNext === false) return leavePlayback();
+  let next;
+  try {
+    const season = await catalogRequest(hub.base, 'tmdb/season', { id: item.id, season: item.season });
+    next = (season.episodes || []).find((ep) => ep.episode_number === item.episode + 1);
+  } catch {
+    /* Back to details if the next title cannot be confirmed. */
+  }
+  if (token !== tuneSeq) return;
+  if (!next || settings.isVisible()) return leavePlayback();
+  pendingNext = {
+    ...item,
+    episode: next.episode_number,
+    overview: [next.name, next.overview].filter(Boolean).join(' — '),
+  };
+  let seconds = 10;
+  const banner = document.getElementById('up-next');
+  banner.classList.remove('hidden');
+  const tick = () => {
+    if (!seconds) return playNext();
+    banner.textContent = `Episode ${next.episode_number} in ${seconds--}s · OK Play · Back Cancel`;
+  };
+  tick();
+  nextTimer = setInterval(tick, 1000);
+}
+
+function playNext() {
+  const next = pendingNext;
+  cancelNext();
+  if (next && hub) hub.nextEpisode(next);
+}
+
+async function applyMoviePreferences(channel, token) {
+  const { movieText, movieAudio } = getSettings();
+  const audio = matchingTrack(player.getAudioTracks(), movieAudio);
+  if (audio && !audio.active) {
+    player.selectAudioTrackById(audio.id);
+    ui.setSelectedAudio(audio.id);
+  }
+  if (!movieText || movieText === 'auto') return;
+  if (movieText === 'off') {
+    player.selectSubtitle(null);
+    return;
+  }
+  let text = matchingTrack(player.getSubtitleTracks(), movieText);
+  const engine = player.getPlayer();
+  if (!text && engine && engine.addTextTrackAsync) {
+    try {
+      text = await engine.addTextTrackAsync(
+        subtitleUrl(hub.base, channel, movieText),
+        movieText,
+        'subtitle',
+        'text/vtt',
+        '',
+        movieText.toUpperCase(),
+      );
+    } catch {
+      /* Some titles have no external subtitles for this language. */
+    }
+  }
+  if (token !== tuneSeq) return;
+  if (text && player.selectSubtitle(text.id)) updateSubtitles(text.id);
+  else ui.showTransientNotice('Preferred subtitles unavailable for this stream.');
+}
+
+function updateSubtitles(preferredId) {
+  const button = document.getElementById('subtitle-btn');
+  const tracks = player.getSubtitleTracks();
+  button.classList.toggle('hidden', !tracks.length);
+  let selected = tracks.findIndex((track) => (preferredId === undefined ? track.active : track.id === preferredId));
+  function label() {
+    const track = tracks[selected];
+    button.textContent =
+      'Subtitles: ' + (track ? track.label || track.language || 'Track ' + (selected + 1) : 'Off') + ' ›';
+  }
+  label();
+  button.onclick = () => {
+    const next = selected + 1 >= tracks.length ? -1 : selected + 1;
+    if (!player.selectSubtitle(next < 0 ? null : tracks[next].id))
+      return ui.showTransientNotice('Subtitle track not available.');
+    selected = next;
+    label();
+  };
+}
+
+function rememberMovie() {
+  if (!hub || !movie || !movie.catalogItem || !tuneSucceeded) return;
+  const state = player.moviePosition();
+  if (!state || !(state.time > 0) || !Number.isFinite(state.duration) || state.duration <= 0) return;
+  const position = state.time >= state.duration * 0.95 ? 0 : Math.floor(state.time);
+  hub.history.update({ ...movie.catalogItem, position, duration: state.duration });
+}
+
+function leavePlayback(chooseSource = false) {
+  cancelNext();
+  document.getElementById('radio-display').classList.add('hidden');
+  const item = movie && movie.catalogItem;
+  const at = item && player.moviePosition();
+  rememberMovie();
+  clearInterval(progressTimer);
+  hideMovieControls();
+  ++tuneSeq;
+  if (autoDiscovery) autoDiscovery.abort();
+  autoDiscovery = null;
+  lastIntent = null;
+  movie = null;
+  player.stop();
+  ui.closeAllOverlays();
+  ui.stopInactivityTimer();
+  ui.stopCursorAutoHide();
+  document.getElementById('now-playing').classList.add('hidden');
+  if (chooseSource && item) hub.sources(item, (at && at.time) || 0);
+  else hub.show();
+}
+
+function openServer() {
+  const active = getActivePlaylist();
+  if (hub) hub.hide();
+  hub = null;
+  if (!active || !active.atlasBase) return false;
+  const entries = getSettings().playlists.filter((p) => p.atlasBase === active.atlasBase);
+  hub = createHub(active.atlasBase, entries, {
+    play(list, index) {
+      document.body.style.overflow = '';
+      document.getElementById('player-container').classList.remove('hidden');
+      channels = list;
+      ui.refreshChannelList(channels);
+      ui.showGroupChannels('All Channels');
+      ui.closeAllOverlays();
+      ui.selectChannel(index, true);
+    },
+    settings: showSettingsPage,
+    confirm: (message, yes) =>
+      ui.showConfirmDialog(message, (ok) => {
+        if (ok) yes();
+      }),
+    exit: confirmExit,
+  });
+  leavePlayback();
+  return true;
+}
+
 function startPlayer() {
   // BUG-018: must also initialize the shell with zero channels. Otherwise a
   // fresh install that backs out of Settings lands on a dead player page
@@ -410,12 +593,15 @@ function startPlayer() {
 
   settings.init(document.getElementById('settings-page'), {
     onPlaylistFetched: (newChannels) => {
+      rememberMovie();
+      clearInterval(progressTimer);
       sortChannels(newChannels);
       channels = newChannels;
       ui.refreshChannelList(channels);
       settings.hide();
       ui.stopInactivityTimer();
       refreshProxyMenu();
+      if (openServer()) return;
       // Activation must tune a channel, not just populate the sidebar. The
       // Sources button belongs to the tuned channel, not the playlist.
       if (!channels.length) {
@@ -460,7 +646,7 @@ function startPlayer() {
   });
 
   ui.setAudioCallback((id) => {
-    player.selectAudioTrackById(id);
+    if (player.selectAudioTrackById(id) === false) return ui.showTransientNotice('Audio track unavailable.');
     ui.setSelectedAudio(id);
   });
 
@@ -526,6 +712,7 @@ function startPlayer() {
   }
 
   let videoEl = document.getElementById('video');
+  addCleanupListener(videoEl, 'ended', movieEnded);
   addCleanupListener(videoEl, 'playing', () => {
     playbackStarted = true;
     videoEl.style.visibility = '';
@@ -542,7 +729,11 @@ function startPlayer() {
     let btn = document.getElementById('playpause-button');
     if (btn) btn.innerHTML = '&#10073;&#10073;';
   });
+  addCleanupListener(document, 'visibilitychange', () => {
+    if (document.hidden) rememberMovie();
+  });
   addCleanupListener(videoEl, 'pause', () => {
+    rememberMovie();
     let btn = document.getElementById('playpause-button');
     if (btn) btn.innerHTML = '&#9654;';
   });
@@ -587,6 +778,7 @@ function startPlayer() {
     handleStaleToken(deadChannel);
   });
 
+  if (openServer()) return;
   if (channels.length === 0) {
     showEmptyState();
     return;
@@ -707,6 +899,7 @@ function selectOnboarding() {
 }
 
 function showPlayer() {
+  if (hub && hub.visible()) return;
   document.body.style.overflow = '';
   const playerContainer = document.getElementById('player-container');
   if (playerContainer) playerContainer.classList.remove('hidden');
@@ -768,7 +961,7 @@ function showMovieControls() {
     document.getElementById('movie-progress').style.width = percent + '%';
     document.getElementById('movie-toggle').textContent = paused ? 'OK · Play' : 'OK · Pause';
   }
-  document.getElementById('movie-title').textContent = movie.name;
+  document.getElementById('movie-title').textContent = [movie.name, movie.provider].filter(Boolean).join(' · ');
   document.getElementById('movie-controls').classList.remove('hidden');
   movieTimer = setInterval(update, 500);
   update();
@@ -776,7 +969,12 @@ function showMovieControls() {
 
 let autoDiscovery = null;
 
-async function handleChannelSelect(channel, source, alternatives) {
+async function handleChannelSelect(channel, source, alternatives, backups) {
+  cancelNext();
+  document.getElementById('radio-display').classList.add('hidden');
+  document.getElementById('subtitle-btn').classList.add('hidden');
+  clearInterval(progressTimer);
+  tuneSucceeded = false;
   if (autoDiscovery) autoDiscovery.abort();
   autoDiscovery = null;
   // Record the tune intent FIRST (before the paint-delay await below): the
@@ -789,7 +987,9 @@ async function handleChannelSelect(channel, source, alternatives) {
   const stream = atlasStream(channel.url);
   const path = channel.url.split(/[?#]/)[0];
   movie =
-    !stream && (isAtlasVod(channel.url) || /\/(movie|series)\/|\.(mp4|mkv|mov|webm|m4v)$/i.test(path)) ? channel : null;
+    !channel.radio && !stream && (isAtlasVod(channel.url) || /\/(movie|series)\/|\.(mp4|mkv|mov|webm|m4v)$/i.test(path))
+      ? channel
+      : null;
   // Autoplay and session restore skip fullscreen. Keep the live title brief
   // there too, and never duplicate the movie controls with a second bar.
   clearTimeout(titleTimer);
@@ -803,6 +1003,25 @@ async function handleChannelSelect(channel, source, alternatives) {
     if (original) handleChannelSelect(original, name);
     else ui.showTransientNotice('Channel no longer in playlist');
   });
+  if (hub && channel.catalogItem) {
+    const sourceButton = document.getElementById('atlas-sources-btn');
+    sourceButton.classList.remove('hidden');
+    sourceButton.textContent = 'Sources: ' + channel.provider + ' ›';
+    sourceButton.onclick = () => leavePlayback(true);
+  }
+  const favorite = document.getElementById('station-save-btn');
+  favorite.classList.toggle('hidden', !hub || !channel.station);
+  favorite.onclick = null;
+  if (hub && channel.station) {
+    const ref = stationItem(channel);
+    const label = () => (hub.favorites.find(ref) ? '✓ In My List' : '+ My List');
+    favorite.textContent = label();
+    favorite.onclick = () => {
+      if (!hub.favorites.update(ref, !!hub.favorites.find(ref))) return ui.showTransientNotice('Storage full.');
+      favorite.textContent = label();
+    };
+  }
+  document.getElementById('refresh-channels-btn').classList.toggle('hidden', !!hub);
   // Latest tune intent (name+group survive token rotation; URLs don't).
   lastIntent = { name: channel.name, group: channel.group || 'Ungrouped' };
   // Hard visual reset FIRST: one clean narrative (name + Connecting…),
@@ -852,7 +1071,8 @@ async function handleChannelSelect(channel, source, alternatives) {
     autoDiscovery = null;
     source = alternatives.shift() || '';
   }
-  const playback = source !== undefined ? { ...channel, url: playbackUrl() } : channel;
+  const playback = source !== undefined ? { ...channel, url: playbackUrl() } : { ...channel };
+  if (channel.catalogItem) playback.onEnded = movieEnded;
   if (automatic && source) {
     ui.setAutomaticSource(source);
     // One attempt per unique name. Finish with normal server resolution so
@@ -877,13 +1097,50 @@ async function handleChannelSelect(channel, source, alternatives) {
   // Resume: remember what was playing (URL is stable across refresh/sort).
   try {
     selectedGroup = ui.getSelectedGroup();
-    saveSettings({ lastChannelUrl: channel.url, lastGroup: selectedGroup });
+    if (!hub) saveSettings({ lastChannelUrl: channel.url, lastGroup: selectedGroup });
   } catch {}
   ui.setProxyToggleLabel(!!(getSettings().proxyChannels || {})[channel.url]);
   const ok = await player.loadChannel(playback);
   if (mySeq !== tuneSeq) return;
   if (!ok && playback.tryNextSource && playback.tryNextSource()) return;
+  if (!ok && hub && channel.catalogItem && (channel.automaticMovie || backups)) {
+    if (!backups) {
+      ui.showTransientNotice('Checking other movie providers…');
+      try {
+        const result = await catalogRequest(hub.base, 'sources', identity(channel.catalogItem));
+        if (mySeq !== tuneSeq) return;
+        backups = backupMovies(hub.base, channel, result.sources);
+      } catch {
+        backups = [];
+      }
+    }
+    if (mySeq !== tuneSeq) return;
+    if (backups.length) {
+      const next = backups.shift();
+      channels[currentIndex] = next;
+      return handleChannelSelect(next, undefined, undefined, backups);
+    }
+    ui.showTransientNotice('No playable provider found. Press Down to choose a source.');
+  }
   tuneSucceeded = ok === true;
+  if (ok && hub && channel.catalogItem) {
+    if (channel.resume > 0 && !player.getPlayer()) {
+      const state = player.moviePosition();
+      const failed = () => ui.showTransientNotice('Could not restore your position on this stream.');
+      if (!state || !player.seekMovie(channel.resume - state.time, failed)) failed();
+    }
+    progressTimer = setInterval(rememberMovie, 10000);
+  }
+  if (ok && hub && channel.station) hub.recent.update(stationItem(channel));
+  if (ok && channel.radio) {
+    document.getElementById('radio-name').textContent = channel.name;
+    document.getElementById('radio-display').classList.remove('hidden');
+  }
+  if (ok) {
+    updateSubtitles();
+    ui.setAudioTracks(player.getAudioTracks());
+    if (hub && channel.catalogItem) applyMoviePreferences(channel, mySeq);
+  }
   if (ok && movie) showMovieControls();
   if (!ok) {
     hideProgress();
@@ -901,7 +1158,6 @@ async function handleChannelSelect(channel, source, alternatives) {
   const p = player.getPlayer();
   if (p) {
     ui.setResolutions(player.getResolutions());
-    ui.setAudioTracks(player.getAudioTracks());
     const height = player.getActiveHeight();
     if (height) updateResolutionBadge(height);
   }
@@ -1086,6 +1342,20 @@ function zapChannel(step) {
   ui.selectChannel(currentIndex, true);
 }
 
+function confirmExit() {
+  ui.showConfirmDialog('Exit the app?', (confirmed) => {
+    if (confirmed) {
+      if (window.tizen && window.tizen.application) {
+        try {
+          window.tizen.application.getCurrentApplication().exit();
+        } catch {}
+      } else {
+        window.close();
+      }
+    }
+  });
+}
+
 function handleRemoteAction(action, value) {
   if (action === 'back') {
     const now = Date.now();
@@ -1167,6 +1437,7 @@ function handleRemoteAction(action, value) {
         refreshProxyMenu();
         ui.refreshGroupVisibility();
         selectedGroup = ui.getSelectedGroup();
+        if (hub && hub.visible()) return;
         // BUG-018: with no playlist yet, initialize the empty shell so the
         // sidebars and Settings stay reachable.
         if (channels && channels.length > 0) {
@@ -1177,6 +1448,16 @@ function handleRemoteAction(action, value) {
         ui.stopInactivityTimer();
         break;
     }
+    return;
+  }
+
+  if (pendingNext) {
+    if (action === 'select' || action === 'play') playNext();
+    else if (action === 'back' || action === 'stop') leavePlayback();
+    return;
+  }
+  if (hub && hub.visible()) {
+    hub.key(action);
     return;
   }
 
@@ -1319,6 +1600,11 @@ function handleRemoteAction(action, value) {
     return;
   }
 
+  if (hub && (action === 'back' || action === 'stop' || (movie && action === 'up'))) {
+    leavePlayback();
+    return;
+  }
+  if (hub && channels[currentIndex] && channels[currentIndex].radio && action === 'select') action = 'playpause';
   // Only intercept full-screen movie controls, never menu navigation or live TV.
   if (movie) {
     if (['left', 'right', 'rewind', 'forward'].includes(action)) {
@@ -1359,22 +1645,13 @@ function handleRemoteAction(action, value) {
       ui.toggleSidebar();
       break;
     case 'back':
-      ui.showConfirmDialog('Exit the app?', (confirmed) => {
-        if (confirmed) {
-          if (window.tizen && window.tizen.application) {
-            try {
-              window.tizen.application.getCurrentApplication().exit();
-            } catch {}
-          } else {
-            window.close();
-          }
-        }
-      });
+      confirmExit();
       break;
     case 'playpause':
     case 'play':
     case 'pause':
       player.togglePlay(action);
+      rememberMovie();
       if (movie) showMovieControls();
       break;
     case 'stop':

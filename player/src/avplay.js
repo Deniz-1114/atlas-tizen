@@ -16,6 +16,7 @@ let firstFrameSeen = false;
 // actually opened it — a stray stop()/close() on every channel load hung
 // all playback on some firmwares.
 let active = false;
+let sessionId = 0;
 
 export function isAvailable() {
   try {
@@ -54,13 +55,14 @@ export function onError(callback) {
 
 // Opens url natively. Resolves true once the first frame plays, false on
 // error/timeout. Rejects never — always resolves.
-export function play(url, { userAgent, referer, timeoutMs = 15000 } = {}) {
+export function play(url, { userAgent, referer, timeoutMs = 15000, onEnded } = {}) {
   return new Promise((resolve) => {
     if (!isAvailable()) {
       resolve(false);
       return;
     }
     stop();
+    const generation = sessionId;
     const obj = el();
     if (!obj) {
       resolve(false);
@@ -80,15 +82,19 @@ export function play(url, { userAgent, referer, timeoutMs = 15000 } = {}) {
       } catch {}
       avplay.setListener({
         onbufferingstart: () => {
+          if (generation !== sessionId) return;
           if (bufferingCallback) bufferingCallback(true);
         },
         onbufferingprogress: (percent) => {
+          if (generation !== sessionId) return;
           if (bufferingCallback) bufferingCallback(true, percent);
         },
         onbufferingcomplete: () => {
+          if (generation !== sessionId) return;
           if (bufferingCallback) bufferingCallback(false);
         },
         oncurrentplaytime: () => {
+          if (generation !== sessionId) return;
           if (!firstFrameSeen) {
             firstFrameSeen = true;
             if (bufferingCallback) bufferingCallback(false);
@@ -96,23 +102,29 @@ export function play(url, { userAgent, referer, timeoutMs = 15000 } = {}) {
           }
         },
         onerror: (type) => {
+          if (generation !== sessionId) return;
           if (errorCallback) errorCallback(type);
           resolveReady(false);
         },
         onstreamcompleted: () => {
+          if (generation !== sessionId) return;
           resolveReady(true);
+          if (onEnded) onEnded();
         },
       });
       avplay.setDisplayRect(0, 0, 1920, 1080);
       avplay.prepareAsync(
         () => {
+          if (generation !== sessionId) return;
           try {
             avplay.play();
           } catch {
             resolveReady(false);
           }
         },
-        () => resolveReady(false),
+        () => {
+          if (generation === sessionId) resolveReady(false);
+        },
       );
       readyTimer = setTimeout(() => resolveReady(firstFrameSeen), timeoutMs);
     } catch {
@@ -134,8 +146,8 @@ export function resume() {
 }
 
 export function stop() {
-  clearReadyTimer();
-  readyResolve = null;
+  sessionId++;
+  resolveReady(false);
   firstFrameSeen = false;
   if (active) {
     active = false;
@@ -173,6 +185,42 @@ export function seek(seconds, onFailure) {
         if (active && session === errorCallback) onFailure();
       },
     );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function tracks(type) {
+  if (!active || !isAvailable()) return [];
+  try {
+    const api = window.webapis.avplay;
+    const selected = api.getCurrentStreamInfo().find((t) => t.type === type);
+    return api
+      .getTotalTrackInfo()
+      .filter((t) => t.type === type)
+      .map((t) => {
+        let extra = {};
+        try {
+          extra = JSON.parse(t.extra_info);
+        } catch {}
+        return {
+          id: t.index,
+          language: extra.language || extra.track_lang || '',
+          active: !!selected && selected.index === t.index,
+        };
+      });
+  } catch {
+    return [];
+  }
+}
+
+export function selectTrack(type, id) {
+  if (!active || !isAvailable()) return false;
+  try {
+    const api = window.webapis.avplay;
+    if (id !== null) api.setSelectTrack(type, id);
+    if (type === 'TEXT') api.setSilentSubtitle(id === null);
     return true;
   } catch {
     return false;

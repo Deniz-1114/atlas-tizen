@@ -1,5 +1,12 @@
 # Atlas Tizen changelog
 
+## [Unreleased]
+
+- Add single-address Atlas Server setup, TV home, discovery, catalog search, movies, series, radio and library navigation.
+- Stream catalog entries without saving them first, select providers and try alternate providers on automatic startup failure.
+- Add per-server favorites, search history, Continue Watching, playback language preferences and same-season episode advancement.
+- Auto-hide the playback title after autoplay and session restore.
+
 ## [2.1.0] - 2026-12-13
 
 - Adopt the Atlas Android sunset artwork, TV launcher banner, navy surfaces and coral controls.
@@ -114,6 +121,13 @@
 - Settings side-nav icon/title spacing, header moved to top, bigger white Settings title, card buttons pinned bottom-center.
 
 ---
+
+## [Unreleased]
+
+- Add single-address Atlas Server setup, TV home, discovery, catalog search, movies, series, radio and library navigation.
+- Stream catalog entries without saving them first, select providers and try alternate providers on automatic startup failure.
+- Add per-server favorites, search history, Continue Watching, playback language preferences and same-season episode advancement.
+- Auto-hide the playback title after autoplay and session restore.
 
 ## [2.1.0] - 2026-09-10
 

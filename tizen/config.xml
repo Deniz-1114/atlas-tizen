@@ -2,7 +2,7 @@
 <widget xmlns:tizen="http://tizen.org/ns/widgets"
         xmlns="http://www.w3.org/ns/widgets"
         id="https://github.com/Deniz-1114/atlas-tizen"
-        version="2.2.0"
+        version="3.0.0"
         viewmodes="maximized">
   <access origin="*" subdomains="true"/>
   <tizen:application id="AtlasTizen.Atlas" package="AtlasTizen" required_version="5.0"/>

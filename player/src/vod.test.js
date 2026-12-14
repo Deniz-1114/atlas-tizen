@@ -156,3 +156,13 @@ it('uses native movie controls, clamps seeks and respects distinct play and paus
   avplay.position.mockReturnValue({ time: 1, duration: 0 });
   expect(seekMovie(10)).toBe(false);
 });
+
+it('passes the resume point to Shaka before the video element exposes a duration', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(null, { headers: { 'content-type': 'application/vnd.apple.mpegurl' } })),
+  );
+  const channel = { ...movie, url: url + '&edition=resume', catalogItem: { id: 123 }, resume: 74 };
+  expect(await loadChannel(channel)).toBe(true);
+  expect(load).toHaveBeenCalledWith(channel.url, 74, 'application/vnd.apple.mpegurl');
+});

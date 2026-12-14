@@ -28,6 +28,9 @@ en-tvplayer/
 ├── player/              Shaka SPA (TV app)
 │   ├── src/
 │   │   ├── main.js      App entry point
+│   │   ├── server.js    Atlas status discovery and playlist import
+│   │   ├── catalog.js   Atlas catalog requests, streaming identity and TV-local collections
+│   │   ├── hub.js       Server mode navigation and screens (hub.css)
 │   │   ├── player.js    Shaka Player wrapper
 │   │   ├── avplay.js    Native AVPlay fallback (undecodable streams)
 │   │   ├── ui.js        Channel list + sidebar

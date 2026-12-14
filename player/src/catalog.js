@@ -1,0 +1,206 @@
+import { atlasParam, isAtlasVod } from './atlas.js';
+// Atlas Android uses the same identity for discovery, streaming and subtitles.
+// Do not send a library mutation to start a stream.
+export function query(fields) {
+  return Object.keys(fields)
+    .filter((k) => fields[k] !== undefined && fields[k] !== null)
+    .map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(fields[k]))
+    .join('&');
+}
+
+export function identity(item) {
+  return {
+    type: item.type || 'movie',
+    tmdb_id: item.id,
+    title: item.title,
+    original_title: item.original_title || '',
+    year: item.year || '',
+    season: item.season || 1,
+    episode: item.episode || 1,
+  };
+}
+
+export function mediaKey(item) {
+  return [item.type || 'movie', item.id, item.season || 0, item.episode || 0].join(':');
+}
+
+export function displayTitle(item) {
+  return item.episode ? `${item.title} · S${item.season} E${item.episode}` : item.title;
+}
+
+export function movieChannel(base, item, source = {}, resume = 0) {
+  const params = {
+    ...identity(item),
+    provider: source.provider_id || 'auto',
+    audio: source.audio_type || 'auto',
+    quality: source.quality || 'auto',
+  };
+  return {
+    name: displayTitle(item),
+    url: base + '/stream/resolve?' + query(params),
+    catalogItem: item,
+    resume,
+    automaticMovie: params.provider === 'auto',
+    provider: source.provider_name || source.provider_id || 'Automatic',
+  };
+}
+
+export function sourceOptions(sources) {
+  const seen = new Set();
+  const result = [];
+  for (const s of sources || []) {
+    if (!s || !s.provider_id) continue;
+    const choices = [s.quality, ...(Array.isArray(s.available_qualities) ? s.available_qualities : [])].filter(Boolean);
+    if (!choices.length) choices.push('auto');
+    for (const quality of choices) {
+      const key = JSON.stringify([s.provider_id, s.audio_type, quality]);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push({ ...s, quality });
+    }
+  }
+  return result;
+}
+
+export async function catalogRequest(base, route, params = {}) {
+  const suffix = query(params);
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  let timer;
+  try {
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(
+        () => {
+          reject(new Error('Atlas timed out. Check the server and retry.'));
+          if (controller) controller.abort();
+        },
+        route === 'sources' ? 35000 : 12000,
+      );
+    });
+    const request = fetch(
+      base + '/api/' + route + (suffix ? '?' + suffix : ''),
+      controller ? { signal: controller.signal } : {},
+    ).then((response) => {
+      if (!response.ok) throw new Error('Atlas returned HTTP ' + response.status);
+      return response.json();
+    });
+    return await Promise.race([request, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Keep a small metadata snapshot per title, never signed playback URLs or
+// entire nested recommendation trees. Isolate each server's viewing history.
+export function collection(base, kind) {
+  const key = 'atlas:' + base + ':' + kind;
+  function read() {
+    try {
+      const list = JSON.parse(localStorage.getItem(key));
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  }
+  function find(item) {
+    return read().find((entry) => mediaKey(entry) === mediaKey(item));
+  }
+  function update(item, remove = false) {
+    const list = read().filter((entry) => mediaKey(entry) !== mediaKey(item));
+    if (!remove) {
+      const { id, type, title, year, original_title, poster_url, backdrop_url, season, episode, position, duration } =
+        item;
+      list.unshift({
+        id,
+        type,
+        title,
+        year,
+        original_title,
+        poster_url,
+        backdrop_url,
+        season,
+        episode,
+        position,
+        duration,
+      });
+    }
+    try {
+      localStorage.setItem(key, JSON.stringify(list.slice(0, 100)));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return { read, find, update, clear: () => localStorage.removeItem(key) };
+}
+
+// The resolver normally does its own selection. Only ask for a candidate list
+// after failure; try distinct providers rather than each provider's qualities.
+export function backupMovies(base, channel, sources) {
+  const seen = new Set(['auto']);
+  const candidates = [];
+  for (const source of sourceOptions(sources)) {
+    if (seen.has(source.provider_id)) continue;
+    seen.add(source.provider_id);
+    candidates.push(movieChannel(base, channel.catalogItem, source, channel.resume));
+    if (candidates.length === 3) break;
+  }
+  return candidates;
+}
+
+export function libraryChannel(channel) {
+  if (!isAtlasVod(channel.url)) return channel;
+  const url = new URL(channel.url);
+  const read = (key) => atlasParam(url, key);
+  if (!Number(read('tmdb_id'))) return channel;
+  const item = {
+    id: Number(read('tmdb_id')),
+    type: read('type') || 'movie',
+    title: read('title') || channel.name,
+    year: read('year'),
+    original_title: read('original_title'),
+    poster_url: channel.logo,
+  };
+  if (read('episode')) {
+    item.season = Number(read('season')) || 1;
+    item.episode = Number(read('episode'));
+  }
+  const provider = read('provider') || 'auto';
+  return {
+    ...channel,
+    catalogItem: item,
+    provider: provider === 'auto' ? 'Automatic' : provider,
+    automaticMovie: provider === 'auto',
+  };
+}
+
+export function matchingTrack(tracks, language) {
+  const aliases = { tr: ['tr', 'tur'], en: ['en', 'eng'], bg: ['bg', 'bul'] };
+  if (!aliases[language]) return null;
+  return (
+    tracks.find((t) =>
+      aliases[language].includes(
+        String(t.language || '')
+          .toLowerCase()
+          .split(/[-_]/)[0],
+      ),
+    ) || null
+  );
+}
+
+export function subtitleUrl(base, channel, lang) {
+  const provider = atlasParam(new URL(channel.url), 'provider');
+  return (
+    base +
+    '/sub/resolve?' +
+    query({ ...identity(channel.catalogItem), lang, format: 'vtt', provider: provider || 'auto' })
+  );
+}
+
+// Preserve stable station identity, not a temporary playback URL.
+export function stationItem(channel) {
+  return {
+    type: channel.radio ? 'radio' : 'live',
+    id: JSON.stringify([channel.group || '', channel.name]),
+    title: channel.name,
+  };
+}

@@ -1,4 +1,4 @@
-# Atlas Server integration — first milestone
+# Atlas Server integration — v3 alpha
 
 Reference revisions: [Android repository client](https://github.com/Deniz-1114/atlas-android/blob/9f5c8a9ea7ebad79ad86cb76caa4d704d8e1d6aa/app/src/main/java/app/atlas/tv/data/AtlasRepository.kt) and [Go web handler](https://github.com/Deniz-1114/atlas-server-android/blob/268f00e5d01bcf2a72a9552848d2dbd5594054bb/core/web/handler.go). These are source-level findings, not a hardware compatibility claim.
 
@@ -13,9 +13,9 @@ Reference revisions: [Android repository client](https://github.com/Deniz-1114/a
 | radio_playlist_url | /radio.m3u | radio_stations_count |
 | media_playlist_url | /media.m3u | local_media_count |
 
-Keep the existing M3U storage model. Prefer a populated playlist; check alternatives sequentially on empty results or errors. Do not commit a failed or cancelled connection. Reconnecting keeps custom names and avoids duplicate URLs. Switching and refreshing use the existing playlist system. These are saved feeds, not yet a synchronized server profile.
+Keep the existing M3U storage model. Prefer a populated playlist; check alternatives sequentially on empty results or errors. Do not commit a failed or cancelled connection. Reconnecting keeps custom names and avoids duplicate URLs. Switching and refreshing use the existing playlist system. Imported feeds carry an `atlasBase` marker. A selected marked feed opens the discovery hub at boot. Standalone playlists without it keep the original player.
 
-## Next integrations (not implemented by setup)
+## Discovery and playback contracts
 
 - Home: `GET /api/tmdb/home`; browse `/api/tmdb/discover` with `category`, `type`, `genre_id`, `page`. Treat server recommendations as editorial/discovery content, not personalized history.
 - Search: `/api/search?q=…` searches TMDB, not just the library. Search channel and radio names separately. Details: `/api/tmdb/details?id=…&type=…`; episodes: `/api/tmdb/season?id=…&season=…`.
@@ -23,3 +23,19 @@ Keep the existing M3U storage model. Prefer a populated playlist; check alternat
 - Subtitles: Android builds `/sub/resolve` with title identity and `lang`. Check available tracks and engine support before showing options.
 - Authentication: `/api/auth/login` establishes a web session. Verify cookies, cross-origin access and native AVPlay requests independently before enabling multi-user setup. Never put passwords in saved playlist URLs.
 - Keep `/api/live/sources?id=…` separate from movie discovery. Preserve the existing 4032 fallback and manual selection.
+
+
+## Alpha implementation and boundaries
+
+`hub.js` owns the navigation stack, focus, catalog and station grids. Requests are guarded by a view generation; late responses cannot replace the current screen. Home metadata is cached for five minutes. Entering playback releases the poster DOM. `catalog.js` owns provider requests, resolver URLs and local collections, scoped to the server base. The application does not save provider streams in viewing history. The server can still log requests.
+
+Automatic playback asks the server to resolve first. After startup failure the client tries up to three distinct providers from discovery. A manually selected provider does not trigger that queue. Source changes stop the current stream, then load the new one at the saved time where possible. Back from source selection returns to browsing. Progress is sampled every ten seconds and on pause, hide and return. At 95% a title leaves Continue Watching. The next-episode countdown requires a confirmed next episode in the same season.
+
+Audio and subtitle tracks depend on the selected stream and engine. For catalog titles the browser can request an external VTT when a preferred language is absent. Native AVPlay uses its own tracks. Radio tries native playback on TV. Devices and providers vary; validate against the actual server and hardware. Multi-user authentication, cross-device sync and playback of arbitrary titles on every provider are not guaranteed by this build.
+
+## Manual verification
+
+1. Connect with a bare IP, then restart. Verify Home rather than playlist autoplay. Try a saved standalone M3U entry and check normal channel controls instead.
+2. Navigate the rail with arrows, search for a title not in Library, choose a provider and seek forward. Switch via Down → Sources and verify the position on a seekable stream. Back should return to details with Resume.
+3. Save and remove a title and a station. Reopen History. Play a non-first episode and confirm OK/Back during the countdown. Test native language tracks and external subtitles independently.
+4. Disconnect the server during a request. Switch screens, reconnect and retry. Verify that stale responses do not change selections and no watch progress crosses server addresses.

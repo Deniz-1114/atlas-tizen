@@ -278,6 +278,8 @@ export function parseM3u(text, playlistUrl) {
         }
         const parsedChno = chnoMatch ? parseInt(chnoMatch[1], 10) : NaN;
         const ch = { name, url, channelNumber: !isNaN(parsedChno) && parsedChno > 0 ? parsedChno : index + 1, drm, userAgent, customHeaders, authQuery: extractAuthQuery(customHeaders), group: groupMatch ? groupMatch[1] : null };
+        const logo = attrPart.match(/\btvg-logo="(https?:\/\/[^" ]+)"/i);
+        if (logo) ch.logo = logo[1];
         result.push(ch);
         index++;
         i = urlIdx;

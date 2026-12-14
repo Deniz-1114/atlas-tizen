@@ -38,7 +38,7 @@ it('discovers all advertised feeds without following the server LAN address or d
   ];
   const saved = importServer(existing, result);
   expect(saved.activePlaylistIndex).toBe(1);
-  expect(saved.playlists.slice(0, 2)).toEqual(existing);
+  expect(saved.playlists.slice(0, 2)).toEqual([existing[0], { ...existing[1], atlasBase: 'https://tv.local/atlas' }]);
   expect(saved.playlists.slice(2).map((p) => p.url)).toEqual(
     ['live', 'radio', 'media'].map((name) => `https://tv.local/atlas/${name}.m3u`),
   );

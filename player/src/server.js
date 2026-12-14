@@ -31,6 +31,7 @@ async function readStatus(base) {
   if (status.status !== 'ok' || !available.length) throw new Error('No Atlas playlists found at this address.');
   const entries = available.map(([, path, label]) => ({
     type: 'm3u',
+    atlasBase: base,
     name: new URL(base).host + ' · ' + label,
     url: base + '/' + path,
   }));
@@ -59,7 +60,9 @@ export async function discoverServer(address) {
 export function importServer(existing, { entries, preferred }) {
   const playlists = existing.slice();
   for (const item of entries) {
-    if (!playlists.some((p) => p.type !== 'xtream' && p.url === item.url)) {
+    const index = playlists.findIndex((p) => p.type !== 'xtream' && p.url === item.url);
+    if (index >= 0) playlists[index] = { ...playlists[index], atlasBase: item.atlasBase };
+    else {
       playlists.push({ ...item, addedAt: new Date().toISOString(), lastPlayedAt: null });
     }
   }

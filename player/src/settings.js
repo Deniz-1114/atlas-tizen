@@ -477,6 +477,7 @@ function saveEditPlaylist() {
     if (!url) return;
     playlists[editIndex] = { ...playlists[editIndex], name: name || 'Unnamed', type: 'm3u', url };
   }
+  if (playlists[editIndex].url !== getSettings().playlists[editIndex].url || editType === 'xtream') delete playlists[editIndex].atlasBase;
   saveSettings({ playlists });
   editMode = false;
   editIndex = -1;
@@ -586,6 +587,8 @@ function buildFocusOrder() {
     }
   } else if (activeSection === 'playback') {
     focusOrder.push(document.getElementById('toggle-autoq'));
+    for (const [key] of moviePreferences) focusOrder.push(document.getElementById('pref-' + key));
+    focusOrder.push(document.getElementById('toggle-auto-next'));
     focusOrder.push(document.getElementById('toggle-auto-refresh'));
     focusOrder.push(document.getElementById('toggle-watermark'));
     focusOrder.push(document.getElementById('toggle-badge'));
@@ -790,6 +793,15 @@ function render() {
     const fetchBtn = document.getElementById('settings-fetch-btn');
     if (fetchBtn) fetchBtn.addEventListener('click', handleFetch);
   } else if (activeSection === 'playback') {
+    for (const [key, , choices] of moviePreferences) {
+      const button = document.getElementById('pref-' + key);
+      button.onclick = () => {
+        const values = Object.keys(choices);
+        const next = values[(values.indexOf(getSettings()[key] || 'auto') + 1) % values.length];
+        saveSettings({ [key]: next });
+        button.textContent = choices[next] + ' ›';
+      };
+    }
     Array.from(document.querySelectorAll('.toggle')).forEach(t => {
       t.addEventListener('click', function() {
         this.classList.toggle('on');
@@ -797,6 +809,8 @@ function render() {
           const enabled = this.classList.contains('on');
           saveSettings({ autoQuality: enabled });
           player.setAutoQuality(enabled);
+        } else if (this.id === 'toggle-auto-next') {
+          saveSettings({ autoNext: this.classList.contains('on') });
         } else if (this.id === 'toggle-auto-refresh') {
           const enabled = this.classList.contains('on');
           saveSettings({ autoRefreshPlaylist: enabled });
@@ -956,6 +970,13 @@ function renderSourceCard(s, lastFetched) {
   return html;
 }
 
+// Cycle with OK so these controls also work on keycode-only remotes.
+const moviePreferences = [
+  ['movieQuality', 'Movie quality', {auto:'Automatic', '720p':'720p', '1080p':'1080p', '2160p':'4K'}],
+  ['movieAudio', 'Movie audio', {auto:'Automatic', tr:'Turkish', en:'English', bg:'Bulgarian'}],
+  ['movieText', 'Movie subtitles', {auto:'Stream default', off:'Off', tr:'Turkish', en:'English', bg:'Bulgarian'}],
+];
+
 function renderPlaybackCard() {
   const s = getSettings();
   const autoQ = s.autoQuality !== false;
@@ -971,6 +992,15 @@ function renderPlaybackCard() {
   html += '<div class="toggle-row">';
   html += '<div><div class="toggle-label">Auto quality</div><div class="toggle-desc">Automatically adjust resolution based on bandwidth</div></div>';
   html += '<div class="toggle' + (autoQ ? ' on' : '') + '" id="toggle-autoq"><div class="knob"></div></div>';
+  html += '</div>';
+  html += '<div class="toggle-row">';
+  for (const [key, label, choices] of moviePreferences) {
+    html += '<div class="toggle-label">' + label + '</div>';
+    html += '<button class="btn btn-secondary" id="pref-' + key + '">' + (choices[s[key]] || choices.auto) + ' ›</button>';
+    html += '</div><div class="toggle-row">';
+  }
+  html += '<div><div class="toggle-label">Play next episode</div><div class="toggle-desc">Continue within the same season after a 10-second countdown</div></div>';
+  html += '<div class="toggle' + (s.autoNext !== false ? ' on' : '') + '" id="toggle-auto-next"><div class="knob"></div></div>';
   html += '</div>';
   html += '<div class="toggle-row">';
   html += '<div><div class="toggle-label">Auto refresh playlist</div><div class="toggle-desc">Download and update playlist from source on app launch</div></div>';
