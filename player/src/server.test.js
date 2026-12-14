@@ -38,14 +38,17 @@ it('discovers all advertised feeds without following the server LAN address or d
   ];
   const saved = importServer(existing, result);
   expect(saved.activePlaylistIndex).toBe(1);
-  expect(saved.playlists.slice(0, 2)).toEqual([existing[0], { ...existing[1], atlasBase: 'https://tv.local/atlas' }]);
+  expect(saved.playlists.slice(0, 2)).toEqual([
+    existing[0],
+    { ...existing[1], atlasBase: 'https://tv.local/atlas', multiUser: false },
+  ]);
   expect(saved.playlists.slice(2).map((p) => p.url)).toEqual(
     ['live', 'radio', 'media'].map((name) => `https://tv.local/atlas/${name}.m3u`),
   );
   expect(importServer(saved.playlists, result)).toEqual(saved);
 });
 
-it('accepts partial catalogs and rejects unrelated or protected servers', async () => {
+it('accepts partial catalogs, defers multi-user feeds and rejects unrelated or HTTP-protected servers', async () => {
   const mock = vi.fn();
   vi.stubGlobal('fetch', mock);
   const status = (data) => mock.mockResolvedValueOnce({ ok: true, json: async () => data });
@@ -53,8 +56,12 @@ it('accepts partial catalogs and rejects unrelated or protected servers', async 
   expect((await discoverServer('tv')).entries.map((p) => p.url)).toEqual(['http://tv:8085/radio.m3u']);
   status({ status: 'ok' });
   await expect(discoverServer('tv')).rejects.toThrow('No Atlas');
-  status({ status: 'ok', multi_user: true });
-  await expect(discoverServer('tv')).rejects.toThrow('Multi-user');
+  status({ status: 'ok', multi_user: true, playlist_url: '/playlist.m3u' });
+  const protectedServer = await discoverServer('tv');
+  const load = vi.fn();
+  expect(protectedServer.entries[0].multiUser).toBe(true);
+  expect(await loadServerFeed(protectedServer, load, () => true)).toEqual({ channels: [], preferred: 0 });
+  expect(load).not.toHaveBeenCalled();
   mock.mockResolvedValueOnce({ status: 401 });
   await expect(discoverServer('tv')).rejects.toThrow('authentication');
 });

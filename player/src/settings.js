@@ -1,3 +1,4 @@
+import { captionStyle } from './subtitles.js';
 import { discoverServer, importServer, loadServerFeed } from './server.js';
 import { getSettings, saveSettings, getActivePlaylist, APP_VERSION } from './config.js';
 import { fetchPlaylistEntry, escapeHtml } from './utils.js';
@@ -800,6 +801,7 @@ function render() {
         const next = values[(values.indexOf(getSettings()[key] || 'auto') + 1) % values.length];
         saveSettings({ [key]: next });
         button.textContent = choices[next] + ' ›';
+        document.getElementById('caption-preview').style.cssText = captionStyle(getSettings());
       };
     }
     Array.from(document.querySelectorAll('.toggle')).forEach(t => {
@@ -975,6 +977,10 @@ const moviePreferences = [
   ['movieQuality', 'Movie quality', {auto:'Automatic', '720p':'720p', '1080p':'1080p', '2160p':'4K'}],
   ['movieAudio', 'Movie audio', {auto:'Automatic', tr:'Turkish', en:'English', bg:'Bulgarian'}],
   ['movieText', 'Movie subtitles', {auto:'Stream default', off:'Off', tr:'Turkish', en:'English', bg:'Bulgarian'}],
+  ['captionSize', 'Subtitle size', {auto:'Default', small:'Small', medium:'Medium', large:'Large', huge:'Extra large'}],
+  ['captionColor', 'Subtitle color', {auto:'Default', white:'White', yellow:'Yellow', cyan:'Cyan'}],
+  ['captionBackground', 'Subtitle background', {auto:'Default', solid:'Black', dim:'Dim', clear:'Shadow only'}],
+  ['captionDelay', 'Subtitle timing', {auto:'In sync', lateHalf:'0.5 s later', late1:'1 s later', late2:'2 s later', early2:'2 s earlier', early1:'1 s earlier', earlyHalf:'0.5 s earlier'}],
 ];
 
 function renderPlaybackCard() {
@@ -995,6 +1001,10 @@ function renderPlaybackCard() {
   html += '</div>';
   html += '<div class="toggle-row">';
   for (const [key, label, choices] of moviePreferences) {
+    if (key === 'captionSize') {
+      html += '<div><div class="toggle-desc">Browser subtitles · applies on next playback, not Samsung native tracks</div>';
+      html += '<span id="caption-preview" style="' + captionStyle(s) + '">Subtitle preview</span></div></div><div class="toggle-row">';
+    }
     html += '<div class="toggle-label">' + label + '</div>';
     html += '<button class="btn btn-secondary" id="pref-' + key + '">' + (choices[s[key]] || choices.auto) + ' ›</button>';
     html += '</div><div class="toggle-row">';
@@ -1098,7 +1108,7 @@ async function handleFetch() {
   statusEl.textContent = 'Fetching...';
   statusEl.classList.remove('hidden');
   try {
-    const channels = await fetchPlaylistEntry(active);
+    const channels = active.atlasBase && active.multiUser ? [] : await fetchPlaylistEntry(active);
     saveSettings({ channels, channelsFetched: new Date().toISOString() });
     statusEl.textContent = 'Fetched ' + channels.length + ' channels';
     if (onPlaylistFetched) onPlaylistFetched(channels);

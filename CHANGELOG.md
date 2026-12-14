@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Support multi-user Atlas sign-in and account-specific server libraries, favorites, history and recent searches.
+- Add browser movie subtitle styling and timing preferences, with a preview under Playback.
+- Load artwork near the viewport, page large account libraries and fix pointer confirmation.
+
 - Add single-address Atlas Server setup, TV home, discovery, catalog search, movies, series, radio and library navigation.
 - Stream catalog entries without saving them first, select providers and try alternate providers on automatic startup failure.
 - Add per-server favorites, search history, Continue Watching, playback language preferences and same-season episode advancement.
@@ -123,6 +127,10 @@
 ---
 
 ## [Unreleased]
+
+- Support multi-user Atlas sign-in and account-specific server libraries, favorites, history and recent searches.
+- Add browser movie subtitle styling and timing preferences, with a preview under Playback.
+- Load artwork near the viewport, page large account libraries and fix pointer confirmation.
 
 - Add single-address Atlas Server setup, TV home, discovery, catalog search, movies, series, radio and library navigation.
 - Stream catalog entries without saving them first, select providers and try alternate providers on automatic startup failure.

@@ -1,4 +1,5 @@
-import { stationItem, backupMovies, catalogRequest, identity, subtitleUrl, matchingTrack } from './catalog.js';
+import { stationItem, backupMovies, identity, subtitleUrl, matchingTrack } from './catalog.js';
+import { accountScreen } from './account.js';
 import { createHub } from './hub.js';
 import {
   isAtlasVod,
@@ -157,6 +158,19 @@ function hideBootSplash(holdAfterTypeMs = 0, onDone = null) {
 const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
+  {
+    version: '3.0.0-alpha.2',
+    sections: [
+      {
+        type: 'added',
+        items: [
+          'Sign in to multi-user Atlas servers and access your own library.',
+          'Customize browser subtitle size, color, background and timing in Playback settings.',
+        ],
+      },
+      { type: 'fixed', items: ['Large libraries use smaller pages. Confirmation buttons also work with a pointer.'] },
+    ],
+  },
   {
     version: '3.0.0-alpha.1',
     sections: [
@@ -443,7 +457,7 @@ async function movieEnded() {
   if (!item.episode || getSettings().autoNext === false) return leavePlayback();
   let next;
   try {
-    const season = await catalogRequest(hub.base, 'tmdb/season', { id: item.id, season: item.season });
+    const season = await hub.request('tmdb/season', { id: item.id, season: item.season });
     next = (season.episodes || []).find((ep) => ep.episode_number === item.episode + 1);
   } catch {
     /* Back to details if the next title cannot be confirmed. */
@@ -561,7 +575,7 @@ function openServer() {
   hub = null;
   if (!active || !active.atlasBase) return false;
   const entries = getSettings().playlists.filter((p) => p.atlasBase === active.atlasBase);
-  hub = createHub(active.atlasBase, entries, {
+  const actions = {
     play(list, index) {
       document.body.style.overflow = '';
       document.getElementById('player-container').classList.remove('hidden');
@@ -577,7 +591,32 @@ function openServer() {
         if (ok) yes();
       }),
     exit: confirmExit,
-  });
+    signOut(expired = false) {
+      if (hub) hub.hide();
+      hub = accountScreen(
+        active.atlasBase,
+        actions,
+        (session) => {
+          hub = createHub(active.atlasBase, entries, actions, session);
+          hub.show();
+        },
+        expired,
+      );
+      hub.show();
+    },
+  };
+  if (active.multiUser) {
+    clearInterval(progressTimer);
+    cancelNext();
+    ++tuneSeq;
+    if (autoDiscovery) autoDiscovery.abort();
+    movie = null;
+    player.stop();
+    ui.closeAllOverlays();
+    actions.signOut();
+    return true;
+  }
+  hub = createHub(active.atlasBase, entries, actions);
   leavePlayback();
   return true;
 }
@@ -1107,7 +1146,7 @@ async function handleChannelSelect(channel, source, alternatives, backups) {
     if (!backups) {
       ui.showTransientNotice('Checking other movie providers…');
       try {
-        const result = await catalogRequest(hub.base, 'sources', identity(channel.catalogItem));
+        const result = await hub.request('sources', identity(channel.catalogItem));
         if (mySeq !== tuneSeq) return;
         backups = backupMovies(hub.base, channel, result.sources);
       } catch {

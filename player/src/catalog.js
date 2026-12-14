@@ -62,7 +62,7 @@ export function sourceOptions(sources) {
   return result;
 }
 
-export async function catalogRequest(base, route, params = {}) {
+export async function catalogRequest(base, route, params = {}, options = {}) {
   const suffix = query(params);
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
   let timer;
@@ -78,9 +78,13 @@ export async function catalogRequest(base, route, params = {}) {
     });
     const request = fetch(
       base + '/api/' + route + (suffix ? '?' + suffix : ''),
-      controller ? { signal: controller.signal } : {},
+      controller ? { ...options, signal: controller.signal } : options,
     ).then((response) => {
-      if (!response.ok) throw new Error('Atlas returned HTTP ' + response.status);
+      if (!response.ok) {
+        const error = new Error('Atlas returned HTTP ' + response.status);
+        error.status = response.status;
+        throw error;
+      }
       return response.json();
     });
     return await Promise.race([request, timeout]);
@@ -203,4 +207,23 @@ export function stationItem(channel) {
     id: JSON.stringify([channel.group || '', channel.name]),
     title: channel.name,
   };
+}
+
+export function liveEntries(base, data) {
+  return (data.channels || [])
+    .filter((ch) => ch && ch.id && ch.name)
+    .map((ch, index) => ({
+      name: ch.name,
+      logo: ch.logo,
+      channelNumber: index + 1,
+      group: ch.clean_group || ch.group || null,
+      url: base + '/live/stream?id=' + encodeURIComponent(ch.id),
+      station: true,
+    }));
+}
+
+export function libraryTitles(data) {
+  return data
+    .filter((item) => item && Number(item.tmdb_id) > 0 && item.title)
+    .map((item) => ({ ...item, id: Number(item.tmdb_id), type: item.type === 'tv' ? 'series' : item.type || 'movie' }));
 }

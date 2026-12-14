@@ -1,5 +1,6 @@
 import { atlasStream, isAtlasVod, vodMimeType, VOD_TIMEOUT } from './atlas.js';
 import shaka from 'shaka-player';
+import { applyCaptions } from './subtitles.js';
 import config, { getSettings } from './config.js';
 import { withAuthQuery, redactUrl } from './utils.js';
 import {
@@ -671,6 +672,7 @@ export async function loadChannel(channel) {
     currentChannel = channel;
     if (myToken !== loadToken) return false;
 
+    player.configure({ textDisplayer: applyCaptions(vod ? getSettings() : {}) });
     if (vod) {
       hideError();
       showLoading(true);

@@ -1517,6 +1517,13 @@ export function showConfirmDialog(message, onConfirm, onCancel) {
   const el = document.getElementById('confirm-dialog');
   const msgEl = document.getElementById('confirm-dialog-message');
   if (msgEl) msgEl.textContent = message;
+  ['cancel', 'confirm'].forEach((name, index) => {
+    const button = document.getElementById('confirm-dialog-' + name);
+    if (button) button.onclick = () => {
+      dialogFocus = index;
+      dialogSelect();
+    };
+  });
   if (el) el.classList.remove('hidden');
   updateDialogFocus();
 }

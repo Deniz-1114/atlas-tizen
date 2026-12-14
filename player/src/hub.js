@@ -1,5 +1,7 @@
 import {
   libraryChannel,
+  liveEntries,
+  libraryTitles,
   catalogRequest,
   collection,
   displayTitle,
@@ -49,29 +51,30 @@ function node(parent, tag, cls, text) {
   parent.appendChild(el);
   return el;
 }
-function art(parent, src, cls) {
-  if (!/^https?:\/\//i.test(src)) return;
-  const image = node(parent, 'img', cls);
-  image.alt = '';
-  image.loading = 'lazy';
-  image.onerror = () => image.remove();
-  image.src = src;
-}
 function stamp(t) {
   return Math.floor(t / 60) + ':' + ('0' + Math.floor(t % 60)).slice(-2);
 }
 
 // A page stack stores focus and lightweight route data, not detached DOM trees.
-export function createHub(base, entries, actions) {
+export function createHub(base, entries, actions, session = null) {
+  const scope = session ? JSON.stringify([base, session.id]) : base;
   const root = document.getElementById('atlas-hub');
-  const saved = collection(base, 'saved'),
-    history = collection(base, 'history');
-  const favorites = collection(base, 'stations');
-  const recent = collection(base, 'recent');
-  const searches = collection(base, 'searches');
+  const saved = collection(scope, 'saved'),
+    history = collection(scope, 'history');
+  const favorites = collection(scope, 'stations');
+  const recent = collection(scope, 'recent');
+  const searches = collection(scope, 'searches');
   const available = Object.keys(feeds).filter((k) => entries.some((e) => e.url === base + '/' + feeds[k]));
   const nav = sections.filter((k) => !feeds[k] || available.includes(k));
-  const api = (route, params) => catalogRequest(base, route, params);
+  async function api(route, params) {
+    const ticket = epoch;
+    try {
+      return session ? await session.request(route, params) : await catalogRequest(base, route, params);
+    } catch (error) {
+      if (session && error.status === 401 && visible() && ticket === epoch) actions.signOut(true);
+      throw error;
+    }
+  }
   const stack = [{ name: 'Home' }];
   let page,
     rail,
@@ -81,7 +84,38 @@ export function createHub(base, entries, actions) {
     selected,
     epoch = 0,
     home,
-    homeTime = 0;
+    homeTime = 0,
+    verifiedAt = Date.now();
+  // Some Tizen versions lack native lazy loading. Observe posters inside
+  // the scrolling rows and disconnect before replacing the page.
+  const observer =
+    typeof IntersectionObserver === 'function'
+      ? new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting && !(entry.intersectionRatio > 0)) continue;
+              const image = entry.target;
+              observer.unobserve(image);
+              if (root.contains(image)) image.src = image.dataset.src;
+            }
+          },
+          { rootMargin: '180px' },
+        )
+      : null;
+  function art(parent, src, cls) {
+    if (!/^https?:\/\//i.test(src)) return;
+    const image = node(parent, 'img', cls);
+    image.alt = '';
+    image.decoding = 'async';
+    image.onerror = () => image.remove();
+    if (observer && cls !== 'hub-bg') {
+      image.dataset.src = src;
+      observer.observe(image);
+    } else {
+      image.loading = cls === 'hub-bg' ? 'eager' : 'lazy';
+      image.src = src;
+    }
+  }
   function visible() {
     return !root.classList.contains('hidden');
   }
@@ -90,6 +124,7 @@ export function createHub(base, entries, actions) {
     root.classList.add('hidden');
     if (root.contains(document.activeElement)) document.activeElement.blur();
     // Release poster images while the TV decodes a stream.
+    if (observer) observer.disconnect();
     root.textContent = '';
     rows = [];
     menu = [];
@@ -213,9 +248,21 @@ export function createHub(base, entries, actions) {
       b.textContent = saved.update(item, !!saved.find(item)) ? label() : 'Storage full';
     });
   }
+  function grid(items) {
+    // Older TV engines ignore loading=lazy. Limit the number of images and
+    // detached event handlers even for very large server libraries.
+    const offset = page.offset || 0;
+    const limit = Math.min(items.length, offset + 24);
+    for (let i = offset; i < limit; i += 6) posters('', items.slice(i, i + 6));
+    if (items.length <= 24) return;
+    const add = line(`${offset + 1}–${limit} of ${items.length}`);
+    const move = (offset) => go({ ...page, offset, r: 0, c: 0 }, true);
+    if (offset) add('Previous', () => move(offset - 24));
+    if (limit < items.length) add('Next', () => move(limit));
+  }
   function channelRows(name, list) {
     if (!list.length) return;
-    const offset = page.offset || 0;
+    const offset = feeds[page.name] ? page.offset || 0 : 0;
     for (let i = offset; i < Math.min(list.length, offset + 36); i += 4) {
       const add = line(i === offset ? name : '');
       list.slice(i, i + 4).forEach((ch, j) => {
@@ -342,6 +389,7 @@ export function createHub(base, entries, actions) {
       const result = await api('tmdb/season', { id: item.id, season });
       if (stale()) return;
       node(body, 'h1', '', item.title + ' · Season ' + season);
+      const watched = history.read().filter((h) => h.type === item.type && h.id === item.id && h.season === season);
       for (const ep of result.episodes || []) {
         const episode = {
           ...item,
@@ -349,7 +397,7 @@ export function createHub(base, entries, actions) {
           episode: ep.episode_number,
           overview: [ep.name, ep.overview].filter(Boolean).join(' — '),
         };
-        const progress = history.find(episode);
+        const progress = watched.find((h) => h.episode === episode.episode);
         line('')(
           `${ep.episode_number}   ${ep.name || 'Episode'}${progress ? (progress.position ? '  ·  ' + stamp(progress.position) : '  ✓') : ''}`,
           () => details(episode),
@@ -448,7 +496,7 @@ export function createHub(base, entries, actions) {
       const stations = name === 'History' ? recent : favorites;
       const refs = stations.read();
       const items = list.read();
-      for (let i = 0; i < items.length; i += 6) posters('', items.slice(i, i + 6));
+      grid(items);
       for (const k of ['Live TV', 'Radio']) {
         const matches = refs.filter((ref) => ref.type === (k === 'Radio' ? 'radio' : 'live'));
         if (!matches.length || !available.includes(k)) continue;
@@ -478,6 +526,12 @@ export function createHub(base, entries, actions) {
         const choose = line('');
         for (const k of options) choose(k, () => go({ name: k }));
       }
+    } else if (session && name === 'Movies & Series') {
+      const items = page.library || libraryTitles(await api('library'));
+      if (stale()) return;
+      page.library = items;
+      node(body, 'h1', '', name);
+      grid(items);
     } else if (feeds[name]) {
       const list = await feed(name);
       if (stale()) return;
@@ -486,6 +540,8 @@ export function createHub(base, entries, actions) {
   }
   async function feed(k) {
     const hidden = getHiddenGroups();
+    if (session && k === 'Live TV')
+      return liveEntries(base, await api('live/channels')).filter((ch) => !hidden.includes(ch.group || 'Ungrouped'));
     const list = (await fetchPlaylistEntry({ url: base + '/' + feeds[k] })).filter(
       (ch) => !hidden.includes(ch.group || 'Ungrouped'),
     );
@@ -496,6 +552,7 @@ export function createHub(base, entries, actions) {
   async function show() {
     const ticket = ++epoch;
     root.classList.remove('hidden');
+    if (observer) observer.disconnect();
     root.textContent = '';
     page = stack[stack.length - 1];
     rows = [];
@@ -520,10 +577,21 @@ export function createHub(base, entries, actions) {
         go({ name });
       };
     });
+    if (session) {
+      const signout = node(rail, 'button', 'hub-signout', 'Sign out · ' + session.username);
+      signout.onclick = () => actions.confirm('Sign out on this TV?', () => actions.signOut());
+      menu.push(signout);
+    }
     node(rail, 'small', 'hub-server', new URL(base).host);
     body = node(root, 'div', 'hub-body');
     const wait = node(body, 'p', 'hub-note', 'Loading ' + page.name + '…');
     try {
+      if (session && Date.now() - verifiedAt > 60000) {
+        const info = await api('auth/me');
+        if (ticket !== epoch) return;
+        if (!info.user || info.user.id !== session.id) return actions.signOut(true);
+        verifiedAt = Date.now();
+      }
       await content(ticket);
     } catch {
       if (ticket !== epoch) return;
@@ -584,6 +652,7 @@ export function createHub(base, entries, actions) {
     visible,
     key,
     base,
+    request: api,
     history,
     recent,
     favorites,

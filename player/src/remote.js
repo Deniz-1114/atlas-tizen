@@ -19,7 +19,7 @@ function handleKeyDown(e) {
   const key = e.key || e.keyCode;
 
   // The catalog search field owns text, caret and IME keys while editing.
-  if (document.activeElement && document.activeElement.id === 'hub-search') return;
+  if (document.activeElement && ['hub-search','hub-user','hub-pass'].includes(document.activeElement.id)) return;
 
   // When settings is visible, handle arrow navigation + back
   const settingsPage = document.getElementById('settings-page');

@@ -26,17 +26,17 @@ async function readStatus(base) {
   if (response.status === 401 || response.status === 403) throw new Error('This server requires authentication.');
   if (!response.ok) throw new Error('Server returned HTTP ' + response.status);
   const status = await response.json();
-  if (status.multi_user) throw new Error('Multi-user login is not supported yet.');
   const available = feeds.filter(([key]) => typeof status[key] === 'string' && status[key].trim());
   if (status.status !== 'ok' || !available.length) throw new Error('No Atlas playlists found at this address.');
   const entries = available.map(([, path, label]) => ({
     type: 'm3u',
     atlasBase: base,
+    multiUser: !!status.multi_user,
     name: new URL(base).host + ' · ' + label,
     url: base + '/' + path,
   }));
   const preferred = available.findIndex((feed) => status[feed[3]] > 0);
-  return { entries, preferred: Math.max(0, preferred) };
+  return { entries, multiUser: !!status.multi_user, preferred: Math.max(0, preferred) };
 }
 
 export async function discoverServer(address) {
@@ -61,7 +61,7 @@ export function importServer(existing, { entries, preferred }) {
   const playlists = existing.slice();
   for (const item of entries) {
     const index = playlists.findIndex((p) => p.type !== 'xtream' && p.url === item.url);
-    if (index >= 0) playlists[index] = { ...playlists[index], atlasBase: item.atlasBase };
+    if (index >= 0) playlists[index] = { ...playlists[index], atlasBase: item.atlasBase, multiUser: item.multiUser };
     else {
       playlists.push({ ...item, addedAt: new Date().toISOString(), lastPlayedAt: null });
     }
@@ -74,6 +74,9 @@ export function importServer(existing, { entries, preferred }) {
 // Keep empty but valid libraries as a last resort for new servers.
 export async function loadServerFeed(server, load, current) {
   const { entries, preferred } = server;
+  // Protected M3U routes lack Authorization preflight support. Sign in at
+  // the hub before loading account data via the JSON API instead.
+  if (server.multiUser) return { preferred, channels: [] };
   let empty = null;
   for (let offset = 0; offset < entries.length; offset++) {
     if (!current()) return null;
