@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [3.0.0-alpha.3]
+
+- Browse Live TV by server-defined channel sections with counts, All Channels and focus restoration on Back.
+
+## [3.0.0-alpha.2]
+
 - Support multi-user Atlas sign-in and account-specific server libraries, favorites, history and recent searches.
 - Add browser movie subtitle styling and timing preferences, with a preview under Playback.
 - Load artwork near the viewport, page large account libraries and fix pointer confirmation.
@@ -127,6 +133,12 @@
 ---
 
 ## [Unreleased]
+
+## [3.0.0-alpha.3]
+
+- Browse Live TV by server-defined channel sections with counts, All Channels and focus restoration on Back.
+
+## [3.0.0-alpha.2]
 
 - Support multi-user Atlas sign-in and account-specific server libraries, favorites, history and recent searches.
 - Add browser movie subtitle styling and timing preferences, with a preview under Playback.

@@ -159,6 +159,15 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.0.0-alpha.3',
+    sections: [
+      {
+        type: 'added',
+        items: ['Browse Live TV by server section or choose All Channels. Press Back to return to your section.'],
+      },
+    ],
+  },
+  {
     version: '3.0.0-alpha.2',
     sections: [
       {

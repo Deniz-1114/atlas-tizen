@@ -236,6 +236,22 @@
   font-size: 1.03vw;
   color: var(--atlas-muted);
 }
+#atlas-hub .hub-section {
+  width: 32%;
+  padding: 0.8vw;
+  border-left: 0.25vw solid var(--atlas-accent);
+}
+.hub-section strong {
+  margin-top: 0.2vw;
+  font-size: 1.35vw;
+}
+#atlas-hub .hub-section.hub-focus {
+  background: var(--atlas-accent);
+  color: var(--atlas-on-accent);
+}
+.hub-section.hub-focus small {
+  color: inherit;
+}
 #atlas-hub .hub-station {
   width: 24%;
   padding: 0.8vw 0.35vw;

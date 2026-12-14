@@ -209,6 +209,18 @@ export function stationItem(channel) {
   };
 }
 
+// Preserve the provider's section order and each station's original playback
+// metadata, even when channels from different groups are interleaved.
+export function liveSections(channels) {
+  const groups = new Map();
+  for (const channel of channels) {
+    const label = (channel.group || '').trim() || 'Ungrouped';
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push(channel);
+  }
+  return Array.from(groups, ([label, stations]) => ({ label, stations }));
+}
+
 export function liveEntries(base, data) {
   return (data.channels || [])
     .filter((ch) => ch && ch.id && ch.name)

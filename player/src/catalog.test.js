@@ -1,3 +1,4 @@
+import { parseM3u } from './utils.js';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   backupMovies,
@@ -5,6 +6,8 @@ import {
   collection,
   identity,
   libraryChannel,
+  liveEntries,
+  liveSections,
   mediaKey,
   movieChannel,
   sourceOptions,
@@ -120,4 +123,32 @@ it('matches locale variants and requests subtitles with the selected provider an
     lang: 'bg',
     format: 'vtt',
   });
+});
+
+it('groups interleaved live M3U channels without changing station order, URLs or source preferences', () => {
+  const list = parseM3u(`#EXTM3U
+#EXTINF:-1 group-title="ULUSAL KANALLAR",TRT 1
+https://tv.local/live/stream?id=1
+#EXTINF:-1 group-title="SPOR KANALLAR",TRT Spor
+https://tv.local/live/stream?id=2&source=HD
+#EXTINF:-1 group-title="ULUSAL KANALLAR ",ATV
+https://tv.local/live/stream?id=3
+#EXTINF:-1,Other
+https://tv.local/live/stream?id=4`);
+  const sections = liveSections(list);
+  expect(sections.map((s) => s.label)).toEqual(['ULUSAL KANALLAR', 'SPOR KANALLAR', 'Ungrouped']);
+  expect(sections[0].stations.map((ch) => ch.name)).toEqual(['TRT 1', 'ATV']);
+  expect(sections[1].stations[0]).toBe(list[1]);
+  expect(list[1].url).toContain('&source=HD');
+});
+
+it('uses the server’s clean group for authenticated channels and falls back to raw group', () => {
+  const list = liveEntries(base, {
+    channels: [
+      { id: '1', name: 'A', clean_group: 'SPOR KANALLAR', group: 'Raw' },
+      { id: '2', name: 'B', group: 'SPOR KANALLAR' },
+    ],
+  });
+  expect(liveSections(list)).toEqual([{ label: 'SPOR KANALLAR', stations: list }]);
+  expect(liveSections([])).toEqual([]);
 });

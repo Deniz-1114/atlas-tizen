@@ -1,6 +1,7 @@
 import {
   libraryChannel,
   liveEntries,
+  liveSections,
   libraryTitles,
   catalogRequest,
   collection,
@@ -259,6 +260,24 @@ export function createHub(base, entries, actions, session = null) {
     const move = (offset) => go({ ...page, offset, r: 0, c: 0 }, true);
     if (offset) add('Previous', () => move(offset - 24));
     if (limit < items.length) add('Next', () => move(limit));
+  }
+  function liveDirectory(list) {
+    const sections = liveSections(list);
+    if (sections.length < 2) {
+      channelRows(list.length && list[0].group ? sections[0].label : 'Live TV', list);
+      return;
+    }
+    node(body, 'h1', '', 'Live TV');
+    const open = (label, stations) => go({ name: 'Live TV', label, stations });
+    line('')('All Channels  ·  ' + list.length, () => open('All Channels', list));
+    for (let i = 0; i < sections.length; i += 3) {
+      const add = line(i === 0 ? 'Channel sections' : '');
+      for (const { label, stations } of sections.slice(i, i + 3)) {
+        const button = add('', () => open(label, stations), 'hub-section');
+        node(button, 'strong', '', label);
+        node(button, 'small', '', stations.length + (stations.length === 1 ? ' channel' : ' channels'));
+      }
+    }
   }
   function channelRows(name, list) {
     if (!list.length) return;
@@ -532,6 +551,14 @@ export function createHub(base, entries, actions, session = null) {
       page.library = items;
       node(body, 'h1', '', name);
       grid(items);
+    } else if (name === 'Live TV') {
+      // Keep a consistent lineup across section pages, playback and Back.
+      // Selecting Live TV from the rail starts a fresh server request.
+      if (page.stations) return channelRows(page.label, page.stations);
+      const list = page.lineup || (await feed(name));
+      if (stale()) return;
+      page.lineup = list;
+      liveDirectory(list);
     } else if (feeds[name]) {
       const list = await feed(name);
       if (stale()) return;
