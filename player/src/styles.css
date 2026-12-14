@@ -774,8 +774,13 @@ html, body {
   z-index: 40;
 }
 
-/* Now Playing Bar */
+/* Brief overlay: never reserve a strip of the video for the title. */
 .now-playing {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
   height: calc(68px * var(--tv-scale));
   background: var(--atlas-surface);
   border-top: 1px solid var(--atlas-border);

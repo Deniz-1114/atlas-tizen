@@ -721,9 +721,7 @@ function selectOnboarding() {
 function showPlayer() {
   document.body.style.overflow = '';
   const playerContainer = document.getElementById('player-container');
-  const nowPlaying = document.getElementById('now-playing');
   if (playerContainer) playerContainer.classList.remove('hidden');
-  if (nowPlaying) nowPlaying.classList.remove('hidden');
   const videoEl = document.getElementById('video');
   if (videoEl) videoEl.style.visibility = '';
   ui.showSidebarWithContent();
@@ -754,6 +752,7 @@ function forcePaint() {
 
 let movie = null;
 let movieTimer = null;
+let titleTimer = null;
 
 function hideMovieControls() {
   clearInterval(movieTimer);
@@ -803,6 +802,12 @@ async function handleChannelSelect(channel, source, alternatives) {
   const path = channel.url.split(/[?#]/)[0];
   movie =
     !stream && (isAtlasVod(channel.url) || /\/(movie|series)\/|\.(mp4|mkv|mov|webm|m4v)$/i.test(path)) ? channel : null;
+  // Autoplay and session restore skip fullscreen. Keep the live title brief
+  // there too, and never duplicate the movie controls with a second bar.
+  clearTimeout(titleTimer);
+  const titleBar = document.getElementById('now-playing');
+  titleBar.classList.toggle('hidden', !!movie);
+  if (!movie) titleTimer = setTimeout(() => titleBar.classList.add('hidden'), 3000);
   const automatic = alternatives !== undefined || shouldRankSources(stream, source);
   const playbackUrl = () => (stream && source !== undefined ? sourcePlaybackUrl(stream, source) : channel.url);
   ui.setAtlasStream(automatic ? atlasStream(sourcePlaybackUrl(stream, '')) : atlasStream(playbackUrl()), (name) => {
