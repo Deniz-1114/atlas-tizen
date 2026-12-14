@@ -1,3 +1,4 @@
+import { withLiveLogos } from './catalog.js';
 import { logoUrl } from './logos.js';
 import { atlasVodUrl, isAtlasVod, VOD_TIMEOUT } from './atlas.js';
 import { fetchXtreamChannels } from './xtream.js';
@@ -340,7 +341,7 @@ export async function fetchPlaylist(url) {
     throw new Error('The playlist file has an unexpected format.');
   }
   if (text.includes('#EXTM3U')) {
-    return parseM3u(text, url);
+    return withLiveLogos(parseM3u(text, url), url);
   }
   throw new Error('This playlist format is not supported. Please use an M3U or JSON playlist.');
 }

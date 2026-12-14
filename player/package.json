@@ -1,6 +1,6 @@
 {
   "name": "@atlas-tizen/player",
-  "version": "3.0.0-alpha.4",
+  "version": "3.0.0-alpha.5",
   "type": "module",
   "description": "Atlas — Shaka-powered player SPA",
   "scripts": {

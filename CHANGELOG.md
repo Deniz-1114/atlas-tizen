@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [3.0.0-alpha.5]
+
+- Use direct logo URLs from `/api/live/channels` for Atlas live playlists, matching Android. Keep the playlist lineup and playback URLs even if metadata is unavailable.
+
 ## [3.0.0-alpha.4]
 
 - Show channel logos in Live TV, the sidebar, search, My List, History and the brief now-playing bar.

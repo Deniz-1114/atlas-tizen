@@ -160,6 +160,15 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.0.0-alpha.5',
+    sections: [
+      {
+        type: 'fixed',
+        items: ['Live TV now uses the same channel logo URLs as Atlas Android when available.'],
+      },
+    ],
+  },
+  {
     version: '3.0.0-alpha.4',
     sections: [
       {

@@ -1,5 +1,5 @@
 import { logoUrl } from './logos.js';
-import { atlasParam, isAtlasVod } from './atlas.js';
+import { atlasParam, atlasStream, isAtlasVod } from './atlas.js';
 // Atlas Android uses the same identity for discovery, streaming and subtitles.
 // Do not send a library mutation to start a stream.
 export function query(fields) {
@@ -63,19 +63,22 @@ export function sourceOptions(sources) {
   return result;
 }
 
-export async function catalogRequest(base, route, params = {}, options = {}) {
+export async function catalogRequest(
+  base,
+  route,
+  params = {},
+  options = {},
+  timeoutMs = route === 'sources' ? 35000 : 12000,
+) {
   const suffix = query(params);
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
   let timer;
   try {
     const timeout = new Promise((_, reject) => {
-      timer = setTimeout(
-        () => {
-          reject(new Error('Atlas timed out. Check the server and retry.'));
-          if (controller) controller.abort();
-        },
-        route === 'sources' ? 35000 : 12000,
-      );
+      timer = setTimeout(() => {
+        reject(new Error('Atlas timed out. Check the server and retry.'));
+        if (controller) controller.abort();
+      }, timeoutMs);
     });
     const request = fetch(
       base + '/api/' + route + (suffix ? '?' + suffix : ''),
@@ -220,6 +223,38 @@ export function liveSections(channels) {
     groups.get(label).push(channel);
   }
   return Array.from(groups, ([label, stations]) => ({ label, stations }));
+}
+
+// Android renders the direct logo field from /api/live/channels. Atlas M3U
+// exports instead point to a proxy that returns 1x1 images for some hosts.
+// Join by the full stream ID, not tvg-id, name, or position. Never replace
+// the playlist's stream URL, pinned source, custom groups or channel order.
+export async function withLiveLogos(channels, playlistUrl) {
+  if (!/\/live\.m3u8?(?:[?#]|$)/i.test(playlistUrl)) return channels;
+  try {
+    const playlist = new URL(playlistUrl);
+    if (!/^https?:$/.test(playlist.protocol) || playlist.username || playlist.password) return channels;
+    const base = playlist.origin + playlist.pathname.replace(/\/live\.m3u8?$/i, '');
+    const ids = channels.map((ch) => {
+      const stream = ch && atlasStream(ch.url);
+      return stream && atlasParam(stream, 'id');
+    });
+    if (!ids.some(Boolean)) return channels;
+    const data = await catalogRequest(base, 'live/channels', {}, { credentials: 'omit', redirect: 'error' }, 3000);
+    const logos = new Map();
+    for (const item of data.channels || []) {
+      if (!item || !item.id) continue;
+      const logo = logoUrl(item.logo, base + '/');
+      if (logo) logos.set(item.id, logo);
+    }
+    return channels.map((ch, index) => {
+      const logo = logos.get(ids[index]);
+      return logo ? { ...ch, logo } : ch;
+    });
+  } catch {
+    // Older servers and offline metadata must not stop live playback.
+    return channels;
+  }
 }
 
 export function liveEntries(base, data) {
