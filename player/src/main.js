@@ -1,3 +1,4 @@
+import { channelLogo } from './logos.js';
 import { stationItem, backupMovies, identity, subtitleUrl, matchingTrack } from './catalog.js';
 import { accountScreen } from './account.js';
 import { createHub } from './hub.js';
@@ -158,6 +159,17 @@ function hideBootSplash(holdAfterTypeMs = 0, onDone = null) {
 const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
+  {
+    version: '3.0.0-alpha.4',
+    sections: [
+      {
+        type: 'added',
+        items: [
+          'Channel logos in Live TV, search, My List, History and the now-playing bar. Missing logos show channel initials.',
+        ],
+      },
+    ],
+  },
   {
     version: '3.0.0-alpha.3',
     sections: [
@@ -1042,6 +1054,9 @@ async function handleChannelSelect(channel, source, alternatives, backups) {
   // there too, and never duplicate the movie controls with a second bar.
   clearTimeout(titleTimer);
   const titleBar = document.getElementById('now-playing');
+  const previousLogo = titleBar.querySelector('.station-logo');
+  if (previousLogo) previousLogo.remove();
+  if (!movie) titleBar.insertBefore(channelLogo(channel), titleBar.firstChild);
   titleBar.classList.toggle('hidden', !!movie);
   if (!movie) titleTimer = setTimeout(() => titleBar.classList.add('hidden'), 3000);
   const automatic = alternatives !== undefined || shouldRankSources(stream, source);

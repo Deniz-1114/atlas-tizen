@@ -256,12 +256,16 @@
   width: 24%;
   padding: 0.8vw 0.35vw;
 }
+.hub-station .station-logo,
 .hub-logo {
   float: left;
   width: 3.6vw;
   height: 3.6vw;
   margin: 0.3vw 0.4vw;
   object-fit: contain;
+}
+.hub-station .station-logo {
+  font-size: 1.25vw;
 }
 .hub-note {
   margin: 1.5vw 0.4vw;

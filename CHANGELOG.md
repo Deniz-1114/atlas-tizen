@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [3.0.0-alpha.4]
+
+- Show channel logos in Live TV, the sidebar, search, My List, History and the brief now-playing bar.
+- Support Atlas Server, M3U and Xtream artwork, using channel initials for missing or broken images.
+
 ## [3.0.0-alpha.3]
 
 - Browse Live TV by server-defined channel sections with counts, All Channels and focus restoration on Back.
@@ -133,6 +138,11 @@
 ---
 
 ## [Unreleased]
+
+## [3.0.0-alpha.4]
+
+- Show channel logos in Live TV, the sidebar, search, My List, History and the brief now-playing bar.
+- Support Atlas Server, M3U and Xtream artwork, using channel initials for missing or broken images.
 
 ## [3.0.0-alpha.3]
 

@@ -1,3 +1,4 @@
+import { channelLogo } from './logos.js';
 import { atlasParam, requestSources, sourceDetails } from './atlas.js';
 import { escapeHtml } from './utils.js';
 import { getHiddenGroups } from './config.js';
@@ -325,6 +326,7 @@ function renderSearchResults() {
       '<span class="group-count">' +
       escapeHtml(ch.group || 'Ungrouped') +
       '</span>';
+    item.insertBefore(channelLogo(ch), item.firstChild);
     item.addEventListener('click', () => {
       searchFocus = i;
       updateSearchFocus();
@@ -462,6 +464,7 @@ export function renderChannelList() {
       escapeHtml(channel.name) +
       '</span></span>';
 
+    item.insertBefore(channelLogo(channel), item.querySelector('.channel-name'));
     item.addEventListener('click', () => {
       selectChannel(originalIndex);
     });
@@ -1121,7 +1124,9 @@ function setAudioOpen(open) {
 function buildRightItems() {
   rightItems = [];
   if (sourcesOpen) {
-    Array.from(document.querySelectorAll('#atlas-sources button')).forEach((element) => rightItems.push({ type: 'button', element }));
+    Array.from(document.querySelectorAll('#atlas-sources button')).forEach((element) =>
+      rightItems.push({ type: 'button', element }),
+    );
     return;
   }
   const sources = document.getElementById('atlas-sources-btn');
@@ -1152,7 +1157,14 @@ function buildRightItems() {
     });
   }
   // Button IDs
-  const btnIds = ['station-save-btn', 'subtitle-btn', 'refresh-stream-btn', 'refresh-channels-btn', 'settings-btn', 'proxy-toggle-btn'];
+  const btnIds = [
+    'station-save-btn',
+    'subtitle-btn',
+    'refresh-stream-btn',
+    'refresh-channels-btn',
+    'settings-btn',
+    'proxy-toggle-btn',
+  ];
   btnIds.forEach((id) => {
     const el = document.getElementById(id);
     if (el && !el.classList.contains('hidden')) {
@@ -1519,10 +1531,11 @@ export function showConfirmDialog(message, onConfirm, onCancel) {
   if (msgEl) msgEl.textContent = message;
   ['cancel', 'confirm'].forEach((name, index) => {
     const button = document.getElementById('confirm-dialog-' + name);
-    if (button) button.onclick = () => {
-      dialogFocus = index;
-      dialogSelect();
-    };
+    if (button)
+      button.onclick = () => {
+        dialogFocus = index;
+        dialogSelect();
+      };
   });
   if (el) el.classList.remove('hidden');
   updateDialogFocus();

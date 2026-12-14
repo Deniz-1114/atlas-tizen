@@ -1,3 +1,4 @@
+import { logoUrl } from './logos.js';
 import { atlasParam, isAtlasVod } from './atlas.js';
 // Atlas Android uses the same identity for discovery, streaming and subtitles.
 // Do not send a library mutation to start a stream.
@@ -226,7 +227,7 @@ export function liveEntries(base, data) {
     .filter((ch) => ch && ch.id && ch.name)
     .map((ch, index) => ({
       name: ch.name,
-      logo: ch.logo,
+      logo: logoUrl(ch.logo, base + '/'),
       channelNumber: index + 1,
       group: ch.clean_group || ch.group || null,
       url: base + '/live/stream?id=' + encodeURIComponent(ch.id),

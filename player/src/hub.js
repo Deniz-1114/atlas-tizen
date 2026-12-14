@@ -1,3 +1,4 @@
+import { channelLogo } from './logos.js';
 import {
   libraryChannel,
   liveEntries,
@@ -293,7 +294,8 @@ export function createHub(base, entries, actions, session = null) {
           },
           'hub-station',
         );
-        art(b, ch.logo, 'hub-logo');
+        if (ch.station) b.appendChild(channelLogo(ch, observer));
+        else art(b, ch.logo, 'hub-logo');
         node(b, 'strong', '', ch.name);
         node(b, 'small', '', ch.group || name);
       });
