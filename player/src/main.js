@@ -160,6 +160,15 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.0.0-alpha.7',
+    sections: [
+      {
+        type: 'fixed',
+        items: ['Pages now scroll on older TVs when you move the focus.'],
+      },
+    ],
+  },
+  {
     version: '3.0.0-alpha.6',
     sections: [
       {

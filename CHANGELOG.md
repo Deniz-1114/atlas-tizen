@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [3.0.0-alpha.7]
+
+- Fix page scroll on older TVs: the hub, sidebars, Settings and lists now shrink correctly inside flex containers (`min-height: 0`), the missing piece behind the stuck page.
+
 ## [3.0.0-alpha.6]
 
 - Scroll the page to the D-pad focus in the hub, Home, Settings, sidebars and channel lists, so long pages no longer stop at the top as you navigate.

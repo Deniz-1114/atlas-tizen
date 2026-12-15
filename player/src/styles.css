@@ -166,6 +166,7 @@ body {
 
 .channel-list {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   scrollbar-width: none;
 }
@@ -317,6 +318,7 @@ body {
 /* Group list */
 .group-list {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   scrollbar-width: none;
 }
@@ -672,6 +674,7 @@ body {
 
 .right-sidebar-content {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   scrollbar-width: none;
 }
@@ -1231,6 +1234,7 @@ body {
 /* === Main panel === */
 .settings-main {
   flex: 1;
+  min-height: 0;
   padding: calc(32px * var(--tv-scale)) 58px 58px;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -1865,6 +1869,7 @@ body {
 
 .whats-new-body {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: calc(20px * var(--tv-scale)) calc(28px * var(--tv-scale));
   scrollbar-width: thin;
