@@ -378,3 +378,15 @@ export function escapeHtml(text) {
   div.textContent = text;
   return div.innerHTML;
 }
+
+// Keep `el` visible inside its scroll container by adjusting scrollTop the
+// minimum amount, instead of relying on Element.scrollIntoView (which can
+// scroll the wrong ancestor or behave inconsistently across TV WebViews).
+export function scrollChildIntoView(container, el, marginRatio = 0.12, maxMargin = 90) {
+  if (!container || !el) return;
+  const view = container.getBoundingClientRect();
+  const rect = el.getBoundingClientRect();
+  const margin = Math.min(view.height * marginRatio, maxMargin);
+  if (rect.top < view.top + margin) container.scrollTop -= view.top + margin - rect.top;
+  else if (rect.bottom > view.bottom - margin) container.scrollTop += rect.bottom - (view.bottom - margin);
+}

@@ -1,6 +1,6 @@
 {
   "name": "atlas-tizen",
-  "version": "3.0.0-alpha.5",
+  "version": "3.0.0-alpha.6",
   "description": "Atlas — live TV and movies for Samsung Tizen",
   "type": "module",
   "scripts": {

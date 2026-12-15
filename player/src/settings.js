@@ -1,7 +1,7 @@
 import { captionStyle } from './subtitles.js';
 import { discoverServer, importServer, loadServerFeed } from './server.js';
 import { getSettings, saveSettings, getActivePlaylist, APP_VERSION } from './config.js';
-import { fetchPlaylistEntry, escapeHtml } from './utils.js';
+import { fetchPlaylistEntry, escapeHtml, scrollChildIntoView } from './utils.js';
 import { login as xtreamLogin } from './xtream.js';
 import * as player from './player.js';
 import * as ui from './ui.js';
@@ -617,7 +617,8 @@ function applyFocus() {
     const el = focusOrder[focusIdx];
     if (el) {
       el.setAttribute('data-focused', '');
-      el.scrollIntoView({ block: 'nearest' });
+      const main = el.closest('.settings-main');
+      if (main) scrollChildIntoView(main, el, 0.12, 70);
       const activeEl = document.activeElement;
       const elIsField = el.tagName === 'INPUT' || el.tagName === 'TEXTAREA';
       // Desktop focuses fields on arrival so typing works at once. On Tizen

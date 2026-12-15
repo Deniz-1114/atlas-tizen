@@ -1,4 +1,5 @@
 import { channelLogo } from './logos.js';
+import { scrollChildIntoView } from './utils.js';
 import {
   libraryChannel,
   liveEntries,
@@ -151,10 +152,8 @@ export function createHub(base, entries, actions, session = null) {
       if (selected.offsetLeft < row.scrollLeft) row.scrollLeft = selected.offsetLeft;
       else if (selected.offsetLeft + selected.offsetWidth > row.scrollLeft + row.clientWidth)
         row.scrollLeft = selected.offsetLeft + selected.offsetWidth - row.clientWidth;
-      const top = selected.getBoundingClientRect().top,
-        bottom = selected.getBoundingClientRect().bottom;
       if (r === 0) body.scrollTop = 0;
-      else if (bottom > innerHeight * 0.94 || top < innerHeight * 0.08) body.scrollTop += top - innerHeight * 0.18;
+      else scrollChildIntoView(body, selected);
     }
   }
   function go(next, replace = false) {

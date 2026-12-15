@@ -1,6 +1,6 @@
 import { channelLogo } from './logos.js';
 import { atlasParam, requestSources, sourceDetails } from './atlas.js';
-import { escapeHtml } from './utils.js';
+import { escapeHtml, scrollChildIntoView } from './utils.js';
 import { getHiddenGroups } from './config.js';
 import { filterDisplayChannels, slowHintFor, attemptSuffix } from './logic.js';
 
@@ -188,11 +188,9 @@ export function updateGroupFocus() {
     item.classList.toggle('focused', idx === groupFocusedIndex);
   });
   if (items[groupFocusedIndex]) {
-    // Instant + minimal scroll: smooth queues animations on key-repeat (hold)
-    // and the focus runs ahead of the visible scroll position; re-centering
-    // on every step makes the list jump so the eye can't track focus.
-    // Nearest keeps the focused row steadily in view, one step at a time.
-    items[groupFocusedIndex].scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    // Keep the focused row steadily in view, one step at a time, without
+    // relying on scrollIntoView (which can scroll the wrong ancestor).
+    scrollChildIntoView(document.getElementById('group-list'), items[groupFocusedIndex]);
   }
 }
 
@@ -344,8 +342,8 @@ function updateSearchFocus() {
   const items = document.querySelectorAll('#search-results .search-item');
   Array.from(items).forEach((item, i) => item.classList.toggle('focused', i === searchFocus));
   if (items[searchFocus]) {
-    // Instant + minimal scroll: see updateGroupFocus.
-    items[searchFocus].scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    const container = document.getElementById('group-list');
+    if (container) scrollChildIntoView(container, items[searchFocus]);
   }
 }
 
@@ -1234,8 +1232,7 @@ function updateRightFocus() {
     }
   });
   if (rightItems[rightFocus] && rightItems[rightFocus].element) {
-    // Instant + centered: see updateGroupFocus.
-    rightItems[rightFocus].element.scrollIntoView({ block: 'center', behavior: 'auto' });
+    scrollChildIntoView(rightItems[rightFocus].element.closest('.right-sidebar-content'), rightItems[rightFocus].element, 0.3, 160);
   }
 }
 
@@ -1395,11 +1392,9 @@ function updateFocus() {
 }
 
 function scrollToFocused() {
-  const el = document.querySelector('.channel-item[data-index="' + focusedIndex + '"]');
-  if (el) {
-    // Instant + minimal scroll: see updateGroupFocus.
-    el.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-  }
+  const container = document.getElementById('channel-list');
+  const el = container && container.querySelector('.channel-item[data-index="' + focusedIndex + '"]');
+  if (container && el) scrollChildIntoView(container, el);
 }
 
 /* Channel toast (top) + buffering pill (bottom) with time-aware hints.
