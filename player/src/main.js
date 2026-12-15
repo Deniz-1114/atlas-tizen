@@ -160,6 +160,15 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.0.0-alpha.6',
+    sections: [
+      {
+        type: 'fixed',
+        items: ['Pages now scroll to keep the D-pad focus visible while you navigate.'],
+      },
+    ],
+  },
+  {
     version: '3.0.0-alpha.5',
     sections: [
       {

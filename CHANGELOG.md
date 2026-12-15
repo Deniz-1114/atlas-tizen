@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [3.0.0-alpha.6]
+
+- Scroll the page to the D-pad focus in the hub, Home, Settings, sidebars and channel lists, so long pages no longer stop at the top as you navigate.
+
 ## [3.0.0-alpha.5]
 
 - Use direct logo URLs from `/api/live/channels` for Atlas live playlists, matching Android. Keep the playlist lineup and playback URLs even if metadata is unavailable.
