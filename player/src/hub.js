@@ -15,6 +15,7 @@ import {
 } from './catalog.js';
 import { fetchPlaylistEntry, escapeHtml } from './utils.js';
 import { ICONS } from './icons.js';
+import { hubFocusMove } from './logic.js';
 import { getSettings, getHiddenGroups } from './config.js';
 import {
   YOUTUBE_KINDS,
@@ -35,7 +36,7 @@ const icons = {
   Radio: 'M3 8L20 2M3 8H21V21H3ZM6 12H11M6 16H10M19 15A3 3 0 1 1 13 15A3 3 0 1 1 19 15',
   Settings: 'M3 6H8M12 6H21M3 18H13M17 18H21M8 4H12V8H8ZM13 16H17V20H13Z',
 };
-// Rail order: Home (with the search bar), YouTube, Live TV, Radio, Settings.
+// Top navigation order: Home (with search), YouTube, Live TV, Radio, Settings.
 const sections = ['Home', 'YouTube', 'Live TV', 'Radio', 'Settings'];
 const feeds = {
   'Live TV': 'live.m3u',
@@ -53,26 +54,8 @@ function node(parent, tag, cls, text) {
 function stamp(t) {
   return Math.floor(t / 60) + ':' + ('0' + Math.floor(t % 60)).slice(-2);
 }
-// Collapsible rail: persisted so the toggle survives page navigations.
-const RAIL_COLLAPSED_KEY = 'atlas:hub-rail-collapsed';
-const CHEVRON_LEFT = '<svg viewBox="0 0 24 24"><path d="M15 6L9 12L15 18"/></svg>';
-const CHEVRON_RIGHT = '<svg viewBox="0 0 24 24"><path d="M9 6L15 12L9 18"/></svg>';
 const POWER_ICON =
   '<svg class="hub-signout-icon" viewBox="0 0 24 24"><path d="M12 3v7M6.7 5.9a7 7 0 1 0 10.6 0"/></svg>';
-function readRailCollapsed() {
-  try {
-    return localStorage.getItem(RAIL_COLLAPSED_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-function writeRailCollapsed(value) {
-  try {
-    localStorage.setItem(RAIL_COLLAPSED_KEY, value ? '1' : '0');
-  } catch {
-    // Storage is optional — keep the in-memory toggle working without it.
-  }
-}
 
 // A page stack stores focus and lightweight route data, not detached DOM trees.
 export function createHub(base, entries, actions, session = null) {
@@ -98,7 +81,7 @@ export function createHub(base, entries, actions, session = null) {
   }
   const stack = [{ name: 'Home' }];
   let page,
-    rail,
+    topNav,
     body,
     rows,
     menu,
@@ -155,7 +138,7 @@ export function createHub(base, entries, actions, session = null) {
     menu = [];
     selected = null;
     body = null;
-    rail = null;
+    topNav = null;
   }
   function focus(r, c) {
     if (selected) selected.classList.remove('hub-focus');
@@ -958,7 +941,7 @@ export function createHub(base, entries, actions, session = null) {
       grid(items);
     } else if (name === 'Live TV') {
       // Keep a consistent lineup across section pages, playback and Back.
-      // Selecting Live TV from the rail starts a fresh server request.
+      // Selecting Live TV from the top nav starts a fresh server request.
       if (page.stations) return channelRows(page.label, page.stations);
       const list = page.lineup || (await feed(name));
       if (stale()) return;
@@ -981,12 +964,6 @@ export function createHub(base, entries, actions, session = null) {
     if (k === 'Movies & Series') return list.map(libraryChannel);
     return list;
   }
-  function setRailCollapsed(value) {
-    root.classList.toggle('rail-collapsed', !!value);
-    writeRailCollapsed(!!value);
-    const toggle = rail && rail.querySelector('.hub-rail-toggle');
-    if (toggle) toggle.innerHTML = value ? CHEVRON_RIGHT : CHEVRON_LEFT;
-  }
   async function show() {
     const ticket = ++epoch;
     root.classList.remove('hidden');
@@ -996,15 +973,20 @@ export function createHub(base, entries, actions, session = null) {
     rows = [];
     menu = [];
     selected = null;
-    rail = node(root, 'nav', 'hub-rail');
-    const brand = node(rail, 'div', 'hub-brand');
+    topNav = node(root, 'nav', 'hub-top-nav');
+    topNav.setAttribute('aria-label', 'Main navigation');
+    const brand = node(topNav, 'div', 'hub-brand');
     const logo = node(brand, 'img', '');
     logo.src = 'atlas.png';
     logo.alt = '';
     node(brand, 'span', 'hub-brand-text', 'ATLAS');
     nav.forEach((name) => {
-      const b = node(rail, 'button', 'hub-tab' + (stack[0].name === name ? ' hub-active' : ''));
-      b.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + icons[name] + '"/></svg>';
+      const active = stack[0].name === name;
+      const b = node(topNav, 'button', 'hub-tab' + (active ? ' hub-active' : ''));
+      b.type = 'button';
+      b.setAttribute('aria-label', name);
+      if (active) b.setAttribute('aria-current', 'page');
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + icons[name] + '"/></svg>';
       node(b, 'span', '', name);
       menu.push(b);
       b.onclick = () => {
@@ -1016,20 +998,16 @@ export function createHub(base, entries, actions, session = null) {
         go({ name });
       };
     });
+    node(topNav, 'small', 'hub-server', new URL(base).host);
     if (session) {
-      const signout = node(rail, 'button', 'hub-signout');
+      const signout = node(topNav, 'button', 'hub-signout');
+      signout.type = 'button';
+      signout.setAttribute('aria-label', 'Sign out · ' + session.username);
       signout.innerHTML = POWER_ICON;
       node(signout, 'span', 'hub-signout-label', 'Sign out · ' + session.username);
       menu.push(signout);
       signout.onclick = () => actions.confirm('Sign out on this TV?', () => actions.signOut());
     }
-    node(rail, 'small', 'hub-server', new URL(base).host);
-    const toggle = node(rail, 'button', 'hub-rail-toggle');
-    toggle.setAttribute('aria-label', 'Toggle sidebar');
-    toggle.innerHTML = CHEVRON_LEFT;
-    menu.push(toggle);
-    toggle.onclick = () => setRailCollapsed(!root.classList.contains('rail-collapsed'));
-    setRailCollapsed(readRailCollapsed());
     body = node(root, 'div', 'hub-body');
     const wait = node(body, 'p', 'hub-note', 'Loading ' + page.name + '…');
     try {
@@ -1079,14 +1057,16 @@ export function createHub(base, entries, actions, session = null) {
       focus(-1, Math.max(0, nav.indexOf(stack[0].name)));
       return;
     }
-    const r = page.r || 0,
-      c = page.c || 0;
-    if (r < 0) {
-      if (action === 'right' && rows.length) focus(0, 0);
-      if (action === 'up' || action === 'down') focus(-1, c + (action === 'up' ? -1 : 1));
-    } else if (action === 'left' && !c) focus(-1, Math.max(0, nav.indexOf(stack[0].name)));
-    else if (action === 'left' || action === 'right') focus(r, c + (action === 'left' ? -1 : 1));
-    else if (action === 'up' || action === 'down') focus(Math.max(0, r + (action === 'up' ? -1 : 1)), c);
+    if (!['left', 'right', 'up', 'down'].includes(action)) return;
+    const move = hubFocusMove({
+      row: page.r == null ? 0 : page.r,
+      column: page.c || 0,
+      action,
+      rowCount: rows.length,
+      menuCount: menu.length,
+      activeMenuIndex: Math.max(0, nav.indexOf(stack[0].name)),
+    });
+    focus(move.row, move.column);
   }
   function nextEpisode(item) {
     if (page.name === 'Details') stack.pop();
