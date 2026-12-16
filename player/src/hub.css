@@ -194,6 +194,52 @@
   background: var(--atlas-surface);
   overflow: hidden;
 }
+/* YouTube cards: 16:9 landscape frames with a duration chip, channel avatar
+   cards keep a quiet backdrop behind the avatar. */
+#atlas-hub .hub-yt-card {
+  border-radius: 1vw;
+  border: 1px solid var(--atlas-border);
+  box-shadow: 0 0.4vw 1.6vw rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+}
+#atlas-hub .hub-yt-card .hub-yt-frame {
+  height: 6.7vw;
+  border-radius: 0.9vw 0.9vw 0 0;
+  padding: 0;
+}
+#atlas-hub .hub-yt-card .hub-poster {
+  object-fit: cover;
+  border-radius: 0.9vw 0.9vw 0 0;
+}
+/* Channel avatar cards: avatar sits centered over a quiet backdrop */
+#atlas-hub .hub-yt-frame.hub-yt-avatar {
+  background: linear-gradient(135deg, #1c2434, #2c2333);
+}
+#atlas-hub .hub-yt-frame.hub-yt-avatar .hub-poster {
+  object-fit: contain;
+  padding: 1.1vw;
+}
+#atlas-hub .hub-yt-frame.has-poster > span {
+  display: none;
+}
+#atlas-hub .hub-duration {
+  position: absolute;
+  right: 0.6vw;
+  bottom: 0.6vw;
+  z-index: 2;
+  padding: 0.25vw 0.7vw;
+  background: rgba(8, 12, 20, 0.82);
+  color: #fff;
+  border-radius: 0.55vw;
+  font-size: 0.95vw;
+  font-style: normal;
+  line-height: 1.35;
+  letter-spacing: 0.02vw;
+  pointer-events: none;
+}
+#atlas-hub .hub-yt-card .hub-line strong {
+  font-size: 1.05vw;
+}
 .hub-frame {
   height: 16vw;
   position: relative;

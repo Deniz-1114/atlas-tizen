@@ -124,7 +124,11 @@ export function createHub(base, entries, actions, session = null) {
     const image = node(parent, 'img', cls);
     image.alt = '';
     image.decoding = 'async';
-    image.onerror = () => image.remove();
+    image.onerror = () => {
+      image.remove();
+      parent.classList.remove('has-poster');
+    };
+    parent.classList.add('has-poster');
     if (observer && cls !== 'hub-bg') {
       image.dataset.src = src;
       observer.observe(image);
@@ -409,11 +413,12 @@ export function createHub(base, entries, actions, session = null) {
     const b = add(
       '',
       () => go({ name: 'YouTube', view: 'video', video, r: 0, c: 0, channelFollowed: !!channelFollowed }),
-      'hub-card',
+      'hub-card hub-yt-card',
     );
-    const frame = node(b, 'div', 'hub-frame');
+    const frame = node(b, 'div', 'hub-frame hub-yt-frame');
     node(frame, 'span', '', video.title);
     art(frame, video.thumbnail, 'hub-poster');
+    if (video.duration) node(frame, 'i', 'hub-duration', video.duration);
     node(b, 'strong', '', video.title);
     node(b, 'small', '', meta || videoMeta(video));
   }
@@ -436,13 +441,13 @@ export function createHub(base, entries, actions, session = null) {
     const b = add(
       '',
       () => go({ name: 'YouTube', view: 'channel', channel, following: !!following, r: 0, c: 0 }),
-      'hub-card',
+      'hub-card hub-yt-card',
     );
-    const frame = node(b, 'div', 'hub-frame');
+    const frame = node(b, 'div', 'hub-frame hub-yt-frame hub-yt-avatar');
     node(frame, 'span', '', channel.name);
-    art(frame, channel.thumbnail, 'hub-poster');
+    art(frame, channel.thumbnail, 'hub-poster hub-yt-avatar');
     node(b, 'strong', '', channel.name);
-    node(b, 'small', '', 'Channel');
+    node(b, 'small', '', following ? 'Following' : 'Channel');
   }
 
   function ytChannelGrid(channels, following) {
