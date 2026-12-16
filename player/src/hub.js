@@ -396,7 +396,7 @@ export function createHub(base, entries, actions, session = null) {
   }
 
   function ytSubNav(view) {
-    const add = line('');
+    const add = line('', 'hub-sub-nav');
     for (const kind of YOUTUBE_KINDS) {
       const button = add(kind.label, () => {
         if (view !== kind.id) go({ name: 'YouTube', view: kind.id, r: 0, c: 0 }, true);

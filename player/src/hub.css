@@ -6,7 +6,9 @@
   left: 0;
   z-index: 80;
   display: flex;
-  background: var(--atlas-background);
+  background:
+    radial-gradient(78% 52% at 68% -8%, rgba(245, 152, 121, 0.09), transparent 72%),
+    radial-gradient(120% 84% at 50% 118%, rgba(29, 46, 74, 0.5), transparent 70%), var(--atlas-background);
   color: var(--atlas-text);
   font-size: 1.38vw;
   line-height: 1.3;
@@ -23,10 +25,12 @@
   border-radius: 0.72vw;
 }
 #atlas-hub .hub-focus {
-  box-shadow: 0 0 0 0.22vw var(--atlas-accent);
+  box-shadow:
+    0 0 0 0.24vw var(--atlas-accent),
+    0 0 2.6vw rgba(245, 152, 121, 0.28);
 }
 #atlas-hub button:hover {
-  box-shadow: 0 0 0 0.14vw var(--atlas-muted);
+  box-shadow: 0 0 0 0.14vw rgba(255, 255, 255, 0.55);
 }
 .hub-rail {
   width: 17vw;
@@ -34,8 +38,10 @@
   padding: 1.55vw 1.2vw;
   display: flex;
   flex-direction: column;
-  background: var(--atlas-surface);
-  border-right: 1px solid var(--atlas-border);
+  background: rgba(10, 15, 28, 0.55);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
 }
 .hub-brand {
   display: flex;
@@ -50,7 +56,8 @@
   height: 3.2vw;
   order: -1;
   margin-right: 0.8vw;
-  border-radius: 0.8vw;
+  border-radius: 0.9vw;
+  filter: drop-shadow(0 0 1.1vw rgba(245, 152, 121, 0.4));
 }
 #atlas-hub .hub-tab {
   display: flex;
@@ -60,6 +67,11 @@
   padding: 0 1.05vw;
   margin-bottom: 0.4vw;
   color: var(--atlas-muted);
+  border-radius: 0.9vw;
+  font-weight: 550;
+  transition:
+    background 0.18s var(--atlas-ease),
+    color 0.18s var(--atlas-ease);
 }
 .hub-tab svg {
   width: 1.62vw;
@@ -73,7 +85,8 @@
 }
 #atlas-hub .hub-active {
   color: var(--atlas-accent);
-  background: #2a2530;
+  background: var(--atlas-accent-soft);
+  box-shadow: inset 0 0 0 1px rgba(245, 152, 121, 0.3);
 }
 .hub-server {
   margin-top: auto;
@@ -82,6 +95,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   padding: 0 0.65vw;
+  opacity: 0.75;
 }
 .hub-body {
   flex: 1;
@@ -89,28 +103,34 @@
   min-height: 0;
   overflow-y: auto;
   padding: 2.4vw 2.6vw 5vw;
+  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
 }
 .hub-body::-webkit-scrollbar,
 .hub-line::-webkit-scrollbar {
   display: none;
 }
 .hub-body h1 {
-  font-size: 3vw;
-  line-height: 1.09;
+  font-size: 3.25vw;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.12;
   margin: 0.7vw 0 1vw;
 }
 .hub-body h2 {
-  font-size: 1.68vw;
-  font-weight: 650;
-  margin: 1.5vw 0.3vw 0.55vw;
+  font-size: 1.42vw;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #e8edf5;
+  margin: 1.7vw 0.3vw 0.55vw;
 }
 .hub-hero {
   position: relative;
   margin: -2.4vw -2.6vw 0;
-  padding: 3vw 3vw 1vw;
+  padding: 3vw 3vw 1.4vw;
   min-height: 20vw;
   overflow: hidden;
-  background: linear-gradient(120deg, #27334c, #413340);
+  background: linear-gradient(115deg, #141d31, #241d33);
 }
 .hub-bg,
 .hub-hero::after {
@@ -126,8 +146,8 @@
 .hub-hero::after {
   content: '';
   background:
-    linear-gradient(0deg, #0a101d, rgba(10, 16, 29, 0) 65%),
-    linear-gradient(90deg, #0a101d 2%, rgba(10, 16, 29, 0.85) 39%, rgba(10, 16, 29, 0.02));
+    linear-gradient(0deg, var(--atlas-background) 6%, transparent 68%),
+    linear-gradient(90deg, rgba(7, 11, 21, 0.82) 3%, rgba(7, 11, 21, 0.62) 38%, transparent 78%);
 }
 .hub-info {
   position: relative;
@@ -141,18 +161,24 @@
   overflow: hidden;
   -webkit-line-clamp: 2;
 }
+.hub-info h1 {
+  text-shadow:
+    0 2px 22px rgba(0, 0, 0, 0.75),
+    0 1px 4px rgba(0, 0, 0, 0.55);
+}
 .hub-info p {
-  color: #e2e6ef;
-  font-size: 1.33vw;
-  line-height: 1.48;
+  color: #d8e0ec;
+  font-size: 1.26vw;
+  line-height: 1.5;
   -webkit-line-clamp: 3;
 }
 .hub-kicker {
   color: var(--atlas-accent);
   text-transform: uppercase;
-  font-weight: bold;
-  font-size: 1.06vw;
-  letter-spacing: 0.08vw;
+  font-weight: 800;
+  font-size: 1.02vw;
+  letter-spacing: 0.14vw;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
 }
 .hub-line {
   position: relative;
@@ -161,7 +187,21 @@
   padding: 0.45vw;
   overflow-x: auto;
   margin: 0 -0.1vw 0.4vw;
+  animation: hubLineIn 0.32s var(--atlas-ease) both;
 }
+
+@keyframes hubLineIn {
+  from {
+    opacity: 0;
+    transform: translateY(1.1vw);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .hub-line > * {
   flex: none;
 }
@@ -173,51 +213,108 @@
 #atlas-hub .hub-query {
   padding: 0.95vw 1.55vw;
   font-weight: 600;
+  border-radius: 999px;
+  transition:
+    background 0.18s var(--atlas-ease),
+    color 0.18s var(--atlas-ease),
+    box-shadow 0.18s var(--atlas-ease),
+    transform 0.18s var(--atlas-ease);
+}
+#atlas-hub .hub-action:hover,
+#atlas-hub .hub-choice:hover {
+  transform: translateY(-0.14vw);
+  background: var(--atlas-highest);
 }
 #atlas-hub .hub-choice {
   width: 100%;
 }
 #atlas-hub .hub-query {
   flex: 1;
-  background: var(--atlas-surface);
+  background: rgba(23, 33, 52, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   cursor: text;
+  padding: 0.95vw 1.5vw;
+}
+#atlas-hub .hub-query:focus {
+  border-color: var(--atlas-accent);
+  box-shadow: 0 0 0 0.22vw rgba(245, 152, 121, 0.3);
 }
 #atlas-hub .hub-action.hub-focus,
 #atlas-hub .hub-tab.hub-focus,
 #atlas-hub .hub-choice.hub-focus {
   background: var(--atlas-accent);
   color: var(--atlas-on-accent);
+  transform: translateY(-0.14vw);
 }
 #atlas-hub .hub-card {
   width: 11.8vw;
   padding-bottom: 0.55vw;
   background: var(--atlas-surface);
+  border-radius: 1.2vw;
   overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  transition:
+    transform 0.22s var(--atlas-ease),
+    box-shadow 0.22s var(--atlas-ease),
+    border-color 0.22s var(--atlas-ease);
+}
+#atlas-hub .hub-card:hover,
+#atlas-hub .hub-card.hub-focus {
+  transform: translateY(-0.45vw);
+  box-shadow:
+    0 0 0 0.24vw var(--atlas-accent),
+    0 1.35vw 2.8vw rgba(0, 0, 0, 0.42);
+  border-color: rgba(245, 152, 121, 0.38);
 }
 /* YouTube cards: 16:9 landscape frames with a duration chip, channel avatar
    cards keep a quiet backdrop behind the avatar. */
+/* YouTube sub-nav: filled pill chips — active one reads as selected */
+#atlas-hub .hub-sub-nav {
+  margin: 0.2vw 0 0.9vw;
+  padding: 0.2vw 0;
+}
+#atlas-hub .hub-sub-nav .hub-action {
+  background: var(--atlas-raised);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  color: var(--atlas-muted);
+  padding: 0.62vw 1.35vw;
+  font-weight: 650;
+  font-size: 1.08vw;
+}
+#atlas-hub .hub-sub-nav .hub-action:hover {
+  background: var(--atlas-highest);
+  color: var(--atlas-text);
+}
+#atlas-hub .hub-sub-nav .hub-action.hub-active {
+  background: var(--atlas-accent);
+  border-color: var(--atlas-accent);
+  color: var(--atlas-on-accent);
+  box-shadow: 0 0.42vw 1.5vw rgba(245, 152, 121, 0.26);
+}
 #atlas-hub .hub-yt-card {
-  border-radius: 1vw;
-  border: 1px solid var(--atlas-border);
-  box-shadow: 0 0.4vw 1.6vw rgba(0, 0, 0, 0.22);
+  border-radius: 1.15vw;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 0.8vw 2vw rgba(0, 0, 0, 0.3);
   overflow: hidden;
 }
 #atlas-hub .hub-yt-card .hub-yt-frame {
   height: 6.7vw;
-  border-radius: 0.9vw 0.9vw 0 0;
+  border-radius: 1.15vw 1.15vw 0 0;
   padding: 0;
+  background: linear-gradient(135deg, #151f33, #1d1b28);
 }
 #atlas-hub .hub-yt-card .hub-poster {
   object-fit: cover;
-  border-radius: 0.9vw 0.9vw 0 0;
+  border-radius: 1.15vw 1.15vw 0 0;
 }
 /* Channel avatar cards: avatar sits centered over a quiet backdrop */
 #atlas-hub .hub-yt-frame.hub-yt-avatar {
-  background: linear-gradient(135deg, #1c2434, #2c2333);
+  background: linear-gradient(150deg, #1a2338, #26202f);
 }
 #atlas-hub .hub-yt-frame.hub-yt-avatar .hub-poster {
   object-fit: contain;
-  padding: 1.1vw;
+  padding: 1.35vw;
+  filter: drop-shadow(0 0.4vw 0.9vw rgba(0, 0, 0, 0.5));
 }
 #atlas-hub .hub-yt-frame.has-poster > span {
   display: none;
@@ -227,29 +324,42 @@
   right: 0.6vw;
   bottom: 0.6vw;
   z-index: 2;
-  padding: 0.25vw 0.7vw;
-  background: rgba(8, 12, 20, 0.82);
+  padding: 0.28vw 0.72vw;
+  background: rgba(5, 8, 15, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   color: #fff;
-  border-radius: 0.55vw;
-  font-size: 0.95vw;
+  border-radius: 0.5vw;
+  font-size: 0.92vw;
   font-style: normal;
+  font-weight: 650;
   line-height: 1.35;
   letter-spacing: 0.02vw;
   pointer-events: none;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 #atlas-hub .hub-yt-card .hub-line strong {
-  font-size: 1.05vw;
+  font-size: 1.06vw;
+  font-weight: 650;
+  line-height: 1.32;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+#atlas-hub .hub-yt-card .hub-line small {
+  font-size: 0.98vw;
 }
 .hub-frame {
   height: 16vw;
   position: relative;
-  background: linear-gradient(135deg, #293b55, #493440);
+  background: linear-gradient(140deg, #18243b, #262034);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 1vw;
   overflow: hidden;
   text-align: center;
+  border-radius: 1.1vw 1.1vw 0 0;
 }
 .hub-poster {
   position: absolute;
@@ -258,6 +368,7 @@
   left: 0;
   top: 0;
   object-fit: cover;
+  border-radius: 1.1vw 1.1vw 0 0;
 }
 .hub-meter {
   position: absolute;
@@ -277,16 +388,24 @@
 .hub-line strong {
   font-size: 1.17vw;
   margin: 0.65vw 0 0.18vw;
+  font-weight: 650;
+  line-height: 1.32;
 }
 .hub-line small {
   text-transform: capitalize;
   font-size: 1.03vw;
   color: var(--atlas-muted);
+  letter-spacing: 0.02em;
 }
 #atlas-hub .hub-section {
   width: 32%;
-  padding: 0.8vw;
+  padding: 0.9vw;
   border-left: 0.25vw solid var(--atlas-accent);
+  background: var(--atlas-surface);
+  border-radius: 0.9vw;
+  transition:
+    transform 0.18s var(--atlas-ease),
+    box-shadow 0.18s var(--atlas-ease);
 }
 .hub-section strong {
   margin-top: 0.2vw;
@@ -295,6 +414,11 @@
 #atlas-hub .hub-section.hub-focus {
   background: var(--atlas-accent);
   color: var(--atlas-on-accent);
+  border-left-color: var(--atlas-text);
+  transform: translateY(-0.2vw);
+  box-shadow:
+    0 0 0 0.24vw var(--atlas-accent),
+    0 0.8vw 2vw rgba(0, 0, 0, 0.35);
 }
 .hub-section.hub-focus small {
   color: inherit;
@@ -302,6 +426,17 @@
 #atlas-hub .hub-station {
   width: 24%;
   padding: 0.8vw 0.35vw;
+  background: var(--atlas-surface);
+  border-radius: 0.9vw;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  transition:
+    transform 0.18s var(--atlas-ease),
+    box-shadow 0.18s var(--atlas-ease);
+}
+#atlas-hub .hub-station.hub-focus,
+#atlas-hub .hub-station:hover {
+  transform: translateY(-0.2vw);
+  box-shadow: 0 0 0 0.24vw var(--atlas-accent);
 }
 .hub-station .station-logo,
 .hub-logo {
@@ -352,16 +487,18 @@
   font-size: 1.5vw;
   color: var(--atlas-on-accent);
   background: var(--atlas-accent);
-  border-radius: 1vw;
+  border-radius: 1.2vw;
+  box-shadow: 0 1vw 3vw rgba(245, 152, 121, 0.28);
 }
 .hub-account {
   margin: auto;
   width: 48vw;
   padding: 3vw;
   text-align: center;
-  background: var(--atlas-surface);
-  border: 1px solid var(--atlas-border);
-  border-radius: 1.6vw;
+  background: linear-gradient(165deg, rgba(245, 152, 121, 0.08), var(--atlas-surface) 42%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 1.8vw;
+  box-shadow: 0 2vw 4.4vw rgba(0, 0, 0, 0.42);
 }
 .hub-account img {
   width: 5vw;
