@@ -162,6 +162,23 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.1.0',
+    sections: [
+      {
+        type: 'added',
+        items: [
+          'Netflix/YouTube-style time controls in videos: seek steps escalate 10s → 30s → 60s → 120s across rapid presses, with a centered seek pill and elapsed/remaining time labels.',
+          'The hub rail is now collapsible (Icon rail, persisted) and Home has a cinematic hero with Play / Resume / More info pills.',
+          'Every icon is now a clean vector SVG — no more emoji-dependent glyphs.',
+        ],
+      },
+      {
+        type: 'fixed',
+        items: ['YouTube streams resolve their format first — supported playlists no longer fail to load.'],
+      },
+    ],
+  },
+  {
     version: '3.0.0',
     sections: [
       {

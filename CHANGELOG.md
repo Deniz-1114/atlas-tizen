@@ -1,6 +1,19 @@
 # Atlas Tizen changelog
 
-## [Unreleased]
+## [3.1.0] - 2026-12-16
+
+### Added
+- YouTube playback fix: probe the server-resolved proxy stream's content-type first (like the VOD path) and pass it to Shaka — extension-less proxy URLs no longer fail to start playback.
+- Netflix/YouTube-style time controls: seek steps escalate 10s → 30s → 60s → 120s across a rapid burst, with a centered seek pill (filled rewind/fast-forward arrows), elapsed + remaining time labels, an accent track with a circular thumb, and auto-hide after 5s while playing.
+- Collapsible hub rail (chevron toggle, persisted) plus a Netflix-style Home hero with Play / Resume / More info pills and 18-item row cap.
+- Search lives in the Home menu (Home stays as stack base; Home tab stays lit for searches).
+- Full-width YouTube search bar, chips row, 16:9 cards with duration chip and two-line title + channel avatar meta line.
+- SVG icons everywhere instead of emoji/symbol glyphs — inline `currentColor` vectors for play, pause, star rating, check marks, chevrons, info, search, warning, refresh, gear, and seek arrows.
+
+### Removed
+- The quality/resolution badge and everything wired to it (element, plumbing, settings toggle, stale docs).
+
+## [3.0.0] - 2026-12-16
 
 ### Added
 - Add YouTube to the hub: Home, Subscriptions, For you, History and Watch Later feeds, YouTube search, channel pages with follow/unfollow, and video detail pages with Watch Later — with Shaka/HLS playback over the server-resolved stream URL and per-play history recorded on the server.
