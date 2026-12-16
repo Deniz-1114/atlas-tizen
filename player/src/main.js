@@ -651,7 +651,7 @@ async function playYouTube(video) {
     return;
   }
   if (!video.id) return;
-  const url = youtubeStreamUrl(hub.base, stream && stream.url);
+  const url = youtubeStreamUrl(hub.base, stream);
   if (!url) {
     hideProgress();
     ui.showTransientNotice('Could not resolve a playable stream for this video — it may be restricted.');

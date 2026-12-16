@@ -527,7 +527,7 @@ export function selectChannel(index, skipFullscreen) {
   }
 
   if (infoEl) {
-    const ext = channels[index].url.split('.').pop().split('?')[0];
+    const ext = channels[index].youtube ? 'YouTube' : channels[index].url.split('.').pop().split('?')[0];
     infoEl.textContent = ext.toUpperCase();
   }
 }
@@ -1232,7 +1232,12 @@ function updateRightFocus() {
     }
   });
   if (rightItems[rightFocus] && rightItems[rightFocus].element) {
-    scrollChildIntoView(rightItems[rightFocus].element.closest('.right-sidebar-content'), rightItems[rightFocus].element, 0.3, 160);
+    scrollChildIntoView(
+      rightItems[rightFocus].element.closest('.right-sidebar-content'),
+      rightItems[rightFocus].element,
+      0.3,
+      160,
+    );
   }
 }
 

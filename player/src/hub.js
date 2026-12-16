@@ -20,6 +20,7 @@ import {
   YOUTUBE_PAGE_SIZE,
   videoMeta,
   agoText,
+  cardMeta,
   normalizeVideos,
   parseChannelBody,
   parseSubscriptions,
@@ -523,7 +524,7 @@ export function createHub(base, entries, actions, session = null) {
         loaded.items,
         view === 'history'
           ? (video) => (video.watched_at ? 'Watched ' + agoText(video.watched_at) : videoMeta(video))
-          : null,
+          : cardMeta,
       );
   }
 
@@ -538,7 +539,7 @@ export function createHub(base, entries, actions, session = null) {
       const query = input.value.trim();
       if (query) {
         input.blur();
-        go({ name: 'YouTube', view: 'search', q: query, r: 1, c: 0 });
+        go({ name: 'YouTube', view: 'search', q: query, r: 1, c: 0 }, true);
       }
     };
     input.onclick = () => {
@@ -556,7 +557,7 @@ export function createHub(base, entries, actions, session = null) {
       } else if (e.key === 'ArrowDown' || e.keyCode === 40) {
         e.preventDefault();
         input.blur();
-        focus(1, 0);
+        focus(2, 0);
       }
     };
     const button = node(row, 'button', 'hub-action', 'Search');
@@ -577,12 +578,17 @@ export function createHub(base, entries, actions, session = null) {
     } catch {
       results = null;
     }
-    if (ticket !== epoch || !results) return;
+    if (ticket !== epoch) return;
+    if (!results) {
+      node(body, 'p', 'hub-note', 'Could not load search results for "' + q + '". Check the server or try again.');
+      line('')('Retry', show);
+      return;
+    }
     if (!results.length) {
       node(body, 'p', 'hub-note', 'No results for "' + q + '".');
       return;
     }
-    ytGrid(results);
+    ytGrid(results, cardMeta);
   }
 
   async function contentYouTubeChannel(ticket) {
