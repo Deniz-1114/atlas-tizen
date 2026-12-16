@@ -30,29 +30,12 @@ import './hub.css';
 const icons = {
   Home: 'M3 10L12 3L21 10V21H15V14H9V21H3Z',
   YouTube: 'M4 5H20V19H4ZM9 8.6L16 12L9 15.4Z',
-  Search: 'M16 16L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10',
-  Movies: 'M3 5H21V20H3ZM3 10H21M7 5L10 10M14 5L17 10',
-  Series: 'M2 6H22V19H2ZM8 22H16M9 10L15 13L9 16Z',
   'Live TV': 'M2 7H22V21H2ZM7 2L12 7L17 2M9 11L15 14L9 17Z',
   Radio: 'M3 8L20 2M3 8H21V21H3ZM6 12H11M6 16H10M19 15A3 3 0 1 1 13 15A3 3 0 1 1 19 15',
-  Library: 'M3 3V21M8 3V21M13 5L19 21',
-  'My List': 'M5 3H19V21L12 16L5 21Z',
-  History: 'M3 12A9 9 0 1 0 6 5L3 8M3 3V8H8M12 7V12L16 14',
   Settings: 'M3 6H8M12 6H21M3 18H13M17 18H21M8 4H12V8H8ZM13 16H17V20H13Z',
 };
-const sections = [
-  'Home',
-  'Search',
-  'YouTube',
-  'Live TV',
-  'Movies',
-  'Series',
-  'Radio',
-  'Library',
-  'My List',
-  'History',
-  'Settings',
-];
+// Rail order: Home (with the search bar), YouTube, Live TV, Radio, Settings.
+const sections = ['Home', 'YouTube', 'Live TV', 'Radio', 'Settings'];
 const feeds = {
   'Live TV': 'live.m3u',
   Radio: 'radio.m3u',
@@ -68,6 +51,26 @@ function node(parent, tag, cls, text) {
 }
 function stamp(t) {
   return Math.floor(t / 60) + ':' + ('0' + Math.floor(t % 60)).slice(-2);
+}
+// Collapsible rail: persisted so the toggle survives page navigations.
+const RAIL_COLLAPSED_KEY = 'atlas:hub-rail-collapsed';
+const CHEVRON_LEFT = '<svg viewBox="0 0 24 24"><path d="M15 6L9 12L15 18"/></svg>';
+const CHEVRON_RIGHT = '<svg viewBox="0 0 24 24"><path d="M9 6L15 12L9 18"/></svg>';
+const POWER_ICON =
+  '<svg class="hub-signout-icon" viewBox="0 0 24 24"><path d="M12 3v7M6.7 5.9a7 7 0 1 0 10.6 0"/></svg>';
+function readRailCollapsed() {
+  try {
+    return localStorage.getItem(RAIL_COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+function writeRailCollapsed(value) {
+  try {
+    localStorage.setItem(RAIL_COLLAPSED_KEY, value ? '1' : '0');
+  } catch {
+    // Storage is optional — keep the in-memory toggle working without it.
+  }
 }
 
 // A page stack stores focus and lightweight route data, not detached DOM trees.
@@ -164,6 +167,7 @@ export function createHub(base, entries, actions, session = null) {
     page.c = Math.min(Math.max(0, c), line.length - 1);
     selected = line[page.c];
     selected.classList.add('hub-focus');
+    if (selected.tagName === 'INPUT' && document.activeElement !== selected) selected.focus();
     if (document.activeElement !== selected && root.contains(document.activeElement)) document.activeElement.blur();
     if (r >= 0) {
       const row = selected.parentElement;
@@ -226,7 +230,14 @@ export function createHub(base, entries, actions, session = null) {
     );
     node(info, 'h1', '', displayTitle(item));
     node(info, 'p', '', item.overview || '');
-    if (cta) line('', 'hub-hero-actions')('View details  ›', () => details(item));
+    if (cta) {
+      const add = line('', 'hub-hero-actions');
+      const previous = history.find(item);
+      const at = (previous && previous.position) || 0;
+      if (at) add('▶  Resume  ' + stamp(at), () => launch(item, {}, at), 'hub-action hub-play-btn');
+      add('▶  Play', () => launch(item, {}, 0), 'hub-action hub-play-btn');
+      add('More info  ›', () => details(item), 'hub-action hub-info-btn');
+    }
   }
   function details(item) {
     go({ name: 'Details', item });
@@ -234,7 +245,7 @@ export function createHub(base, entries, actions, session = null) {
   function posters(title, items) {
     if (!items || !items.length) return;
     const add = line(title, 'hub-posters');
-    for (const item of items.slice(0, 100)) {
+    for (const item of items.slice(0, 18)) {
       const b = add('', () => details(item), 'hub-card');
       const frame = node(b, 'div', 'hub-frame');
       node(frame, 'span', '', displayTitle(item));
@@ -325,8 +336,8 @@ export function createHub(base, entries, actions, session = null) {
     }
   }
   function searchBox() {
-    const row = node(body, 'div', 'hub-line');
-    const input = node(row, 'input', 'hub-query');
+    const row = node(body, 'div', 'hub-line hub-search-bar');
+    const input = node(row, 'input', 'hub-query hub-query-pill');
     input.id = 'hub-search';
     input.placeholder = 'Search movies, series, channels and radio';
     input.value = page.q || '';
@@ -334,7 +345,10 @@ export function createHub(base, entries, actions, session = null) {
       const q = input.value.trim();
       if (q) {
         searches.update({ type: 'search', id: q.toLowerCase(), title: q });
-        go({ name: 'Search', q, r: 1, c: 0 }, true);
+        // Keep Home as the base of the stack: search is a Home action, so
+        // Back returns to the Home menu. Re-searches replace the stale page.
+        const replace = stack[stack.length - 1].name === 'Search';
+        go({ name: 'Search', q, r: 1, c: 0 }, replace);
       }
     };
     input.onclick = () => {
@@ -395,18 +409,50 @@ export function createHub(base, entries, actions, session = null) {
     return found ? found.label : 'YouTube';
   }
 
+  function ytSearchBar() {
+    const row = node(body, 'div', 'hub-line hub-yt-search');
+    const input = node(row, 'input', 'hub-query hub-query-pill');
+    input.id = 'hub-yt-search';
+    input.placeholder = 'Search videos, channels and topics';
+    input.value = page.q || '';
+    const submit = () => {
+      const query = input.value.trim();
+      if (query) {
+        input.blur();
+        go({ name: 'YouTube', view: 'search', q: query, r: 1, c: 0 }, true);
+      }
+    };
+    input.onclick = () => {
+      focus(0, 0);
+      input.focus();
+    };
+    input.onkeydown = (e) => {
+      if (e.keyCode === 13 || e.key === 'Enter') {
+        e.preventDefault();
+        input.blur();
+        submit();
+      } else if (e.keyCode === 10009 || e.key === 'Escape' || e.key === 'GoBack') {
+        e.preventDefault();
+        input.blur();
+      } else if (e.key === 'ArrowDown' || e.keyCode === 40) {
+        e.preventDefault();
+        input.blur();
+        focus(0, 1);
+      }
+    };
+    const button = node(row, 'button', 'hub-action', 'Search');
+    button.onclick = submit;
+    rows.push([input, button]);
+  }
+
   function ytSubNav(view) {
     const add = line('', 'hub-sub-nav');
     for (const kind of YOUTUBE_KINDS) {
       const button = add(kind.label, () => {
-        if (view !== kind.id) go({ name: 'YouTube', view: kind.id, r: 0, c: 0 }, true);
+        if (view !== kind.id) go({ name: 'YouTube', view: kind.id, r: 2, c: 0 }, true);
       });
       if (view === kind.id) button.classList.add('hub-active');
     }
-    const search = add('Search', () => {
-      if (view !== 'search') go({ name: 'YouTube', view: 'search', r: 1, c: 0 });
-    });
-    if (view === 'search') search.classList.add('hub-active');
   }
 
   function ytCard(add, video, meta, channelFollowed) {
@@ -419,8 +465,18 @@ export function createHub(base, entries, actions, session = null) {
     node(frame, 'span', '', video.title);
     art(frame, video.thumbnail, 'hub-poster');
     if (video.duration) node(frame, 'i', 'hub-duration', video.duration);
-    node(b, 'strong', '', video.title);
-    node(b, 'small', '', meta || videoMeta(video));
+    const info = node(b, 'div', 'hub-yt-info');
+    node(info, 'strong', '', video.title);
+    const metaEl = node(info, 'span', 'hub-yt-meta');
+    const avatar = String(video.channel_thumbnail || '').trim();
+    if (/^https?:\/\//i.test(avatar)) {
+      const av = node(metaEl, 'img', 'hub-yt-avatar');
+      av.alt = '';
+      av.decoding = 'async';
+      av.loading = 'lazy';
+      av.src = avatar;
+    }
+    node(metaEl, 'span', '', meta || videoMeta(video));
   }
 
   function ytGrid(videos, meta, channelFollowed) {
@@ -446,8 +502,9 @@ export function createHub(base, entries, actions, session = null) {
     const frame = node(b, 'div', 'hub-frame hub-yt-frame hub-yt-avatar');
     node(frame, 'span', '', channel.name);
     art(frame, channel.thumbnail, 'hub-poster hub-yt-avatar');
-    node(b, 'strong', '', channel.name);
-    node(b, 'small', '', following ? 'Following' : 'Channel');
+    const info = node(b, 'div', 'hub-yt-info');
+    node(info, 'strong', '', channel.name);
+    node(info, 'small', '', following ? 'Following' : 'Channel');
   }
 
   function ytChannelGrid(channels, following) {
@@ -497,8 +554,8 @@ export function createHub(base, entries, actions, session = null) {
     const view = page.view || 'home';
     if (view === 'channel') return contentYouTubeChannel(ticket);
     if (view === 'video') return contentYouTubeVideo();
-    node(body, 'h1', '', view === 'search' ? 'YouTube Search' : 'YouTube \u00b7 ' + ytKindLabel(view));
-    ytSubNav(view);
+    ytSearchBar();
+    if (view !== 'search') ytSubNav(view);
     if (view === 'search') return contentYouTubeSearch(ticket);
     let loaded;
     try {
@@ -535,39 +592,6 @@ export function createHub(base, entries, actions, session = null) {
 
   async function contentYouTubeSearch(ticket) {
     const q = page.q || '';
-    const row = node(body, 'div', 'hub-line');
-    const input = node(row, 'input', 'hub-query');
-    input.id = 'hub-yt-search';
-    input.placeholder = 'Search YouTube videos, channels and topics';
-    input.value = q;
-    const submit = () => {
-      const query = input.value.trim();
-      if (query) {
-        input.blur();
-        go({ name: 'YouTube', view: 'search', q: query, r: 1, c: 0 }, true);
-      }
-    };
-    input.onclick = () => {
-      focus(0, 0);
-      input.focus();
-    };
-    input.onkeydown = (e) => {
-      if (e.keyCode === 13 || e.key === 'Enter') {
-        e.preventDefault();
-        input.blur();
-        submit();
-      } else if (e.keyCode === 10009 || e.key === 'Escape' || e.key === 'GoBack') {
-        e.preventDefault();
-        input.blur();
-      } else if (e.key === 'ArrowDown' || e.keyCode === 40) {
-        e.preventDefault();
-        input.blur();
-        focus(2, 0);
-      }
-    };
-    const button = node(row, 'button', 'hub-action', 'Search');
-    button.onclick = submit;
-    rows.push([input, button]);
     if (!q) {
       node(
         body,
@@ -695,6 +719,10 @@ export function createHub(base, entries, actions, session = null) {
       return;
     }
     if (name === 'Home') {
+      // The search bar lives in the Home menu — same top-bar pattern as the
+      // YouTube page. Typing a query opens the Search page (Home stays as
+      // the base of the stack, so Back returns here).
+      searchBox();
       if (!home || Date.now() - homeTime > 300000) {
         const data = await api('tmdb/home');
         if (stale()) return;
@@ -928,6 +956,12 @@ export function createHub(base, entries, actions, session = null) {
     if (k === 'Movies & Series') return list.map(libraryChannel);
     return list;
   }
+  function setRailCollapsed(value) {
+    root.classList.toggle('rail-collapsed', !!value);
+    writeRailCollapsed(!!value);
+    const toggle = rail && rail.querySelector('.hub-rail-toggle');
+    if (toggle) toggle.innerHTML = value ? CHEVRON_RIGHT : CHEVRON_LEFT;
+  }
   async function show() {
     const ticket = ++epoch;
     root.classList.remove('hidden');
@@ -938,10 +972,11 @@ export function createHub(base, entries, actions, session = null) {
     menu = [];
     selected = null;
     rail = node(root, 'nav', 'hub-rail');
-    const brand = node(rail, 'div', 'hub-brand', 'ATLAS');
+    const brand = node(rail, 'div', 'hub-brand');
     const logo = node(brand, 'img', '');
     logo.src = 'atlas.png';
     logo.alt = '';
+    node(brand, 'span', 'hub-brand-text', 'ATLAS');
     nav.forEach((name) => {
       const b = node(rail, 'button', 'hub-tab' + (stack[0].name === name ? ' hub-active' : ''));
       b.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + icons[name] + '"/></svg>';
@@ -957,11 +992,19 @@ export function createHub(base, entries, actions, session = null) {
       };
     });
     if (session) {
-      const signout = node(rail, 'button', 'hub-signout', 'Sign out · ' + session.username);
-      signout.onclick = () => actions.confirm('Sign out on this TV?', () => actions.signOut());
+      const signout = node(rail, 'button', 'hub-signout');
+      signout.innerHTML = POWER_ICON;
+      node(signout, 'span', 'hub-signout-label', 'Sign out · ' + session.username);
       menu.push(signout);
+      signout.onclick = () => actions.confirm('Sign out on this TV?', () => actions.signOut());
     }
     node(rail, 'small', 'hub-server', new URL(base).host);
+    const toggle = node(rail, 'button', 'hub-rail-toggle');
+    toggle.setAttribute('aria-label', 'Toggle sidebar');
+    toggle.innerHTML = CHEVRON_LEFT;
+    menu.push(toggle);
+    toggle.onclick = () => setRailCollapsed(!root.classList.contains('rail-collapsed'));
+    setRailCollapsed(readRailCollapsed());
     body = node(root, 'div', 'hub-body');
     const wait = node(body, 'p', 'hub-note', 'Loading ' + page.name + '…');
     try {

@@ -253,8 +253,8 @@ export async function initPlayer(videoEl) {
     }
   });
 
-  // BUG-019: ABR switches fire 'adaptation', not 'variantchanged' — without
-  // this the badge freezes on the initial (optimistic) pick and lies.
+  // ABR switches fire 'adaptation', not 'variantchanged' — keep the active
+  // track callback current so the sidebar/menu always reflects live quality.
   player.addEventListener('adaptation', () => {
     if (isStalePlayerEvent(gen, loadToken)) return;
     lastAdaptationAt = Date.now();
@@ -408,11 +408,6 @@ export function getActiveTrack() {
 export function getActiveHeight() {
   const t = getActiveTrack();
   return t ? t.height : null;
-}
-
-export function getActiveBandwidth() {
-  const t = getActiveTrack();
-  return t ? t.bandwidth : null;
 }
 
 export function isEmeSupported() {
@@ -618,7 +613,11 @@ export async function loadChannel(channel) {
     return loadViaAvplay(channel, myToken);
   }
 
-  const vod = isAtlasVod(channel.url);
+  // YouTube streams are served by the server as a proxy URL with no
+  // manifest extension. Probe the format first (like the VOD path) and pass
+  // the detected MIME type to Shaka; otherwise auto-detection on the
+  // extension-less URL fails and the stream never starts.
+  const vod = isAtlasVod(channel.url) || !!channel.youtube;
   let vodMime = null;
   if (vod) {
     await destroyPlayer(videoElement);
@@ -1485,7 +1484,7 @@ async function loadViaAvplay(channel, myToken) {
   const ok = await avplay.play(avplayStreamUrl(channel), {
     userAgent: channel.userAgent || null,
     referer,
-    timeoutMs: isAtlasVod(channel.url) ? VOD_TIMEOUT : undefined,
+    timeoutMs: isAtlasVod(channel.url) || channel.youtube ? VOD_TIMEOUT : undefined,
     onEnded: () => {
       if (myToken === loadToken && channel.onEnded) channel.onEnded();
     },

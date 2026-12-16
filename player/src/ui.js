@@ -750,15 +750,12 @@ function applySidebar() {
   applyWatermark();
 }
 
-/* Top-left logo + top-right quality badge visibility */
+/* Top-left watermark visibility */
 let showWatermark = true;
-let showBadge = true;
 
-export function setOverlayVisibility({ watermark, badge } = {}) {
+export function setOverlayVisibility({ watermark } = {}) {
   if (typeof watermark === 'boolean') showWatermark = watermark;
-  if (typeof badge === 'boolean') showBadge = badge;
   applyWatermark();
-  applyBadge();
 }
 
 function applyWatermark() {
@@ -771,16 +768,6 @@ function applyWatermark() {
   }
   watermark.classList.remove('hidden');
   watermark.classList.toggle('docked', !sidebarOpen);
-}
-
-function applyBadge() {
-  const el = document.getElementById('resolution-badge');
-  if (!el) return;
-  if (!showBadge) el.classList.add('hidden');
-}
-
-export function isBadgeVisible() {
-  return showBadge;
 }
 
 /* Centered status line for dead-air states (no channels, failed tune,

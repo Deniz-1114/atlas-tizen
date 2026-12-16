@@ -884,25 +884,6 @@ body {
   flex-shrink: 0;
 }
 
-/* Resolution badge (top-right corner) */
-.resolution-badge {
-  position: absolute;
-  top: calc(20px * var(--tv-scale));
-  right: calc(20px * var(--tv-scale));
-  padding: 5px 14px;
-  font-size: calc(14px * var(--tv-scale));
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.78);
-  background: var(--atlas-glass);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 999px;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  z-index: 40;
-  pointer-events: none;
-}
-
 /* Status/error pill — same bottom-center home as the buffering pill */
 .error {
   position: absolute;

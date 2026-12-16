@@ -207,9 +207,6 @@ export function toggleSidebar() { ... }
 - `handleChannelSelect(channel)`
 
 #### utils-main.js
-- `getResolutionLabel(height)`
-- `formatBandwidth(bps)`
-- `updateResolutionBadge(height, bandwidth)`
 - `showProgress(text)`
 - `updateProgressPercent(percent)`
 - `hideProgress()`
@@ -236,7 +233,6 @@ export function toggleSidebar() { ... }
 - [ ] Channel switching works
 - [ ] Settings page opens
 - [ ] Progress indicators work
-- [ ] Resolution badge shows
 
 ---
 
@@ -259,7 +255,6 @@ export function toggleSidebar() { ... }
 #### stream.js
 - `getActiveTrack()`
 - `getActiveHeight()`
-- `getActiveBandwidth()`
 - `getResolutions()`
 - `selectResolution(height)`
 - `getVideoElement()`

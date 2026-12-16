@@ -592,7 +592,6 @@ function buildFocusOrder() {
     focusOrder.push(document.getElementById('toggle-auto-next'));
     focusOrder.push(document.getElementById('toggle-auto-refresh'));
     focusOrder.push(document.getElementById('toggle-watermark'));
-    focusOrder.push(document.getElementById('toggle-badge'));
     focusOrder.push(document.getElementById('toggle-proxymenu'));
     focusOrder.push(document.getElementById('toggle-channelsort'));
     const gn = groupNames();
@@ -821,10 +820,6 @@ function render() {
           const enabled = this.classList.contains('on');
           saveSettings({ showWatermark: enabled });
           ui.setOverlayVisibility({ watermark: enabled });
-        } else if (this.id === 'toggle-badge') {
-          const enabled = this.classList.contains('on');
-          saveSettings({ showResolutionBadge: enabled });
-          ui.setOverlayVisibility({ badge: enabled });
         } else if (this.id === 'toggle-proxymenu') {
           const enabled = this.classList.contains('on');
           saveSettings({ showProxyMenu: enabled });
@@ -989,7 +984,6 @@ function renderPlaybackCard() {
   const autoQ = s.autoQuality !== false;
   const autoRefresh = s.autoRefreshPlaylist !== false;
   const watermark = s.showWatermark !== false;
-  const badge = s.showResolutionBadge !== false;
   const proxyMenu = s.showProxyMenu === true;
   const providerSort = s.channelSort !== 'name';
   let html = '';
@@ -1020,10 +1014,6 @@ function renderPlaybackCard() {
   html += '<div class="toggle-row">';
   html += '<div><div class="toggle-label">App logo</div><div class="toggle-desc">Show logo and name in the top-left corner</div></div>';
   html += '<div class="toggle' + (watermark ? ' on' : '') + '" id="toggle-watermark"><div class="knob"></div></div>';
-  html += '</div>';
-  html += '<div class="toggle-row">';
-  html += '<div><div class="toggle-label">Quality badge</div><div class="toggle-desc">Show quality and stream type in the top-right corner</div></div>';
-  html += '<div class="toggle' + (badge ? ' on' : '') + '" id="toggle-badge"><div class="knob"></div></div>';
   html += '</div>';
   html += '<div class="toggle-row">';
   html += '<div><div class="toggle-label">Proxy menu</div><div class="toggle-desc">Show per-channel proxy option in the sidebar menu</div></div>';

@@ -783,7 +783,6 @@ function startPlayer() {
   const overlaySettings = getSettings();
   ui.setOverlayVisibility({
     watermark: overlaySettings.showWatermark !== false,
-    badge: overlaySettings.showResolutionBadge !== false,
   });
 
   ui.setAutoCloseCallback(() => {
@@ -798,7 +797,6 @@ function startPlayer() {
   });
   ui.setResolutionCallback((height) => {
     player.selectResolution(height);
-    updateResolutionBadge(height || player.getActiveHeight());
   });
 
   ui.setAudioCallback((id) => {
@@ -920,8 +918,7 @@ function startPlayer() {
     }
   }, 500);
 
-  player.onTrackChange(({ height, bandwidth }) => {
-    updateResolutionBadge(height, bandwidth);
+  player.onTrackChange(() => {
     ui.setSelectedAudio(player.getActiveAudioId());
   });
 
@@ -1317,52 +1314,7 @@ async function handleChannelSelect(channel, source, alternatives, backups) {
   const p = player.getPlayer();
   if (p) {
     ui.setResolutions(player.getResolutions());
-    const height = player.getActiveHeight();
-    if (height) updateResolutionBadge(height);
   }
-}
-
-const labelMap = [
-  [480, 'SD'],
-  [720, 'HD'],
-  [1080, 'FHD'],
-  [1440, '2K'],
-  [2160, '4K'],
-];
-
-function getResolutionLabel(height) {
-  if (!height) return 'Auto';
-  for (const [max, label] of labelMap) {
-    if (height <= max) return label;
-  }
-  return '8K';
-}
-
-function formatBandwidth(bps) {
-  if (!bps || bps <= 0) return '';
-  const mbps = (bps / 1000000).toFixed(1);
-  return ' \u2022 ' + mbps + ' Mbps';
-}
-
-function channelTypeTag(channel) {
-  if (!channel || !channel.url) return '';
-  const ext = channel.url.split('?')[0].split('.').pop().trim().toUpperCase();
-  if (!ext || ext.length > 5 || ext.includes('/')) return '';
-  return ' \u2022 ' + ext;
-}
-
-function updateResolutionBadge(height, bandwidth) {
-  const el = document.getElementById('resolution-badge');
-  if (!el) return;
-  if (getSettings().showResolutionBadge === false) {
-    el.classList.add('hidden');
-    return;
-  }
-  const label = getResolutionLabel(height);
-  const bw = bandwidth || player.getActiveBandwidth();
-  const type = channelTypeTag(channels[currentIndex]);
-  el.textContent = label + formatBandwidth(bw) + type;
-  el.classList.remove('hidden');
 }
 
 let progressActive = false;
