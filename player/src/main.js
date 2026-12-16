@@ -1087,37 +1087,93 @@ function forcePaint() {
 let movie = null;
 let movieTimer = null;
 let titleTimer = null;
+// Netflix/YouTube-style seek: consecutive quick seeks escalate 10s → 30s → 60s → 120s.
+const SEEK_STEPS = [10, 30, 60, 120];
+let seekStepIndex = 0;
+let seekLastAt = 0;
+let seekOverlayTimer = null;
 
-function hideMovieControls() {
+function clearMovieTimer() {
   clearInterval(movieTimer);
   movieTimer = null;
+}
+
+function hideMovieControls() {
+  clearMovieTimer();
+  seekStepIndex = 0;
+  seekLastAt = 0;
+  clearTimeout(seekOverlayTimer);
+  seekOverlayTimer = null;
+  const overlay = document.getElementById('seek-overlay');
+  if (overlay) overlay.classList.add('hidden');
   document.getElementById('movie-controls').classList.add('hidden');
 }
 
 function movieClock(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return '--:--';
   const hours = Math.floor(seconds / 3600);
-  const two = (n) => ('0' + Math.floor(n % 60)).slice(-2);
-  return (hours ? hours + ':' : '') + two(seconds / 60) + ':' + two(seconds);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const secs = Math.floor(seconds % 60);
+  const two = (n) => ('0' + n).slice(-2);
+  return (hours ? hours + ':' : '') + two(minutes) + ':' + two(secs);
 }
 
 function showMovieControls() {
-  hideMovieControls();
+  // Re-showing the bar must not reset the seek streak or hide the overlay —
+  // the pill from the last seek plays out while the bar re-appears.
+  clearMovieTimer();
   if (!movie || ui.isSidebarOpen() || ui.isRightSidebarOpen()) return;
   const until = Date.now() + 5000;
   function update() {
     const state = player.moviePosition();
     if (!state || (!state.paused && Date.now() >= until)) return hideMovieControls();
     const { time, duration, paused } = state;
-    document.getElementById('movie-time').textContent = movieClock(time) + ' / ' + movieClock(duration);
+    document.getElementById('movie-time').textContent = movieClock(time);
+    const remaining = Math.max(0, duration - time);
+    document.getElementById('movie-remaining').textContent = duration > 0 ? '− ' + movieClock(remaining) : '';
     const percent = duration > 0 ? Math.max(0, Math.min(100, (100 * time) / duration)) : 0;
     document.getElementById('movie-progress').style.width = percent + '%';
+    document.getElementById('movie-thumb').style.left = percent + '%';
     document.getElementById('movie-toggle').textContent = paused ? 'OK · Play' : 'OK · Pause';
   }
   document.getElementById('movie-title').textContent = [movie.name, movie.provider].filter(Boolean).join(' · ');
   document.getElementById('movie-controls').classList.remove('hidden');
   movieTimer = setInterval(update, 500);
   update();
+}
+
+function movieSeek(direction) {
+  const now = Date.now();
+  if (now - seekLastAt > 1500) seekStepIndex = 0;
+  const step = SEEK_STEPS[seekStepIndex];
+  const failed = () => ui.showTransientNotice('Seeking is unavailable for this stream.');
+  const ok = player.seekMovie(direction * step, failed);
+  if (!ok) {
+    seekStepIndex = 0;
+    seekLastAt = 0;
+    return;
+  }
+  seekLastAt = now;
+  seekStepIndex = Math.min(seekStepIndex + 1, SEEK_STEPS.length - 1);
+  movieSeekOverlay(direction, step);
+  showMovieControls();
+}
+
+function movieSeekOverlay(direction, step) {
+  const overlay = document.getElementById('seek-overlay');
+  const arrow = document.getElementById('seek-overlay-arrow');
+  const label = document.getElementById('seek-overlay-step');
+  if (!overlay || !arrow || !label) return;
+  arrow.textContent = direction < 0 ? '◀◀' : '▶▶';
+  label.textContent = (direction < 0 ? '− ' : '+ ') + step + 's';
+  overlay.classList.remove('hidden');
+  overlay.classList.remove('seek-pop');
+  void overlay.offsetWidth;
+  overlay.classList.add('seek-pop');
+  clearTimeout(seekOverlayTimer);
+  seekOverlayTimer = setTimeout(() => {
+    if (overlay) overlay.classList.add('hidden');
+  }, 1500);
 }
 
 let autoDiscovery = null;
@@ -1719,9 +1775,7 @@ function handleRemoteAction(action, value) {
   // Only intercept full-screen movie controls, never menu navigation or live TV.
   if (movie) {
     if (['left', 'right', 'rewind', 'forward'].includes(action)) {
-      const failed = () => ui.showTransientNotice('Seeking is unavailable for this stream.');
-      if (!player.seekMovie(action === 'left' || action === 'rewind' ? -10 : 10, failed)) failed();
-      showMovieControls();
+      movieSeek(action === 'left' || action === 'rewind' ? -1 : 1);
       return;
     }
     if (action === 'select') action = 'playpause';

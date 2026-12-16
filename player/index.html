@@ -1,35 +1,34 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta http-equiv="X-UA-Compatible" content="ie=edge">
-  <title>Atlas</title>
-  <link rel="icon" type="image/png" href="/favicon.png">
-  <link rel="stylesheet" href="/src/styles.css">
-  <!-- Samsung AVPlay (native fallback for streams the browser can't render).
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>Atlas</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <!-- Samsung AVPlay (native fallback for streams the browser can't render).
        $WEBAPIS resolves on Tizen only; elsewhere this 404s harmlessly. -->
-  <script src="$WEBAPIS/webapis/webapis.js"></script>
-  <style id="caption-style"></style>
-</head>
-<body>
-  <div id="app">
-    <section id="atlas-hub" class="hidden" aria-label="Atlas Server"></section>
-    <!-- Channel List Sidebar -->
-    <div id="sidebar" class="sidebar closed">
-      <div class="sidebar-header">
-        <span class="logo">
-          <img src="atlas.png" class="logo-icon" width="48" height="48" alt="Atlas logo">
-        </span>
-        <span id="sidebar-title" class="sidebar-title">Groups</span>
+    <script src="$WEBAPIS/webapis/webapis.js"></script>
+    <style id="caption-style"></style>
+  </head>
+  <body>
+    <div id="app">
+      <section id="atlas-hub" class="hidden" aria-label="Atlas Server"></section>
+      <!-- Channel List Sidebar -->
+      <div id="sidebar" class="sidebar closed">
+        <div class="sidebar-header">
+          <span class="logo">
+            <img src="atlas.png" class="logo-icon" width="48" height="48" alt="Atlas logo" />
+          </span>
+          <span id="sidebar-title" class="sidebar-title">Groups</span>
+        </div>
+        <div id="channel-list" class="channel-list"></div>
+        <div id="group-list" class="group-list hidden"></div>
       </div>
-      <div id="channel-list" class="channel-list"></div>
-      <div id="group-list" class="group-list hidden"></div>
-    </div>
 
       <!-- Main Content -->
       <div id="main" class="main">
-
         <!-- Fullscreen left-edge hover zone to reveal the channel list -->
         <div id="sidebar-hover-zone" class="sidebar-hover-zone"></div>
 
@@ -47,7 +46,7 @@
             <span id="empty-logo-message" class="empty-logo-message hidden"></span>
           </div>
           <div id="player-watermark" class="player-watermark">
-            <img src="atlas.png" class="watermark-icon" width="22" height="22" alt="">
+            <img src="atlas.png" class="watermark-icon" width="22" height="22" alt="" />
             <span class="watermark-text">ATLAS</span>
           </div>
           <div id="loading" class="loading hidden">
@@ -65,20 +64,31 @@
             </div>
           </div>
 
-          <div id="radio-display" class="hidden"><span>ATLAS RADIO</span><strong id="radio-name"></strong><small>↑ ↓ Stations　 OK Play / Pause　 Back Return</small></div>
+          <div id="radio-display" class="hidden">
+            <span>ATLAS RADIO</span><strong id="radio-name"></strong
+            ><small>↑ ↓ Stations　 OK Play / Pause　 Back Return</small>
+          </div>
           <div id="up-next" class="hidden"></div>
           <div id="movie-controls" class="hidden">
-            <div class="movie-row"><strong id="movie-title"></strong><span id="movie-time"></span></div>
-            <div class="movie-track"><div id="movie-progress"></div></div>
-            <div class="movie-row movie-keys">
-              <span>← 10s</span><span id="movie-toggle"></span><span>10s →</span>
-              <span>↑ List</span><span>↓ Menu</span><span>Back · Stop</span>
+            <div class="movie-row movie-head">
+              <strong id="movie-title"></strong>
+              <span class="movie-time-block"><span id="movie-time"></span><span id="movie-remaining"></span></span>
             </div>
+            <div class="movie-track" id="movie-track">
+              <div id="movie-progress"></div>
+              <div id="movie-thumb"></div>
+            </div>
+            <div class="movie-row movie-keys">
+              <span>←/→ Seek</span><span id="movie-toggle"></span><span>↑ List · Back</span>
+            </div>
+          </div>
+          <div id="seek-overlay" class="hidden" aria-hidden="true">
+            <span id="seek-overlay-arrow"></span><span id="seek-overlay-step"></span>
           </div>
 
           <!-- Play/Pause status overlay -->
           <div id="play-state" class="play-state hidden">
-            <div class="play-state-icon"><img src="atlas.png" width="72" height="72" alt="Paused"></div>
+            <div class="play-state-icon"><img src="atlas.png" width="72" height="72" alt="Paused" /></div>
           </div>
 
           <!-- Progress toast for right sidebar actions -->
@@ -94,7 +104,6 @@
           <span id="channel-info" class="channel-info"></span>
           <button id="playpause-button" class="playpause-button" type="button">&#10073;&#10073;</button>
         </div>
-
       </div>
 
       <!-- Right Sidebar -->
@@ -124,7 +133,7 @@
       <div id="boot-splash" class="boot-splash hidden">
         <div class="boot-splash-content">
           <div class="boot-logo" id="boot-logo">
-            <img src="atlas.png" class="boot-logo-icon" id="boot-logo-icon" width="120" height="120" alt="Atlas logo">
+            <img src="atlas.png" class="boot-logo-icon" id="boot-logo-icon" width="120" height="120" alt="Atlas logo" />
             <span class="boot-logo-text typing" id="boot-logo-text"></span>
           </div>
           <span id="boot-typewriter" class="boot-typewriter"></span>
@@ -160,7 +169,13 @@
             <h2>Welcome to Atlas</h2>
           </div>
           <div class="whats-new-body">
-            <div class="wn-item"><span class="wn-icon added">✓</span><span>Enter your Atlas Server address once to find TV, movies and radio. You can also add playlists manually.</span></div>
+            <div class="wn-item">
+              <span class="wn-icon added">✓</span
+              ><span
+                >Enter your Atlas Server address once to find TV, movies and radio. You can also add playlists
+                manually.</span
+              >
+            </div>
           </div>
           <div class="whats-new-footer onboarding-actions">
             <button id="onboard-atlas" class="btn btn-primary" type="button">Atlas Server</button>
@@ -180,8 +195,8 @@
           </div>
         </div>
       </div>
-  </div>
+    </div>
 
-  <script type="module" src="/src/main.js"></script>
-</body>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>
