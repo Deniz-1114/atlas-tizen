@@ -1,6 +1,7 @@
 import { channelLogo } from './logos.js';
 import { atlasParam, requestSources, sourceDetails } from './atlas.js';
 import { escapeHtml, scrollChildIntoView } from './utils.js';
+import { ICONS } from './icons.js';
 import { getHiddenGroups } from './config.js';
 import { filterDisplayChannels, slowHintFor, attemptSuffix } from './logic.js';
 
@@ -158,7 +159,7 @@ export function renderGroupList() {
   const searchRow = document.createElement('div');
   searchRow.className = 'group-item';
   searchRow.dataset.search = '1';
-  searchRow.innerHTML = '<span class="group-name">🔍 Search</span>';
+  searchRow.innerHTML = '<span class="group-name">' + ICONS.search + '<span class="group-label">Search</span></span>';
   searchRow.addEventListener('click', () => {
     enterSearch();
   });
@@ -802,7 +803,7 @@ export function setAtlasStream(stream, select) {
   button.onclick = null;
   if (stream) {
     const selected = atlasParam(stream, 'source') || '';
-    button.textContent = `Sources: ${selected || 'Automatic'} ›`;
+    button.innerHTML = `Sources: ${escapeHtml(selected || 'Automatic')} ${ICONS.chevronRight}`;
     button.onclick = () => openAtlasSources(stream, selected, select);
   }
   if (rightSidebarOpen) {
@@ -813,7 +814,8 @@ export function setAtlasStream(stream, select) {
 }
 
 export function setAutomaticSource(name) {
-  document.getElementById('atlas-sources-btn').textContent = `Sources: Auto · ${name} ›`;
+  document.getElementById('atlas-sources-btn').innerHTML =
+    `Sources: Auto · ${escapeHtml(name || '')} ${ICONS.chevronRight}`;
 }
 
 function showSourcePanel(open) {
@@ -845,7 +847,7 @@ async function openAtlasSources(stream, selected, select) {
     const button = document.createElement('button');
     button.className = 'right-sidebar-btn';
     button.type = 'button';
-    button.textContent = (active ? '✓ ' : '') + label;
+    button.innerHTML = (active ? ICONS.check + ' ' : '') + escapeHtml(label);
     if (detail) {
       const info = document.createElement('small');
       info.textContent = detail;
@@ -1003,7 +1005,7 @@ function renderAudioList() {
   const header = document.createElement('button');
   header.className = 'right-sidebar-btn dropdown-header';
   header.type = 'button';
-  header.textContent = audioHeaderLabel();
+  header.innerHTML = audioHeaderLabel();
   header.addEventListener('click', () => {
     setAudioOpen(!audioOpen);
   });
@@ -1045,7 +1047,9 @@ let audioOpen = false;
 
 function qualityHeaderLabel() {
   const sel = rightSelectedResolution;
-  return 'Quality: ' + (sel === 'auto' ? 'Auto' : sel + 'p') + (qualityOpen ? ' ▲' : ' ▼');
+  return (
+    'Quality: ' + escapeHtml(sel === 'auto' ? 'Auto' : sel + 'p') + (qualityOpen ? ICONS.chevronUp : ICONS.chevronDown)
+  );
 }
 
 function renderRightResolutionList() {
@@ -1055,7 +1059,7 @@ function renderRightResolutionList() {
   const header = document.createElement('button');
   header.className = 'right-sidebar-btn dropdown-header';
   header.type = 'button';
-  header.textContent = qualityHeaderLabel();
+  header.innerHTML = qualityHeaderLabel();
   header.addEventListener('click', () => {
     setQualityOpen(!qualityOpen);
   });
@@ -1091,7 +1095,7 @@ function setQualityOpen(open) {
 function audioHeaderLabel() {
   const current = rightAudios.find((t) => t.id === rightSelectedAudioId);
   const name = current ? audioTrackLabel(current, rightAudios.indexOf(current)) : 'Default';
-  return 'Audio: ' + name + (audioOpen ? ' ▲' : ' ▼');
+  return 'Audio: ' + escapeHtml(name) + (audioOpen ? ICONS.chevronUp : ICONS.chevronDown);
 }
 
 function setAudioOpen(open) {

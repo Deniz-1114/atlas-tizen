@@ -2267,3 +2267,110 @@ body {
 #pl-add-server-status {
   margin-top: 12px;
 }
+
+/* === Vector icons (svg replaces emoji glyphs) === */
+.wn-icon svg {
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: middle;
+}
+
+/* Sidebar search row */
+.group-item .group-name {
+  display: flex;
+  align-items: center;
+  gap: calc(12px * var(--tv-scale));
+}
+.group-item .group-name svg {
+  width: 1.05em;
+  height: 1.05em;
+  flex: none;
+}
+.group-item .group-name .group-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Settings nav + card icons */
+.nav-item .nav-icon svg {
+  width: 1.1em;
+  height: 1.1em;
+  display: block;
+}
+.card-header .card-icon svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* Now playing play/pause button */
+.playpause-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8px * var(--tv-scale));
+}
+.playpause-button svg {
+  width: 1.05em;
+  height: 1.05em;
+  display: block;
+}
+.playpause-button:hover svg {
+  transform: scale(1.08);
+}
+.playpause-button svg {
+  transition: transform 0.18s var(--atlas-ease);
+}
+
+/* Right sidebar buttons with leading icons */
+.right-sidebar-btn svg {
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.16em;
+  margin-right: calc(7px * var(--tv-scale));
+  flex: none;
+}
+.right-sidebar-btn.dropdown-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(8px * var(--tv-scale));
+}
+.right-sidebar-btn.dropdown-header svg {
+  margin-right: 0;
+}
+#atlas-sources button svg {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.16em;
+  margin-right: calc(6px * var(--tv-scale));
+  flex: none;
+}
+#atlas-sources button small {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.72em;
+  color: var(--atlas-muted);
+}
+
+/* Seek pill arrows */
+#seek-overlay-arrow {
+  display: inline-flex;
+  align-items: center;
+}
+#seek-overlay-arrow svg {
+  width: 1em;
+  height: 1em;
+  display: block;
+}
+
+/* Playlist indicator + selected badge icons */
+.settings-page .playlist-indicator svg {
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.12em;
+}
+.settings-page .selected-badge svg {
+  width: 1.1em;
+  height: 1.1em;
+}

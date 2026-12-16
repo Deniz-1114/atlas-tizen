@@ -794,3 +794,25 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* === Vector icons (svg replaces emoji glyphs) === */
+#atlas-hub .hub-action,
+#atlas-hub .hub-choice,
+#atlas-hub .hub-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42vw;
+}
+#atlas-hub .hub-action svg,
+#atlas-hub .hub-choice svg,
+#atlas-hub .hub-play-btn svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+#atlas-hub .hub-kicker svg {
+  width: 0.85em;
+  height: 0.85em;
+  vertical-align: -0.1em;
+  margin-right: 0.3em;
+}

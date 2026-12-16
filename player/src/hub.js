@@ -13,7 +13,8 @@ import {
   sourceOptions,
   stationItem,
 } from './catalog.js';
-import { fetchPlaylistEntry } from './utils.js';
+import { fetchPlaylistEntry, escapeHtml } from './utils.js';
+import { ICONS } from './icons.js';
 import { getSettings, getHiddenGroups } from './config.js';
 import {
   YOUTUBE_KINDS,
@@ -198,9 +199,13 @@ export function createHub(base, entries, actions, session = null) {
       r = rows.length;
     const cells = [];
     rows.push(cells);
-    return (label, action, kind = 'hub-action') => {
+    // `html` marks a label that embeds static inline SVG markup (icons) —
+    // server-provided text must stay on the textContent path.
+    return (label, action, kind = 'hub-action', html = false) => {
       const c = cells.length;
-      const b = node(tray, 'button', kind, label);
+      const b = node(tray, 'button', kind);
+      if (html) b.innerHTML = label;
+      else b.textContent = label;
       b.type = 'button';
       cells.push(b);
       b.onclick = () => {
@@ -214,29 +219,25 @@ export function createHub(base, entries, actions, session = null) {
     const cover = node(body, 'div', 'hub-hero');
     art(cover, item.backdrop_url || item.poster_url, 'hub-bg');
     const info = node(cover, 'div', 'hub-info');
-    node(
-      info,
-      'div',
-      'hub-kicker',
-      [
-        item.episode ? 'Episode' : item.type || 'Featured',
-        item.year,
-        item.rating > 0 ? '★ ' + Number(item.rating).toFixed(1) : '',
-        item.runtime ? item.runtime + ' min' : '',
-        ...(item.genres || []).slice(0, 2),
-      ]
-        .filter(Boolean)
-        .join('   ·   '),
-    );
+    const kicker = node(info, 'div', 'hub-kicker');
+    kicker.innerHTML = [
+      escapeHtml(String(item.episode ? 'Episode' : item.type || 'Featured')),
+      item.year ? escapeHtml(String(item.year)) : '',
+      item.rating > 0 ? ICONS.star + ' ' + escapeHtml(Number(item.rating).toFixed(1)) : '',
+      item.runtime ? escapeHtml(String(item.runtime)) + ' min' : '',
+      ...(item.genres || []).slice(0, 2).map((g) => escapeHtml(String(g))),
+    ]
+      .filter(Boolean)
+      .join('   ·   ');
     node(info, 'h1', '', displayTitle(item));
     node(info, 'p', '', item.overview || '');
     if (cta) {
       const add = line('', 'hub-hero-actions');
       const previous = history.find(item);
       const at = (previous && previous.position) || 0;
-      if (at) add('▶  Resume  ' + stamp(at), () => launch(item, {}, at), 'hub-action hub-play-btn');
-      add('▶  Play', () => launch(item, {}, 0), 'hub-action hub-play-btn');
-      add('More info  ›', () => details(item), 'hub-action hub-info-btn');
+      if (at) add(ICONS.play + ' Resume  ' + stamp(at), () => launch(item, {}, at), 'hub-action hub-play-btn', true);
+      add(ICONS.play + ' Play', () => launch(item, {}, 0), 'hub-action hub-play-btn', true);
+      add('More info ' + ICONS.chevronRight, () => details(item), 'hub-action hub-info-btn', true);
     }
   }
   function details(item) {
@@ -268,16 +269,21 @@ export function createHub(base, entries, actions, session = null) {
     const add = line('');
     const previous = history.find(item);
     const at = (previous && previous.position) || 0;
-    if (at) add('Resume  ' + stamp(at), () => launch(item, {}, at));
-    add(at ? 'Start over' : '▶  Play', () => launch(item, {}, 0));
+    if (at) add(ICONS.play + ' Resume  ' + stamp(at), () => launch(item, {}, at), 'hub-action', true);
+    add(ICONS.play + (at ? ' Start over' : ' Play'), () => launch(item, {}, 0), 'hub-action', true);
     add('Choose source', () => go({ name: 'Sources', item, at }));
     return add;
   }
   function bookmark(add, item) {
-    const label = () => (saved.find(item) ? '✓  In My List' : '+  My List');
-    add(label(), (b) => {
-      b.textContent = saved.update(item, !!saved.find(item)) ? label() : 'Storage full';
-    });
+    const label = () => (saved.find(item) ? ICONS.check + ' In My List' : '+  My List');
+    add(
+      label(),
+      (b) => {
+        b.innerHTML = saved.update(item, !!saved.find(item)) ? label() : 'Storage full';
+      },
+      'hub-action',
+      true,
+    );
   }
   function grid(items) {
     // Older TV engines ignore loading=lazy. Limit the number of images and
@@ -627,26 +633,31 @@ export function createHub(base, entries, actions, session = null) {
     const add = line('');
     if (valid) {
       const following = !!page.following;
-      add(following ? '✓  Following channel' : '+  Follow channel', async (b) => {
-        b.textContent = 'Working…';
-        try {
-          if (following) {
-            await ytDelete('youtube/subscriptions/' + encodeURIComponent(channel.id), { profile: 'default' });
-            page.following = false;
-          } else {
-            await ytPost('youtube/subscriptions', {
-              profile_id: 'default',
-              channel_id: channel.id,
-              channel_name: channel.name || channel.id,
-              channel_thumbnail: channel.thumbnail || '',
-            });
-            page.following = true;
+      add(
+        following ? ICONS.check + ' Following channel' : '+  Follow channel',
+        async (b) => {
+          b.innerHTML = 'Working…';
+          try {
+            if (following) {
+              await ytDelete('youtube/subscriptions/' + encodeURIComponent(channel.id), { profile: 'default' });
+              page.following = false;
+            } else {
+              await ytPost('youtube/subscriptions', {
+                profile_id: 'default',
+                channel_id: channel.id,
+                channel_name: channel.name || channel.id,
+                channel_thumbnail: channel.thumbnail || '',
+              });
+              page.following = true;
+            }
+            b.innerHTML = page.following ? ICONS.check + ' Following channel' : '+  Follow channel';
+          } catch {
+            b.innerHTML = 'Could not update — try again';
           }
-          b.textContent = page.following ? '✓  Following channel' : '+  Follow channel';
-        } catch {
-          b.textContent = 'Could not update — try again';
-        }
-      });
+        },
+        'hub-action',
+        true,
+      );
     }
     let parsed;
     try {
@@ -680,25 +691,35 @@ export function createHub(base, entries, actions, session = null) {
     node(info, 'p', '', video.published_text || (video.channel ? video.channel : ''));
     const add = line('');
     const wl = page.wlNow === undefined ? false : page.wlNow;
-    add(wl ? '✓  In Watch Later' : '+  Watch Later', async (b) => {
-      b.textContent = 'Working…';
-      try {
-        if (wl) {
-          await ytDelete('youtube/watch-later/' + encodeURIComponent(video.id), { profile: 'default' });
-          page.wlNow = false;
-        } else {
-          await ytPost('youtube/watch-later', { profile_id: 'default', video: videoCardJson(video) });
-          page.wlNow = true;
+    add(
+      wl ? ICONS.check + ' In Watch Later' : '+  Watch Later',
+      async (b) => {
+        b.innerHTML = 'Working…';
+        try {
+          if (wl) {
+            await ytDelete('youtube/watch-later/' + encodeURIComponent(video.id), { profile: 'default' });
+            page.wlNow = false;
+          } else {
+            await ytPost('youtube/watch-later', { profile_id: 'default', video: videoCardJson(video) });
+            page.wlNow = true;
+          }
+          b.innerHTML = page.wlNow ? ICONS.check + ' In Watch Later' : '+  Watch Later';
+        } catch {
+          b.innerHTML = 'Could not update — try again';
         }
-        b.textContent = page.wlNow ? '✓  In Watch Later' : '+  Watch Later';
-      } catch {
-        b.textContent = 'Could not update — try again';
-      }
-    });
-    add('▶  Play', () => {
-      hide();
-      actions.playYouTube(video);
-    });
+      },
+      'hub-action',
+      true,
+    );
+    add(
+      ICONS.play + ' Play',
+      () => {
+        hide();
+        actions.playYouTube(video);
+      },
+      'hub-action',
+      true,
+    );
     if (video.channel_id && /^UC[A-Za-z0-9_-]{22}$/.test(video.channel_id)) {
       add('Channel page', () =>
         go({
@@ -798,9 +819,13 @@ export function createHub(base, entries, actions, session = null) {
         };
         const progress = watched.find((h) => h.episode === episode.episode);
         line('')(
-          `${ep.episode_number}   ${ep.name || 'Episode'}${progress ? (progress.position ? '  ·  ' + stamp(progress.position) : '  ✓') : ''}`,
+          escapeHtml(String(ep.episode_number)) +
+            '   ' +
+            escapeHtml(ep.name || 'Episode') +
+            (progress ? (progress.position ? '  ·  ' + escapeHtml(stamp(progress.position)) : '  ' + ICONS.check) : ''),
           () => details(episode),
           'hub-choice',
+          true,
         );
       }
     } else if (name === 'Sources') {

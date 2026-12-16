@@ -16,7 +16,8 @@ import * as player from './player.js';
 import * as ui from './ui.js';
 import * as remote from './remote.js';
 import * as settings from './settings.js';
-import { fetchPlaylistEntry, fetchPlaylistWithRetry } from './utils.js';
+import { fetchPlaylistEntry, fetchPlaylistWithRetry, escapeHtml } from './utils.js';
+import { ICONS } from './icons.js';
 import { filterDisplayChannels, findResumeIndex, findIntentIndex, tuneSuperseded } from './logic.js';
 
 let currentIndex = 0;
@@ -326,7 +327,11 @@ function showWhatsNew() {
   if (!modal || !body) return;
 
   if (verEl) verEl.textContent = 'v' + APP_VERSION;
-  const iconMap = { added: ['\u2713', 'added'], fixed: ['\u26A0', 'fixed'], changed: ['\u2192', 'changed'] };
+  const iconMap = {
+    added: [ICONS.check, 'added'],
+    fixed: [ICONS.warning, 'fixed'],
+    changed: [ICONS.arrowRight, 'changed'],
+  };
   let html = '';
   for (const entry of CHANGELOG) {
     if (entry.version === '1.0.0') break;
@@ -593,8 +598,11 @@ function updateSubtitles(preferredId) {
   let selected = tracks.findIndex((track) => (preferredId === undefined ? track.active : track.id === preferredId));
   function label() {
     const track = tracks[selected];
-    button.textContent =
-      'Subtitles: ' + (track ? track.label || track.language || 'Track ' + (selected + 1) : 'Off') + ' ›';
+    button.innerHTML =
+      'Subtitles: ' +
+      escapeHtml(track ? track.label || track.language || 'Track ' + (selected + 1) : 'Off') +
+      ' ' +
+      ICONS.chevronRight;
   }
   label();
   button.onclick = () => {
@@ -881,7 +889,7 @@ function startPlayer() {
 
   addCleanupListener(videoEl, 'play', () => {
     let btn = document.getElementById('playpause-button');
-    if (btn) btn.innerHTML = '&#10073;&#10073;';
+    if (btn) btn.innerHTML = ICONS.pause;
   });
   addCleanupListener(document, 'visibilitychange', () => {
     if (document.hidden) rememberMovie();
@@ -889,7 +897,7 @@ function startPlayer() {
   addCleanupListener(videoEl, 'pause', () => {
     rememberMovie();
     let btn = document.getElementById('playpause-button');
-    if (btn) btn.innerHTML = '&#9654;';
+    if (btn) btn.innerHTML = ICONS.play;
   });
 
   addCleanupListener(document, 'fullscreenchange', () => {
@@ -1164,7 +1172,7 @@ function movieSeekOverlay(direction, step) {
   const arrow = document.getElementById('seek-overlay-arrow');
   const label = document.getElementById('seek-overlay-step');
   if (!overlay || !arrow || !label) return;
-  arrow.textContent = direction < 0 ? '◀◀' : '▶▶';
+  arrow.innerHTML = direction < 0 ? ICONS.rewind : ICONS.fastForward;
   label.textContent = (direction < 0 ? '− ' : '+ ') + step + 's';
   overlay.classList.remove('hidden');
   overlay.classList.remove('seek-pop');
@@ -1218,7 +1226,7 @@ async function handleChannelSelect(channel, source, alternatives, backups) {
   if (hub && channel.catalogItem) {
     const sourceButton = document.getElementById('atlas-sources-btn');
     sourceButton.classList.remove('hidden');
-    sourceButton.textContent = 'Sources: ' + channel.provider + ' ›';
+    sourceButton.innerHTML = 'Sources: ' + escapeHtml(channel.provider || '') + ' ' + ICONS.chevronRight;
     sourceButton.onclick = () => leavePlayback(true);
   }
   const favorite = document.getElementById('station-save-btn');
@@ -1226,11 +1234,11 @@ async function handleChannelSelect(channel, source, alternatives, backups) {
   favorite.onclick = null;
   if (hub && channel.station) {
     const ref = stationItem(channel);
-    const label = () => (hub.favorites.find(ref) ? '✓ In My List' : '+ My List');
-    favorite.textContent = label();
+    const label = () => (hub.favorites.find(ref) ? ICONS.check + ' In My List' : '+ My List');
+    favorite.innerHTML = label();
     favorite.onclick = () => {
       if (!hub.favorites.update(ref, !!hub.favorites.find(ref))) return ui.showTransientNotice('Storage full.');
-      favorite.textContent = label();
+      favorite.innerHTML = label();
     };
   }
   document.getElementById('refresh-channels-btn').classList.toggle('hidden', !!hub);

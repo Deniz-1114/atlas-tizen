@@ -5,6 +5,7 @@ import { fetchPlaylistEntry, escapeHtml, scrollChildIntoView } from './utils.js'
 import { login as xtreamLogin } from './xtream.js';
 import * as player from './player.js';
 import * as ui from './ui.js';
+import { icon, ICONS } from './icons.js';
 
 let container = null;
 let onPlaylistFetched = null;
@@ -20,17 +21,14 @@ let addType = 'm3u';
 let editType = 'm3u';
 
 // Use vector icons instead of emoji, which are absent on some TV fonts.
-function icon(path) {
-  return `<svg aria-hidden="true" width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
-}
 const sourceIcon = icon('M3 4h18v13H3z M8 21h8 M12 17v4');
 const groupsIcon = icon('M2 5h8l2 3h10v12H2z');
 const linkIcon = icon('M9 15l6-6 M10 7l2-2a5 5 0 0 1 7 7l-2 2 M14 17l-2 2a5 5 0 0 1-7-7l2-2');
 
 const NAV_ITEMS = [
   { id: 'source', icon: sourceIcon, label: 'Channel Source' },
-  { id: 'playback', icon: '▶', label: 'Playback' },
-  { id: 'about', icon: 'ℹ', label: 'About' },
+  { id: 'playback', icon: ICONS.play, label: 'Playback' },
+  { id: 'about', icon: ICONS.info, label: 'About' },
 ];
 
 // Tizen TVs don't open the IME on programmatic focus — the keyboard only
@@ -800,7 +798,7 @@ function render() {
         const values = Object.keys(choices);
         const next = values[(values.indexOf(getSettings()[key] || 'auto') + 1) % values.length];
         saveSettings({ [key]: next });
-        button.textContent = choices[next] + ' ›';
+        button.innerHTML = choices[next] + ' ' + ICONS.chevronRight;
         document.getElementById('caption-preview').style.cssText = captionStyle(getSettings());
       };
     }
@@ -941,10 +939,10 @@ function renderSourceCard(s, lastFetched) {
       } else {
         html += '<div id="playlist-entry-' + i + '" class="playlist-entry' + (isActive ? ' active' : '') + '">';
         html += '<div class="playlist-header">';
-        html += '<span class="playlist-indicator">' + (isActive ? '\u25B6' : '\u25CB') + '</span>';
+        html += '<span class="playlist-indicator">' + (isActive ? ICONS.play : ICONS.emptyCircle) + '</span>';
         html += '<span class="playlist-name">' + escapeHtml(p.name || 'Unnamed') + '</span>';
         if (isActive) {
-          html += '<span class="selected-badge">\u2713 Selected</span>';
+          html += '<span class="selected-badge">' + ICONS.check + ' Selected</span>';
         }
         html += '</div>';
         html += '<span class="playlist-url">' + escapeHtml(p.url || '') + '</span>';
@@ -988,7 +986,7 @@ function renderPlaybackCard() {
   const providerSort = s.channelSort !== 'name';
   let html = '';
   html += '<div class="setting-card">';
-  html += '<div class="card-header"><h3><span class="card-icon">&#x25B6;</span> Playback</h3></div>';
+  html += '<div class="card-header"><h3><span class="card-icon">' + ICONS.play + '</span> Playback</h3></div>';
   html += '<div class="card-body">';
   html += '<div class="toggle-row">';
   html += '<div><div class="toggle-label">Auto quality</div><div class="toggle-desc">Automatically adjust resolution based on bandwidth</div></div>';
@@ -1001,7 +999,7 @@ function renderPlaybackCard() {
       html += '<span id="caption-preview" style="' + captionStyle(s) + '">Subtitle preview</span></div></div><div class="toggle-row">';
     }
     html += '<div class="toggle-label">' + label + '</div>';
-    html += '<button class="btn btn-secondary" id="pref-' + key + '">' + (choices[s[key]] || choices.auto) + ' ›</button>';
+    html += '<button class="btn btn-secondary" id="pref-' + key + '">' + (choices[s[key]] || choices.auto) + ' ' + ICONS.chevronRight + '</button>';
     html += '</div><div class="toggle-row">';
   }
   html += '<div><div class="toggle-label">Play next episode</div><div class="toggle-desc">Continue within the same season after a 10-second countdown</div></div>';
@@ -1064,7 +1062,7 @@ function renderGroupsCard() {
 
 function renderAboutCard() {  let html = '';
   html += '<div class="setting-card">';
-  html += '<div class="card-header"><h3><span class="card-icon">\u2139</span> About</h3></div>';
+  html += '<div class="card-header"><h3><span class="card-icon">' + ICONS.info + '</span> About</h3></div>';
   html += '<div class="card-body">';
   html += '<p class="about-text">Watch live TV and movies from Atlas Server, M3U playlists or an Xtream login.</p>';
   html += '<div class="toggle-row"><div><div class="toggle-label">App</div></div><div class="toggle-value">Atlas</div></div>';
