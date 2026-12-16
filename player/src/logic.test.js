@@ -17,6 +17,7 @@ import {
   slowHintFor,
   attemptSuffix,
   stallPatienceExceeded,
+  hubFocusMove,
 } from './logic.js';
 
 const CHANNELS = [
@@ -232,5 +233,29 @@ describe('stallPatienceExceeded', () => {
     expect([0, 1, 2, 3].map((d) => stallPatienceExceeded(d))).toEqual([false, false, false, false]);
     expect(stallPatienceExceeded(4)).toBe(true);
     expect(stallPatienceExceeded(99)).toBe(true);
+  });
+});
+
+describe('hubFocusMove', () => {
+  const move = (row, column, action, rowCount = 3, menuCount = 5, activeMenuIndex = 1) =>
+    hubFocusMove({ row, column, action, rowCount, menuCount, activeMenuIndex });
+
+  it('moves horizontally across the top tabs and enters content with Down', () => {
+    expect(move(-1, 1, 'right')).toEqual({ row: -1, column: 2 });
+    expect(move(-1, 0, 'left')).toEqual({ row: -1, column: 0 });
+    expect(move(-1, 4, 'right')).toEqual({ row: -1, column: 4 });
+    expect(move(-1, 2, 'down')).toEqual({ row: 0, column: 0 });
+  });
+
+  it('returns from the first content row to the active tab with Up', () => {
+    expect(move(0, 3, 'up', 3, 6, 2)).toEqual({ row: -1, column: 2 });
+  });
+
+  it('keeps D-pad movement inside content rows and columns', () => {
+    expect(move(1, 2, 'up')).toEqual({ row: 0, column: 2 });
+    expect(move(1, 1, 'down')).toEqual({ row: 2, column: 1 });
+    expect(move(2, 1, 'down')).toEqual({ row: 2, column: 1 });
+    expect(move(1, 0, 'left')).toEqual({ row: 1, column: 0 });
+    expect(move(1, 1, 'right')).toEqual({ row: 1, column: 2 });
   });
 });

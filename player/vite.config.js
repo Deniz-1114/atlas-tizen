@@ -46,9 +46,7 @@ export default defineConfig({
       name: 'tizen-html-transform',
       closeBundle() {
         const html = fs.readFileSync(path.resolve(__dirname, 'dist/index.html'), 'utf-8');
-        const fixed = html
-          .replace(/\s+type="module"/g, '')
-          .replace(/\s+crossorigin/g, '');
+        const fixed = html.replace(/\s+type="module"/g, '').replace(/\s+crossorigin/g, '');
         fs.writeFileSync(path.resolve(__dirname, 'dist/index.html'), fixed);
       },
     },
@@ -56,6 +54,7 @@ export default defineConfig({
   server: {
     port: 5173,
     host: '0.0.0.0',
+    allowedHosts: ['.e2b.app'],
   },
   preview: {
     port: 4173,
