@@ -28,6 +28,7 @@
   box-shadow:
     0 0 0 0.24vw var(--atlas-accent),
     0 0 2.6vw rgba(245, 152, 121, 0.28);
+  transition: box-shadow 0.2s var(--atlas-ease);
 }
 #atlas-hub button:hover {
   box-shadow: 0 0 0 0.14vw rgba(255, 255, 255, 0.55);
@@ -70,8 +71,8 @@
   border-radius: 0.9vw;
   font-weight: 550;
   transition:
-    background 0.18s var(--atlas-ease),
-    color 0.18s var(--atlas-ease);
+    background 0.2s var(--atlas-ease),
+    color 0.2s var(--atlas-ease);
 }
 .hub-tab svg {
   width: 1.62vw;
@@ -89,7 +90,6 @@
   box-shadow: inset 0 0 0 1px rgba(245, 152, 121, 0.3);
 }
 .hub-server {
-  margin-top: auto;
   color: var(--atlas-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -97,13 +97,124 @@
   padding: 0 0.65vw;
   opacity: 0.75;
 }
+#atlas-hub .hub-signout {
+  display: flex;
+  align-items: center;
+  gap: 1.05vw;
+  margin-bottom: 0.6vw;
+  background: transparent;
+  border-radius: 0.9vw;
+  color: var(--atlas-muted);
+  padding: 0.54vw 0.8vw;
+  font-size: 1.05vw;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#atlas-hub .hub-signout .hub-signout-icon {
+  display: none;
+  flex: none;
+  width: 1.55vw;
+  height: 1.55vw;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#atlas-hub .hub-rail-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: auto;
+  padding: 0.75vw 0;
+  height: 3.1vw;
+  border-radius: 0.9vw;
+  background: transparent;
+  color: var(--atlas-muted);
+  transition:
+    background 0.2s var(--atlas-ease),
+    color 0.2s var(--atlas-ease);
+}
+#atlas-hub .hub-rail-toggle svg {
+  width: 1.75vw;
+  height: 1.75vw;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#atlas-hub .hub-rail-toggle:hover,
+#atlas-hub .hub-rail-toggle.hub-focus {
+  background: var(--atlas-raised);
+  color: var(--atlas-text);
+}
+/* Collapsed rail: icon rail ~5.8vw wide, text hidden */
+#atlas-hub.rail-collapsed .hub-rail {
+  width: 5.9vw;
+  padding: 1.4vw 0.6vw;
+  gap: 0.45vw;
+}
+#atlas-hub.rail-collapsed .hub-brand {
+  flex-direction: column;
+  align-items: center;
+  padding: 0.7vw 0 1.25vw;
+  letter-spacing: 0;
+}
+#atlas-hub.rail-collapsed .hub-brand img {
+  width: 2.6vw;
+  height: 2.6vw;
+  order: 0;
+  margin-right: 0;
+}
+#atlas-hub.rail-collapsed .hub-brand-text {
+  display: none;
+}
+#atlas-hub.rail-collapsed .hub-tab {
+  justify-content: center;
+  height: 3.45vw;
+  padding: 0;
+  margin-bottom: 0.35vw;
+  gap: 0;
+}
+#atlas-hub.rail-collapsed .hub-tab span {
+  display: none;
+}
+#atlas-hub.rail-collapsed .hub-tab svg {
+  margin-right: 0;
+  width: 1.75vw;
+  height: 1.75vw;
+}
+#atlas-hub.rail-collapsed .hub-active {
+  background: var(--atlas-accent-soft);
+}
+#atlas-hub.rail-collapsed .hub-server {
+  display: none;
+}
+#atlas-hub.rail-collapsed .hub-signout {
+  justify-content: center;
+  gap: 0;
+  padding: 0.5vw 0;
+}
+#atlas-hub.rail-collapsed .hub-signout .hub-signout-icon {
+  display: block;
+}
+#atlas-hub.rail-collapsed .hub-signout .hub-signout-label {
+  display: none;
+}
+#atlas-hub.rail-collapsed .hub-signout.hub-focus,
+#atlas-hub.rail-collapsed .hub-signout:hover {
+  background: var(--atlas-raised);
+  color: var(--atlas-text);
+}
 .hub-body {
   flex: 1;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
-  padding: 2.4vw 2.6vw 5vw;
+  padding: 2.2vw 2.8vw 4.5vw;
   scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+  animation: hubBodyIn 0.38s var(--atlas-ease) both;
 }
 .hub-body::-webkit-scrollbar,
 .hub-line::-webkit-scrollbar {
@@ -114,7 +225,7 @@
   font-weight: 800;
   letter-spacing: -0.015em;
   line-height: 1.12;
-  margin: 0.7vw 0 1vw;
+  margin: 0.8vw 0 1.35vw;
 }
 .hub-body h2 {
   font-size: 1.42vw;
@@ -122,15 +233,16 @@
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: #e8edf5;
-  margin: 1.7vw 0.3vw 0.55vw;
+  margin: 2.5vw 0.3vw 1vw;
 }
 .hub-hero {
   position: relative;
-  margin: -2.4vw -2.6vw 0;
-  padding: 3vw 3vw 1.4vw;
-  min-height: 20vw;
+  margin: 0 -2.8vw 0;
+  padding: 3.6vw 3.2vw 2.2vw;
+  min-height: 54vh;
   overflow: hidden;
   background: linear-gradient(115deg, #141d31, #241d33);
+  animation: hubHeroIn 0.5s var(--atlas-ease) both;
 }
 .hub-bg,
 .hub-hero::after {
@@ -152,7 +264,8 @@
 .hub-info {
   position: relative;
   z-index: 1;
-  width: 66%;
+  width: 68%;
+  animation: hubHeroIn 0.6s var(--atlas-ease) both;
 }
 .hub-info h1,
 .hub-info p {
@@ -180,13 +293,63 @@
   letter-spacing: 0.14vw;
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
 }
+.hub-info h1 {
+  font-size: 3.9vw;
+  font-weight: 850;
+  line-height: 1.06;
+  letter-spacing: -0.015em;
+  margin: 0.7vw 0 1.1vw;
+  text-shadow:
+    0 3px 30px rgba(0, 0, 0, 0.8),
+    0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.hub-info p {
+  font-size: 1.3vw;
+}
+#atlas-hub .hub-hero-actions {
+  position: relative;
+  z-index: 1;
+  padding: 0.9vw 0 0;
+  margin-bottom: 0;
+  overflow: visible;
+  border: none;
+  animation: none;
+}
+#atlas-hub .hub-play-btn {
+  background: var(--atlas-accent);
+  color: var(--atlas-on-accent);
+  font-weight: 800;
+  padding: 1.05vw 1.9vw;
+  font-size: 1.12vw;
+  border-radius: 0.85vw;
+  box-shadow: 0 0.9vw 2.6vw rgba(245, 152, 121, 0.32);
+}
+#atlas-hub .hub-play-btn.hub-focus {
+  background: var(--atlas-accent);
+  color: var(--atlas-on-accent);
+  box-shadow:
+    0 0 0 0.22vw rgba(255, 255, 255, 0.75),
+    0 0 2vw rgba(245, 152, 121, 0.4);
+  transform: translateY(-0.14vw);
+}
+#atlas-hub .hub-info-btn {
+  background: rgba(255, 255, 255, 0.13);
+  color: var(--atlas-text);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  padding: 1.05vw 1.9vw;
+  font-size: 1.12vw;
+  border-radius: 0.85vw;
+  font-weight: 650;
+}
 .hub-line {
   position: relative;
   display: flex;
   align-items: stretch;
-  padding: 0.45vw;
+  padding: 0.5vw;
   overflow-x: auto;
-  margin: 0 -0.1vw 0.4vw;
+  margin: 0 0 1.55vw;
   animation: hubLineIn 0.32s var(--atlas-ease) both;
 }
 
@@ -202,11 +365,35 @@
   }
 }
 
+@keyframes hubHeroIn {
+  from {
+    opacity: 0;
+    transform: scale(1.035);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes hubBodyIn {
+  from {
+    opacity: 0;
+    transform: translateY(0.8vw);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .hub-line > * {
   flex: none;
 }
 .hub-line > * + * {
-  margin-left: 1vw;
+  margin-left: 1.15vw;
 }
 #atlas-hub .hub-action,
 #atlas-hub .hub-choice,
@@ -215,10 +402,10 @@
   font-weight: 600;
   border-radius: 999px;
   transition:
-    background 0.18s var(--atlas-ease),
-    color 0.18s var(--atlas-ease),
-    box-shadow 0.18s var(--atlas-ease),
-    transform 0.18s var(--atlas-ease);
+    background 0.2s var(--atlas-ease),
+    color 0.2s var(--atlas-ease),
+    box-shadow 0.2s var(--atlas-ease),
+    transform 0.2s var(--atlas-ease);
 }
 #atlas-hub .hub-action:hover,
 #atlas-hub .hub-choice:hover {
@@ -234,6 +421,25 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   cursor: text;
   padding: 0.95vw 1.5vw;
+}
+#atlas-hub .hub-search-bar,
+#atlas-hub .hub-yt-search {
+  align-items: center;
+  padding: 0.55vw 0;
+  margin: 0 0 1.7vw;
+}
+#atlas-hub .hub-query-pill {
+  flex: 1;
+  border-radius: 999px;
+  padding: 1vw 1.6vw;
+  font-size: 1.1vw;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(23, 33, 52, 0.78);
+  color: var(--atlas-text);
+}
+#atlas-hub .hub-search-bar .hub-focus,
+#atlas-hub .hub-yt-search .hub-focus {
+  outline: none;
 }
 #atlas-hub .hub-query:focus {
   border-color: var(--atlas-accent);
@@ -254,9 +460,9 @@
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.05);
   transition:
-    transform 0.22s var(--atlas-ease),
-    box-shadow 0.22s var(--atlas-ease),
-    border-color 0.22s var(--atlas-ease);
+    transform 0.2s var(--atlas-ease),
+    box-shadow 0.2s var(--atlas-ease),
+    border-color 0.2s var(--atlas-ease);
 }
 #atlas-hub .hub-card:hover,
 #atlas-hub .hub-card.hub-focus {
@@ -270,8 +476,8 @@
    cards keep a quiet backdrop behind the avatar. */
 /* YouTube sub-nav: filled pill chips — active one reads as selected */
 #atlas-hub .hub-sub-nav {
-  margin: 0.2vw 0 0.9vw;
-  padding: 0.2vw 0;
+  margin: 0 0 1.5vw;
+  padding: 0.15vw 0;
 }
 #atlas-hub .hub-sub-nav .hub-action {
   background: var(--atlas-raised);
@@ -292,13 +498,14 @@
   box-shadow: 0 0.42vw 1.5vw rgba(245, 152, 121, 0.26);
 }
 #atlas-hub .hub-yt-card {
+  width: 13.2vw;
   border-radius: 1.15vw;
   border: 1px solid rgba(255, 255, 255, 0.06);
   box-shadow: 0 0.8vw 2vw rgba(0, 0, 0, 0.3);
   overflow: hidden;
 }
 #atlas-hub .hub-yt-card .hub-yt-frame {
-  height: 6.7vw;
+  height: 7.4vw;
   border-radius: 1.15vw 1.15vw 0 0;
   padding: 0;
   background: linear-gradient(135deg, #151f33, #1d1b28);
@@ -307,9 +514,49 @@
   object-fit: cover;
   border-radius: 1.15vw 1.15vw 0 0;
 }
+.hub-yt-info {
+  display: flex;
+  flex-direction: column;
+  padding: 0.8vw 1vw 0.95vw;
+  gap: 0.45vw;
+}
+.hub-yt-info strong {
+  font-size: 1.05vw;
+  font-weight: 650;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.hub-yt-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.55vw;
+  font-size: 0.98vw;
+  color: var(--atlas-muted);
+  letter-spacing: 0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hub-yt-meta .hub-yt-avatar {
+  flex: none;
+  width: 1.9vw;
+  height: 1.9vw;
+  border-radius: 999px;
+  object-fit: cover;
+  background: linear-gradient(135deg, #1a2338, #26202f);
+}
+.hub-yt-meta span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* Channel avatar cards: avatar sits centered over a quiet backdrop */
 #atlas-hub .hub-yt-frame.hub-yt-avatar {
-  background: linear-gradient(150deg, #1a2338, #26202f);
+  background: radial-gradient(120% 100% at 50% 40%, #1d2639, #26202f);
 }
 #atlas-hub .hub-yt-frame.hub-yt-avatar .hub-poster {
   object-fit: contain;
@@ -338,7 +585,7 @@
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
-#atlas-hub .hub-yt-card .hub-line strong {
+#atlas-hub .hub-yt-card .hub-yt-info strong {
   font-size: 1.06vw;
   font-weight: 650;
   line-height: 1.32;
@@ -346,8 +593,9 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-#atlas-hub .hub-yt-card .hub-line small {
+#atlas-hub .hub-yt-card .hub-yt-info small {
   font-size: 0.98vw;
+  color: var(--atlas-muted);
 }
 .hub-frame {
   height: 16vw;
@@ -387,7 +635,7 @@
 }
 .hub-line strong {
   font-size: 1.17vw;
-  margin: 0.65vw 0 0.18vw;
+  margin: 0.85vw 0 0.3vw;
   font-weight: 650;
   line-height: 1.32;
 }
@@ -404,8 +652,8 @@
   background: var(--atlas-surface);
   border-radius: 0.9vw;
   transition:
-    transform 0.18s var(--atlas-ease),
-    box-shadow 0.18s var(--atlas-ease);
+    transform 0.2s var(--atlas-ease),
+    box-shadow 0.2s var(--atlas-ease);
 }
 .hub-section strong {
   margin-top: 0.2vw;
@@ -430,8 +678,8 @@
   border-radius: 0.9vw;
   border: 1px solid rgba(255, 255, 255, 0.05);
   transition:
-    transform 0.18s var(--atlas-ease),
-    box-shadow 0.18s var(--atlas-ease);
+    transform 0.2s var(--atlas-ease),
+    box-shadow 0.2s var(--atlas-ease);
 }
 #atlas-hub .hub-station.hub-focus,
 #atlas-hub .hub-station:hover {
@@ -533,4 +781,38 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Animations: honor reduced-motion preference everywhere — consistent with
+   the shared card/action transitions. */
+@media (prefers-reduced-motion: reduce) {
+  #atlas-hub *,
+  #atlas-hub *::before,
+  #atlas-hub *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* === Vector icons (svg replaces emoji glyphs) === */
+#atlas-hub .hub-action,
+#atlas-hub .hub-choice,
+#atlas-hub .hub-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42vw;
+}
+#atlas-hub .hub-action svg,
+#atlas-hub .hub-choice svg,
+#atlas-hub .hub-play-btn svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+#atlas-hub .hub-kicker svg {
+  width: 0.85em;
+  height: 0.85em;
+  vertical-align: -0.1em;
+  margin-right: 0.3em;
 }

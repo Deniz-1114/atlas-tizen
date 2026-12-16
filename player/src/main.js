@@ -16,7 +16,8 @@ import * as player from './player.js';
 import * as ui from './ui.js';
 import * as remote from './remote.js';
 import * as settings from './settings.js';
-import { fetchPlaylistEntry, fetchPlaylistWithRetry } from './utils.js';
+import { fetchPlaylistEntry, fetchPlaylistWithRetry, escapeHtml } from './utils.js';
+import { ICONS } from './icons.js';
 import { filterDisplayChannels, findResumeIndex, findIntentIndex, tuneSuperseded } from './logic.js';
 
 let currentIndex = 0;
@@ -326,7 +327,11 @@ function showWhatsNew() {
   if (!modal || !body) return;
 
   if (verEl) verEl.textContent = 'v' + APP_VERSION;
-  const iconMap = { added: ['\u2713', 'added'], fixed: ['\u26A0', 'fixed'], changed: ['\u2192', 'changed'] };
+  const iconMap = {
+    added: [ICONS.check, 'added'],
+    fixed: [ICONS.warning, 'fixed'],
+    changed: [ICONS.arrowRight, 'changed'],
+  };
   let html = '';
   for (const entry of CHANGELOG) {
     if (entry.version === '1.0.0') break;
@@ -593,8 +598,11 @@ function updateSubtitles(preferredId) {
   let selected = tracks.findIndex((track) => (preferredId === undefined ? track.active : track.id === preferredId));
   function label() {
     const track = tracks[selected];
-    button.textContent =
-      'Subtitles: ' + (track ? track.label || track.language || 'Track ' + (selected + 1) : 'Off') + ' ›';
+    button.innerHTML =
+      'Subtitles: ' +
+      escapeHtml(track ? track.label || track.language || 'Track ' + (selected + 1) : 'Off') +
+      ' ' +
+      ICONS.chevronRight;
   }
   label();
   button.onclick = () => {
@@ -783,7 +791,6 @@ function startPlayer() {
   const overlaySettings = getSettings();
   ui.setOverlayVisibility({
     watermark: overlaySettings.showWatermark !== false,
-    badge: overlaySettings.showResolutionBadge !== false,
   });
 
   ui.setAutoCloseCallback(() => {
@@ -798,7 +805,6 @@ function startPlayer() {
   });
   ui.setResolutionCallback((height) => {
     player.selectResolution(height);
-    updateResolutionBadge(height || player.getActiveHeight());
   });
 
   ui.setAudioCallback((id) => {
@@ -883,7 +889,7 @@ function startPlayer() {
 
   addCleanupListener(videoEl, 'play', () => {
     let btn = document.getElementById('playpause-button');
-    if (btn) btn.innerHTML = '&#10073;&#10073;';
+    if (btn) btn.innerHTML = ICONS.pause;
   });
   addCleanupListener(document, 'visibilitychange', () => {
     if (document.hidden) rememberMovie();
@@ -891,7 +897,7 @@ function startPlayer() {
   addCleanupListener(videoEl, 'pause', () => {
     rememberMovie();
     let btn = document.getElementById('playpause-button');
-    if (btn) btn.innerHTML = '&#9654;';
+    if (btn) btn.innerHTML = ICONS.play;
   });
 
   addCleanupListener(document, 'fullscreenchange', () => {
@@ -920,8 +926,7 @@ function startPlayer() {
     }
   }, 500);
 
-  player.onTrackChange(({ height, bandwidth }) => {
-    updateResolutionBadge(height, bandwidth);
+  player.onTrackChange(() => {
     ui.setSelectedAudio(player.getActiveAudioId());
   });
 
@@ -1090,37 +1095,93 @@ function forcePaint() {
 let movie = null;
 let movieTimer = null;
 let titleTimer = null;
+// Netflix/YouTube-style seek: consecutive quick seeks escalate 10s → 30s → 60s → 120s.
+const SEEK_STEPS = [10, 30, 60, 120];
+let seekStepIndex = 0;
+let seekLastAt = 0;
+let seekOverlayTimer = null;
 
-function hideMovieControls() {
+function clearMovieTimer() {
   clearInterval(movieTimer);
   movieTimer = null;
+}
+
+function hideMovieControls() {
+  clearMovieTimer();
+  seekStepIndex = 0;
+  seekLastAt = 0;
+  clearTimeout(seekOverlayTimer);
+  seekOverlayTimer = null;
+  const overlay = document.getElementById('seek-overlay');
+  if (overlay) overlay.classList.add('hidden');
   document.getElementById('movie-controls').classList.add('hidden');
 }
 
 function movieClock(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return '--:--';
   const hours = Math.floor(seconds / 3600);
-  const two = (n) => ('0' + Math.floor(n % 60)).slice(-2);
-  return (hours ? hours + ':' : '') + two(seconds / 60) + ':' + two(seconds);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const secs = Math.floor(seconds % 60);
+  const two = (n) => ('0' + n).slice(-2);
+  return (hours ? hours + ':' : '') + two(minutes) + ':' + two(secs);
 }
 
 function showMovieControls() {
-  hideMovieControls();
+  // Re-showing the bar must not reset the seek streak or hide the overlay —
+  // the pill from the last seek plays out while the bar re-appears.
+  clearMovieTimer();
   if (!movie || ui.isSidebarOpen() || ui.isRightSidebarOpen()) return;
   const until = Date.now() + 5000;
   function update() {
     const state = player.moviePosition();
     if (!state || (!state.paused && Date.now() >= until)) return hideMovieControls();
     const { time, duration, paused } = state;
-    document.getElementById('movie-time').textContent = movieClock(time) + ' / ' + movieClock(duration);
+    document.getElementById('movie-time').textContent = movieClock(time);
+    const remaining = Math.max(0, duration - time);
+    document.getElementById('movie-remaining').textContent = duration > 0 ? '− ' + movieClock(remaining) : '';
     const percent = duration > 0 ? Math.max(0, Math.min(100, (100 * time) / duration)) : 0;
     document.getElementById('movie-progress').style.width = percent + '%';
+    document.getElementById('movie-thumb').style.left = percent + '%';
     document.getElementById('movie-toggle').textContent = paused ? 'OK · Play' : 'OK · Pause';
   }
   document.getElementById('movie-title').textContent = [movie.name, movie.provider].filter(Boolean).join(' · ');
   document.getElementById('movie-controls').classList.remove('hidden');
   movieTimer = setInterval(update, 500);
   update();
+}
+
+function movieSeek(direction) {
+  const now = Date.now();
+  if (now - seekLastAt > 1500) seekStepIndex = 0;
+  const step = SEEK_STEPS[seekStepIndex];
+  const failed = () => ui.showTransientNotice('Seeking is unavailable for this stream.');
+  const ok = player.seekMovie(direction * step, failed);
+  if (!ok) {
+    seekStepIndex = 0;
+    seekLastAt = 0;
+    return;
+  }
+  seekLastAt = now;
+  seekStepIndex = Math.min(seekStepIndex + 1, SEEK_STEPS.length - 1);
+  movieSeekOverlay(direction, step);
+  showMovieControls();
+}
+
+function movieSeekOverlay(direction, step) {
+  const overlay = document.getElementById('seek-overlay');
+  const arrow = document.getElementById('seek-overlay-arrow');
+  const label = document.getElementById('seek-overlay-step');
+  if (!overlay || !arrow || !label) return;
+  arrow.innerHTML = direction < 0 ? ICONS.rewind : ICONS.fastForward;
+  label.textContent = (direction < 0 ? '− ' : '+ ') + step + 's';
+  overlay.classList.remove('hidden');
+  overlay.classList.remove('seek-pop');
+  void overlay.offsetWidth;
+  overlay.classList.add('seek-pop');
+  clearTimeout(seekOverlayTimer);
+  seekOverlayTimer = setTimeout(() => {
+    if (overlay) overlay.classList.add('hidden');
+  }, 1500);
 }
 
 let autoDiscovery = null;
@@ -1165,7 +1226,7 @@ async function handleChannelSelect(channel, source, alternatives, backups) {
   if (hub && channel.catalogItem) {
     const sourceButton = document.getElementById('atlas-sources-btn');
     sourceButton.classList.remove('hidden');
-    sourceButton.textContent = 'Sources: ' + channel.provider + ' ›';
+    sourceButton.innerHTML = 'Sources: ' + escapeHtml(channel.provider || '') + ' ' + ICONS.chevronRight;
     sourceButton.onclick = () => leavePlayback(true);
   }
   const favorite = document.getElementById('station-save-btn');
@@ -1173,11 +1234,11 @@ async function handleChannelSelect(channel, source, alternatives, backups) {
   favorite.onclick = null;
   if (hub && channel.station) {
     const ref = stationItem(channel);
-    const label = () => (hub.favorites.find(ref) ? '✓ In My List' : '+ My List');
-    favorite.textContent = label();
+    const label = () => (hub.favorites.find(ref) ? ICONS.check + ' In My List' : '+ My List');
+    favorite.innerHTML = label();
     favorite.onclick = () => {
       if (!hub.favorites.update(ref, !!hub.favorites.find(ref))) return ui.showTransientNotice('Storage full.');
-      favorite.textContent = label();
+      favorite.innerHTML = label();
     };
   }
   document.getElementById('refresh-channels-btn').classList.toggle('hidden', !!hub);
@@ -1317,52 +1378,7 @@ async function handleChannelSelect(channel, source, alternatives, backups) {
   const p = player.getPlayer();
   if (p) {
     ui.setResolutions(player.getResolutions());
-    const height = player.getActiveHeight();
-    if (height) updateResolutionBadge(height);
   }
-}
-
-const labelMap = [
-  [480, 'SD'],
-  [720, 'HD'],
-  [1080, 'FHD'],
-  [1440, '2K'],
-  [2160, '4K'],
-];
-
-function getResolutionLabel(height) {
-  if (!height) return 'Auto';
-  for (const [max, label] of labelMap) {
-    if (height <= max) return label;
-  }
-  return '8K';
-}
-
-function formatBandwidth(bps) {
-  if (!bps || bps <= 0) return '';
-  const mbps = (bps / 1000000).toFixed(1);
-  return ' \u2022 ' + mbps + ' Mbps';
-}
-
-function channelTypeTag(channel) {
-  if (!channel || !channel.url) return '';
-  const ext = channel.url.split('?')[0].split('.').pop().trim().toUpperCase();
-  if (!ext || ext.length > 5 || ext.includes('/')) return '';
-  return ' \u2022 ' + ext;
-}
-
-function updateResolutionBadge(height, bandwidth) {
-  const el = document.getElementById('resolution-badge');
-  if (!el) return;
-  if (getSettings().showResolutionBadge === false) {
-    el.classList.add('hidden');
-    return;
-  }
-  const label = getResolutionLabel(height);
-  const bw = bandwidth || player.getActiveBandwidth();
-  const type = channelTypeTag(channels[currentIndex]);
-  el.textContent = label + formatBandwidth(bw) + type;
-  el.classList.remove('hidden');
 }
 
 let progressActive = false;
@@ -1767,9 +1783,7 @@ function handleRemoteAction(action, value) {
   // Only intercept full-screen movie controls, never menu navigation or live TV.
   if (movie) {
     if (['left', 'right', 'rewind', 'forward'].includes(action)) {
-      const failed = () => ui.showTransientNotice('Seeking is unavailable for this stream.');
-      if (!player.seekMovie(action === 'left' || action === 'rewind' ? -10 : 10, failed)) failed();
-      showMovieControls();
+      movieSeek(action === 'left' || action === 'rewind' ? -1 : 1);
       return;
     }
     if (action === 'select') action = 'playpause';

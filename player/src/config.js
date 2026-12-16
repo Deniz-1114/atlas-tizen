@@ -11,7 +11,6 @@ const settingsDefaults = {
   autoRefreshPlaylist: true,
   channelSort: 'provider',
   showWatermark: true,
-  showResolutionBadge: true,
   // Desktop test relay (branch-only, never shipped): base URL + per-channel
   // opt-ins keyed by channel URL.
   proxyUrl: 'https://localhost:5001',

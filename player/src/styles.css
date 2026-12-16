@@ -884,25 +884,6 @@ body {
   flex-shrink: 0;
 }
 
-/* Resolution badge (top-right corner) */
-.resolution-badge {
-  position: absolute;
-  top: calc(20px * var(--tv-scale));
-  right: calc(20px * var(--tv-scale));
-  padding: 5px 14px;
-  font-size: calc(14px * var(--tv-scale));
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.78);
-  background: var(--atlas-glass);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 999px;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  z-index: 40;
-  pointer-events: none;
-}
-
 /* Status/error pill — same bottom-center home as the buffering pill */
 .error {
   position: absolute;
@@ -2119,50 +2100,162 @@ body {
 #movie-controls {
   position: absolute;
   bottom: 6%;
-  left: 12%;
-  right: 12%;
+  left: 8%;
+  right: 8%;
   z-index: 5;
-  background: rgba(10, 16, 29, 0.95);
-  border: 1px solid var(--atlas-border);
-  border-radius: 1vw;
-  padding: 1.5vw 2vw;
+  background: rgba(10, 16, 29, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1.4vw;
+  padding: 1.7vw 2.2vw 1.9vw;
   color: var(--atlas-text);
   font-size: 1.55vw;
   pointer-events: none;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 1.6vw 4.5vw rgba(0, 0, 0, 0.55);
+  animation: movieBarIn 0.28s var(--atlas-ease) both;
+}
+@keyframes movieBarIn {
+  from {
+    opacity: 0;
+    transform: translateY(1.4vw);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .movie-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
+.movie-head {
+  gap: 2vw;
+}
 #movie-title {
+  font-size: 1.45vw;
+  font-weight: 700;
+  letter-spacing: 0.015em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+.movie-time-block {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 1.1vw;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  white-space: nowrap;
 }
 #movie-time {
-  flex: none;
-  margin-left: 1em;
-  font-variant-numeric: tabular-nums;
+  font-size: 1.35vw;
+  color: var(--atlas-text);
+}
+#movie-remaining {
+  font-size: 1.25vw;
+  color: var(--atlas-muted);
 }
 .movie-track {
-  margin: 1vw 0;
-  background: var(--atlas-border);
-  height: 0.42vw;
+  position: relative;
+  margin: 1.35vw 0;
+  background: var(--atlas-highest);
+  height: 0.78vw;
   border-radius: 1vw;
-  overflow: hidden;
 }
 #movie-progress {
   height: 100%;
   background: var(--atlas-accent);
+  border-radius: 1vw;
+  transition: width 0.45s var(--atlas-ease);
+}
+#movie-thumb {
+  position: absolute;
+  top: 50%;
+  width: 1.65vw;
+  height: 1.65vw;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 0.34vw var(--atlas-accent),
+    0 0.35vw 1.2vw rgba(0, 0, 0, 0.55);
+  transform: translate(-50%, -50%);
+  transition: left 0.45s var(--atlas-ease);
 }
 .movie-keys {
   color: var(--atlas-muted);
-  font-size: 1.35vw;
+  font-size: 1.3vw;
+  letter-spacing: 0.03em;
+}
+.movie-keys span {
+  letter-spacing: 0.04em;
 }
 #movie-toggle {
   color: var(--atlas-accent);
-  font-weight: 700;
+  font-weight: 800;
+  text-shadow: 0 0 1.2vw rgba(245, 152, 121, 0.35);
+}
+/* Centered seek pill — Netflix/YouTube-style feedback while time is jumped */
+#seek-overlay {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 1.5vw;
+  padding: 2vw 3.4vw;
+  background: rgba(8, 12, 22, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 2.2vw;
+  color: var(--atlas-text);
+  pointer-events: none;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 2vw 5vw rgba(0, 0, 0, 0.55);
+}
+#seek-overlay.hidden {
+  display: none;
+}
+#seek-overlay-arrow {
+  font-size: 3.6vw;
+  line-height: 1;
+}
+#seek-overlay-step {
+  font-size: 3.4vw;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  min-width: 8.5vw;
+  text-align: center;
+}
+#seek-overlay.seek-pop {
+  animation: seekPop 0.34s var(--atlas-ease) both;
+}
+@keyframes seekPop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #movie-controls,
+  #seek-overlay.seek-pop {
+    animation: none;
+  }
+  #movie-progress,
+  #movie-thumb {
+    transition: none;
+  }
 }
 
 .select-grid.source-types {
@@ -2173,4 +2266,111 @@ body {
 }
 #pl-add-server-status {
   margin-top: 12px;
+}
+
+/* === Vector icons (svg replaces emoji glyphs) === */
+.wn-icon svg {
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: middle;
+}
+
+/* Sidebar search row */
+.group-item .group-name {
+  display: flex;
+  align-items: center;
+  gap: calc(12px * var(--tv-scale));
+}
+.group-item .group-name svg {
+  width: 1.05em;
+  height: 1.05em;
+  flex: none;
+}
+.group-item .group-name .group-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Settings nav + card icons */
+.nav-item .nav-icon svg {
+  width: 1.1em;
+  height: 1.1em;
+  display: block;
+}
+.card-header .card-icon svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* Now playing play/pause button */
+.playpause-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8px * var(--tv-scale));
+}
+.playpause-button svg {
+  width: 1.05em;
+  height: 1.05em;
+  display: block;
+}
+.playpause-button:hover svg {
+  transform: scale(1.08);
+}
+.playpause-button svg {
+  transition: transform 0.18s var(--atlas-ease);
+}
+
+/* Right sidebar buttons with leading icons */
+.right-sidebar-btn svg {
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.16em;
+  margin-right: calc(7px * var(--tv-scale));
+  flex: none;
+}
+.right-sidebar-btn.dropdown-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(8px * var(--tv-scale));
+}
+.right-sidebar-btn.dropdown-header svg {
+  margin-right: 0;
+}
+#atlas-sources button svg {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.16em;
+  margin-right: calc(6px * var(--tv-scale));
+  flex: none;
+}
+#atlas-sources button small {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.72em;
+  color: var(--atlas-muted);
+}
+
+/* Seek pill arrows */
+#seek-overlay-arrow {
+  display: inline-flex;
+  align-items: center;
+}
+#seek-overlay-arrow svg {
+  width: 1em;
+  height: 1em;
+  display: block;
+}
+
+/* Playlist indicator + selected badge icons */
+.settings-page .playlist-indicator svg {
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.12em;
+}
+.settings-page .selected-badge svg {
+  width: 1.1em;
+  height: 1.1em;
 }
