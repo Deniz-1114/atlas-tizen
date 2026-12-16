@@ -20,6 +20,7 @@ import {
   YOUTUBE_PAGE_SIZE,
   videoMeta,
   agoText,
+  cardMeta,
   normalizeVideos,
   parseChannelBody,
   parseSubscriptions,
@@ -123,7 +124,11 @@ export function createHub(base, entries, actions, session = null) {
     const image = node(parent, 'img', cls);
     image.alt = '';
     image.decoding = 'async';
-    image.onerror = () => image.remove();
+    image.onerror = () => {
+      image.remove();
+      parent.classList.remove('has-poster');
+    };
+    parent.classList.add('has-poster');
     if (observer && cls !== 'hub-bg') {
       image.dataset.src = src;
       observer.observe(image);
@@ -391,7 +396,7 @@ export function createHub(base, entries, actions, session = null) {
   }
 
   function ytSubNav(view) {
-    const add = line('');
+    const add = line('', 'hub-sub-nav');
     for (const kind of YOUTUBE_KINDS) {
       const button = add(kind.label, () => {
         if (view !== kind.id) go({ name: 'YouTube', view: kind.id, r: 0, c: 0 }, true);
@@ -408,11 +413,12 @@ export function createHub(base, entries, actions, session = null) {
     const b = add(
       '',
       () => go({ name: 'YouTube', view: 'video', video, r: 0, c: 0, channelFollowed: !!channelFollowed }),
-      'hub-card',
+      'hub-card hub-yt-card',
     );
-    const frame = node(b, 'div', 'hub-frame');
+    const frame = node(b, 'div', 'hub-frame hub-yt-frame');
     node(frame, 'span', '', video.title);
     art(frame, video.thumbnail, 'hub-poster');
+    if (video.duration) node(frame, 'i', 'hub-duration', video.duration);
     node(b, 'strong', '', video.title);
     node(b, 'small', '', meta || videoMeta(video));
   }
@@ -435,13 +441,13 @@ export function createHub(base, entries, actions, session = null) {
     const b = add(
       '',
       () => go({ name: 'YouTube', view: 'channel', channel, following: !!following, r: 0, c: 0 }),
-      'hub-card',
+      'hub-card hub-yt-card',
     );
-    const frame = node(b, 'div', 'hub-frame');
+    const frame = node(b, 'div', 'hub-frame hub-yt-frame hub-yt-avatar');
     node(frame, 'span', '', channel.name);
-    art(frame, channel.thumbnail, 'hub-poster');
+    art(frame, channel.thumbnail, 'hub-poster hub-yt-avatar');
     node(b, 'strong', '', channel.name);
-    node(b, 'small', '', 'Channel');
+    node(b, 'small', '', following ? 'Following' : 'Channel');
   }
 
   function ytChannelGrid(channels, following) {
@@ -523,7 +529,7 @@ export function createHub(base, entries, actions, session = null) {
         loaded.items,
         view === 'history'
           ? (video) => (video.watched_at ? 'Watched ' + agoText(video.watched_at) : videoMeta(video))
-          : null,
+          : cardMeta,
       );
   }
 
@@ -538,7 +544,7 @@ export function createHub(base, entries, actions, session = null) {
       const query = input.value.trim();
       if (query) {
         input.blur();
-        go({ name: 'YouTube', view: 'search', q: query, r: 1, c: 0 });
+        go({ name: 'YouTube', view: 'search', q: query, r: 1, c: 0 }, true);
       }
     };
     input.onclick = () => {
@@ -556,7 +562,7 @@ export function createHub(base, entries, actions, session = null) {
       } else if (e.key === 'ArrowDown' || e.keyCode === 40) {
         e.preventDefault();
         input.blur();
-        focus(1, 0);
+        focus(2, 0);
       }
     };
     const button = node(row, 'button', 'hub-action', 'Search');
@@ -577,12 +583,17 @@ export function createHub(base, entries, actions, session = null) {
     } catch {
       results = null;
     }
-    if (ticket !== epoch || !results) return;
+    if (ticket !== epoch) return;
+    if (!results) {
+      node(body, 'p', 'hub-note', 'Could not load search results for "' + q + '". Check the server or try again.');
+      line('')('Retry', show);
+      return;
+    }
     if (!results.length) {
       node(body, 'p', 'hub-note', 'No results for "' + q + '".');
       return;
     }
-    ytGrid(results);
+    ytGrid(results, cardMeta);
   }
 
   async function contentYouTubeChannel(ticket) {

@@ -8,6 +8,8 @@ import {
   parseChannelBody,
   parseSubscriptions,
   videoMeta,
+  publishedLabel,
+  cardMeta,
   sortVideos,
   filterVideos,
   agoText,
@@ -210,5 +212,37 @@ describe('agoText', () => {
   it('returns an empty string for invalid timestamps', () => {
     expect(agoText('not-a-date')).toBe('');
     expect(agoText('')).toBe('');
+  });
+});
+
+describe('publishedLabel', () => {
+  it('prefers a valid published_at over the server-provided text', () => {
+    const recent = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+    expect(publishedLabel({ published_at: recent, published_text: '2 minutes ago' })).toBe('2m ago');
+  });
+
+  it('falls back to published_text when there is no usable timestamp', () => {
+    expect(publishedLabel({ published_at: '', published_text: '4 years ago' })).toBe('4 years ago');
+    expect(publishedLabel({ published_at: 'not-a-date', published_text: '4 years ago' })).toBe('4 years ago');
+  });
+
+  it('returns an empty string when neither source is usable', () => {
+    expect(publishedLabel({ published_text: '' })).toBe('');
+    expect(publishedLabel(null)).toBe('');
+  });
+});
+
+describe('cardMeta', () => {
+  it('joins the channel and the published label', () => {
+    const recent = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+    expect(cardMeta({ channel: 'Rick Astley', published_at: recent })).toBe('Rick Astley · 2m ago');
+    expect(cardMeta({ channel: 'Rick Astley', published_at: '', published_text: '4 years ago' })).toBe(
+      'Rick Astley · 4 years ago',
+    );
+  });
+
+  it('returns empty string when neither part exists', () => {
+    expect(cardMeta({ channel: '' })).toBe('');
+    expect(cardMeta(null)).toBe('');
   });
 });

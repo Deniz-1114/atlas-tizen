@@ -78,6 +78,26 @@ export function videoMeta(video) {
   return [video.channel, video.duration].filter(Boolean).join(' · ');
 }
 
+// Published-date label for cards: prefer a valid published_at (same rule as
+// the server — web renders the relative time, not the raw timestamp) and
+// fall back to the server-provided label.
+export function publishedLabel(video) {
+  if (!video) return '';
+  const at = text(video.published_at);
+  if (at) {
+    const t = new Date(at).getTime();
+    if (Number.isFinite(t) && new Date(t).getUTCFullYear() >= 1970) return agoText(at);
+  }
+  return text(video.published_text);
+}
+
+// Card meta line: channel and published/relative label, like the server's
+// YouTube cards (channel + published label; channel link on web).
+export function cardMeta(video) {
+  if (!video) return '';
+  return [text(video.channel), publishedLabel(video)].filter(Boolean).join(' · ');
+}
+
 export function sortVideos(videos, by) {
   const list = videos.slice();
   if (by === 'oldest') {

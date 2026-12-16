@@ -4,19 +4,23 @@
   box-sizing: border-box;
 }
 :root {
-  /* Atlas Android: dark theme, coral palette. */
-  --atlas-background: #0a101d;
-  --atlas-surface: #10192b;
-  --atlas-raised: #1a263b;
-  --atlas-border: #34445d;
+  /* Atlas — cinematic dark streaming palette (coral brand accent). */
+  --atlas-background: #070c16;
+  --atlas-surface: #0e1626;
+  --atlas-raised: #17233a;
+  --atlas-highest: #1e2d49;
+  --atlas-border: #233149;
   --atlas-accent: #f59879;
+  --atlas-accent-soft: rgba(245, 152, 121, 0.14);
   --atlas-on-accent: #17120f;
   --atlas-text: #f8fafc;
-  --atlas-muted: #b1bdcc;
+  --atlas-muted: #a7b7cc;
   --atlas-success: #34d399;
   --atlas-error: #ef6b6b;
   --atlas-sky: #7dd3fc;
   --atlas-gold: #f8b477;
+  --atlas-glass: rgba(8, 13, 24, 0.78);
+  --atlas-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --tv-scale: 1;
   --space-xs: 8px;
   --space-sm: 12px;
@@ -41,6 +45,7 @@ body {
   font-size: calc(26px * var(--tv-scale));
   user-select: none;
   -webkit-user-select: none;
+  -webkit-font-smoothing: antialiased;
 }
 
 #app {
@@ -48,6 +53,9 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  background:
+    radial-gradient(ellipse 72% 46% at 50% -12%, rgba(245, 152, 121, 0.085), transparent 72%),
+    radial-gradient(ellipse 120% 80% at 50% 115%, rgba(31, 47, 74, 0.55), transparent 70%), var(--atlas-background);
 }
 
 #app.fullscreen .now-playing {
@@ -97,19 +105,22 @@ body {
   cursor: auto;
 }
 
-/* Sidebar */
+/* Sidebar — glass panel, frosted and lifted off the picture */
 .sidebar {
   position: fixed;
   top: 0;
   left: 0;
   bottom: 0;
   width: calc(480px * var(--tv-scale));
-  background: rgba(16, 25, 43, 0.95);
+  background: var(--atlas-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   display: flex;
   flex-direction: column;
-  transition: transform 0.25s ease;
+  transition: transform 0.28s var(--atlas-ease);
   z-index: 50;
-  box-shadow: 2px 0 20px rgba(0, 0, 0, 0.7);
+  box-shadow: 2px 0 30px rgba(0, 0, 0, 0.55);
+  border-right: 1px solid var(--atlas-border);
 }
 
 .sidebar.closed {
@@ -120,8 +131,8 @@ body {
   display: flex;
   align-items: center;
   padding: calc(20px * var(--tv-scale)) calc(28px * var(--tv-scale));
-  background: var(--atlas-surface);
-  border-bottom: 1px solid var(--atlas-border);
+  background: transparent;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 /* No flex gap: unsupported on Tizen's Chromium — explicit sibling margin */
 .sidebar-header > * + * {
@@ -134,10 +145,11 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: calc(26px * var(--tv-scale));
-  font-weight: 600;
+  font-size: calc(22px * var(--tv-scale));
+  font-weight: 700;
   color: var(--atlas-text);
-  letter-spacing: 1px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .logo {
@@ -178,25 +190,30 @@ body {
 .channel-item {
   display: flex;
   align-items: center;
-  padding: calc(18px * var(--tv-scale)) calc(28px * var(--tv-scale));
-  margin: calc(4px * var(--tv-scale)) calc(12px * var(--tv-scale));
+  padding: calc(14px * var(--tv-scale)) calc(16px * var(--tv-scale));
+  margin: calc(3px * var(--tv-scale)) calc(12px * var(--tv-scale));
   border-radius: calc(12px * var(--tv-scale));
   cursor: pointer;
+  border: 1px solid transparent;
   transition:
     background 0.18s ease,
-    box-shadow 0.18s ease;
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
 }
 
 .channel-item:hover,
 .channel-item.focused {
   background: var(--atlas-raised);
+  border-color: rgba(245, 152, 121, 0.35);
   box-shadow: inset 4px 0 0 var(--atlas-accent);
 }
 
 .channel-item.focused {
+  border-color: var(--atlas-accent);
   box-shadow:
     inset 4px 0 0 var(--atlas-accent),
-    inset 0 0 0 calc(2px * var(--tv-scale)) var(--atlas-text);
+    0 0 0 calc(2px * var(--tv-scale)) rgba(245, 152, 121, 0.55),
+    0 6px 18px rgba(0, 0, 0, 0.35);
 }
 
 .channel-item.focused .channel-name {
@@ -209,7 +226,8 @@ body {
 }
 
 .channel-item.active {
-  background: rgba(245, 152, 121, 0.22);
+  background: var(--atlas-accent-soft);
+  border-color: rgba(245, 152, 121, 0.45);
   box-shadow: inset 4px 0 0 var(--atlas-accent);
 }
 
@@ -389,7 +407,7 @@ body {
 .player-container {
   flex: 1;
   position: relative;
-  background: var(--atlas-background);
+  background: radial-gradient(80% 70% at 50% 44%, rgba(245, 152, 121, 0.055), transparent 70%), #04070e;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -402,11 +420,12 @@ body {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: calc(180px * var(--tv-scale));
-  height: calc(180px * var(--tv-scale));
+  width: calc(200px * var(--tv-scale));
+  height: calc(200px * var(--tv-scale));
   transform: translate(-50%, -50%);
   background: url('/atlas.png') center / contain no-repeat;
-  opacity: 0.12;
+  opacity: 0.13;
+  filter: drop-shadow(0 0 42px rgba(245, 152, 121, 0.35));
   pointer-events: none;
 }
 
@@ -558,10 +577,14 @@ body {
 .buffering-indicator {
   display: flex;
   align-items: center;
-  background: rgba(0, 0, 0, 0.7);
+  background: var(--atlas-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   padding: calc(14px * var(--tv-scale)) calc(28px * var(--tv-scale));
-  border-radius: calc(28px * var(--tv-scale));
+  border-radius: calc(30px * var(--tv-scale));
   font-size: calc(23px * var(--tv-scale));
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
 }
 .buffering-indicator > * + * {
   margin-left: 12px;
@@ -574,9 +597,10 @@ body {
 
 .buffering-hint {
   margin-bottom: calc(10px * var(--tv-scale));
-  background: rgba(0, 0, 0, 0.7);
+  background: var(--atlas-glass);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   padding: calc(10px * var(--tv-scale)) calc(22px * var(--tv-scale));
-  border-radius: calc(20px * var(--tv-scale));
+  border-radius: calc(22px * var(--tv-scale));
   color: var(--atlas-muted);
   font-size: calc(18px * var(--tv-scale));
   text-align: center;
@@ -597,18 +621,26 @@ body {
 /* Play/Pause button in now playing bar */
 .playpause-button {
   margin-left: auto;
-  background: var(--atlas-surface);
+  background: rgba(245, 152, 121, 0.14);
   color: var(--atlas-text);
-  border: 1px solid var(--atlas-border);
-  border-radius: calc(6px * var(--tv-scale));
-  padding: calc(10px * var(--tv-scale)) calc(18px * var(--tv-scale));
-  font-size: calc(18px * var(--tv-scale));
+  border: 1px solid rgba(245, 152, 121, 0.45);
+  border-radius: 999px;
+  padding: calc(10px * var(--tv-scale)) calc(22px * var(--tv-scale));
+  font-size: calc(17px * var(--tv-scale));
+  font-weight: 650;
+  letter-spacing: 0.05em;
   cursor: pointer;
   line-height: 1;
+  transition:
+    background 0.18s ease,
+    transform 0.18s var(--atlas-ease),
+    box-shadow 0.18s ease;
 }
 
 .playpause-button:hover {
-  background: rgba(245, 152, 121, 0.15);
+  background: rgba(245, 152, 121, 0.28);
+  box-shadow: 0 0 18px rgba(245, 152, 121, 0.28);
+  transform: translateY(-1px);
 }
 
 /* Play/Pause status overlay (shown when paused) */
@@ -622,6 +654,19 @@ body {
   justify-content: center;
   z-index: 40;
   pointer-events: none;
+  animation: playStateIn 0.3s var(--atlas-ease);
+}
+
+@keyframes playStateIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.86);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
 }
 
 .play-state-icon {
@@ -647,12 +692,15 @@ body {
   top: 0;
   bottom: 0;
   width: calc(400px * var(--tv-scale));
-  background: rgba(16, 25, 43, 0.95);
+  background: var(--atlas-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   display: flex;
   flex-direction: column;
   z-index: 55;
-  transition: transform 0.25s ease;
-  box-shadow: -2px 0 20px rgba(0, 0, 0, 0.7);
+  transition: transform 0.28s var(--atlas-ease);
+  box-shadow: -2px 0 30px rgba(0, 0, 0, 0.55);
+  border-left: 1px solid var(--atlas-border);
 }
 
 .right-sidebar.closed {
@@ -661,15 +709,16 @@ body {
 
 .right-sidebar-header {
   padding: calc(22px * var(--tv-scale)) calc(28px * var(--tv-scale));
-  background: var(--atlas-surface);
-  border-bottom: 1px solid var(--atlas-border);
+  background: transparent;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .right-sidebar-title {
-  font-size: calc(24px * var(--tv-scale));
-  font-weight: 700;
-  color: var(--atlas-accent);
-  letter-spacing: 1px;
+  font-size: calc(20px * var(--tv-scale));
+  font-weight: 800;
+  color: var(--atlas-text);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .right-sidebar-content {
@@ -696,26 +745,30 @@ body {
 }
 
 .resolution-item-right {
-  padding: calc(14px * var(--tv-scale)) calc(28px * var(--tv-scale));
+  padding: calc(13px * var(--tv-scale)) calc(18px * var(--tv-scale));
   margin: calc(4px * var(--tv-scale)) calc(12px * var(--tv-scale));
   border-radius: calc(12px * var(--tv-scale));
+  border: 1px solid transparent;
   font-size: calc(20px * var(--tv-scale));
   cursor: pointer;
   transition:
     background 0.18s ease,
-    box-shadow 0.18s ease;
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
 }
 
 .resolution-item-right:hover,
 .resolution-item-right.focused {
   background: var(--atlas-raised);
+  border-color: rgba(245, 152, 121, 0.35);
   box-shadow: inset 4px 0 0 var(--atlas-accent);
 }
 
 .resolution-item-right.focused {
+  border-color: var(--atlas-accent);
   box-shadow:
     inset 4px 0 0 var(--atlas-accent),
-    inset 0 0 0 calc(2px * var(--tv-scale)) var(--atlas-text);
+    0 0 0 calc(2px * var(--tv-scale)) rgba(245, 152, 121, 0.5);
 }
 
 .resolution-item-right.active {
@@ -726,31 +779,35 @@ body {
 .right-sidebar-btn {
   display: block;
   width: calc(100% - calc(24px * var(--tv-scale)));
-  padding: calc(16px * var(--tv-scale)) calc(28px * var(--tv-scale));
+  padding: calc(15px * var(--tv-scale)) calc(18px * var(--tv-scale));
   margin: calc(4px * var(--tv-scale)) calc(12px * var(--tv-scale));
-  border-radius: calc(14px * var(--tv-scale));
-  font-size: calc(20px * var(--tv-scale));
+  border-radius: calc(13px * var(--tv-scale));
+  border: 1px solid transparent;
+  font-size: calc(19px * var(--tv-scale));
   text-align: left;
   background: none;
   color: var(--atlas-muted);
-  border: none;
   cursor: pointer;
   transition:
     background 0.18s ease,
-    box-shadow 0.18s ease;
+    box-shadow 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease;
 }
 
 .right-sidebar-btn:hover,
 .right-sidebar-btn.focused {
   background: var(--atlas-raised);
+  border-color: rgba(245, 152, 121, 0.35);
   box-shadow: inset 4px 0 0 var(--atlas-accent);
   color: var(--atlas-text);
 }
 
 .right-sidebar-btn.focused {
+  border-color: var(--atlas-accent);
   box-shadow:
     inset 4px 0 0 var(--atlas-accent),
-    inset 0 0 0 calc(2px * var(--tv-scale)) var(--atlas-text);
+    0 0 0 calc(2px * var(--tv-scale)) rgba(245, 152, 121, 0.45);
 }
 
 /* Dropdown headers carry the section name + current pick; options indent */
@@ -766,20 +823,23 @@ body {
 /* Channel OSD (brief overlay when switching channels from remote) */
 .channel-osd {
   position: absolute;
-  bottom: calc(80px * var(--tv-scale));
+  bottom: calc(84px * var(--tv-scale));
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.85);
+  background: var(--atlas-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   padding: calc(16px * var(--tv-scale)) calc(36px * var(--tv-scale));
-  border-radius: calc(12px * var(--tv-scale));
+  border-radius: calc(16px * var(--tv-scale));
   font-size: calc(28px * var(--tv-scale));
-  font-weight: 700;
+  font-weight: 750;
   color: var(--atlas-text);
   z-index: 100;
   pointer-events: none;
   transition: opacity 0.3s ease;
   text-align: center;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.5);
 }
 
 .channel-osd.fade {
@@ -829,10 +889,16 @@ body {
   position: absolute;
   top: calc(20px * var(--tv-scale));
   right: calc(20px * var(--tv-scale));
-  padding: 4px 12px;
-  font-size: calc(15px * var(--tv-scale));
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.7);
+  padding: 5px 14px;
+  font-size: calc(14px * var(--tv-scale));
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.78);
+  background: var(--atlas-glass);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   z-index: 40;
   pointer-events: none;
 }
@@ -845,16 +911,19 @@ body {
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  background: rgba(0, 0, 0, 0.85);
+  background: rgba(18, 8, 12, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: calc(2px * var(--tv-scale)) solid var(--atlas-error);
   padding: calc(14px * var(--tv-scale)) calc(28px * var(--tv-scale));
-  border-radius: calc(28px * var(--tv-scale));
+  border-radius: calc(30px * var(--tv-scale));
   font-size: calc(20px * var(--tv-scale));
   font-weight: 500;
   color: var(--atlas-text);
   max-width: 86%;
   text-align: center;
   z-index: 40;
+  box-shadow: 0 10px 34px rgba(239, 107, 107, 0.22);
 }
 
 /* Brief overlay: never reserve a strip of the video for the title. */
@@ -864,12 +933,25 @@ body {
   left: 0;
   right: 0;
   z-index: 5;
-  height: calc(68px * var(--tv-scale));
-  background: var(--atlas-surface);
-  border-top: 1px solid var(--atlas-border);
+  height: calc(72px * var(--tv-scale));
+  background: var(--atlas-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   display: flex;
   align-items: center;
   padding: 0 calc(28px * var(--tv-scale));
+}
+
+/* Thin coral hairline on the top edge of the bar — subtle brand signal */
+.now-playing::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--atlas-accent), transparent);
+  opacity: 0.65;
 }
 .now-playing > * + * {
   margin-left: 16px;
@@ -893,7 +975,8 @@ body {
   left: 0;
   width: 100%;
   height: 100%;
-  background: var(--atlas-background);
+  background:
+    radial-gradient(ellipse 74% 50% at 50% 42%, rgba(245, 152, 121, 0.09), transparent 74%), var(--atlas-background);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1103,7 +1186,8 @@ body {
   z-index: 100;
   width: 100%;
   height: 100vh;
-  background: var(--atlas-background);
+  background:
+    radial-gradient(ellipse 68% 42% at 50% -10%, rgba(245, 152, 121, 0.07), transparent 72%), var(--atlas-background);
   overflow: hidden;
   font-size: calc(27px * var(--tv-scale));
 }
@@ -1114,7 +1198,7 @@ body {
   left: -192px;
   width: 576px;
   height: 576px;
-  background: radial-gradient(circle, rgba(245, 152, 121, 0.04) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(245, 152, 121, 0.07) 0%, transparent 70%);
   pointer-events: none;
 }
 
@@ -1180,12 +1264,16 @@ body {
   align-items: center;
   padding: calc(15px * var(--tv-scale)) calc(29px * var(--tv-scale));
   margin: calc(4px * var(--tv-scale)) calc(12px * var(--tv-scale));
-  border-radius: calc(12px * var(--tv-scale));
+  border-radius: calc(14px * var(--tv-scale));
   font-size: calc(21px * var(--tv-scale));
-  font-weight: 450;
+  font-weight: 500;
   color: var(--atlas-muted);
   cursor: pointer;
-  transition: all 0.15s;
+  transition:
+    background 0.18s var(--atlas-ease),
+    color 0.18s var(--atlas-ease),
+    box-shadow 0.18s var(--atlas-ease),
+    border-left-color 0.18s var(--atlas-ease);
   border-left: 4px solid transparent;
   height: calc(60px * var(--tv-scale));
   overflow: hidden;
@@ -1209,7 +1297,7 @@ body {
 
 .nav-item.active {
   color: var(--atlas-accent);
-  background: rgba(245, 152, 121, 0.06);
+  background: var(--atlas-accent-soft);
   border-left-color: var(--atlas-accent);
 }
 
@@ -1219,11 +1307,11 @@ body {
 
 .nav-item[data-focused] {
   color: var(--atlas-text);
-  background: rgba(245, 152, 121, 0.1);
+  background: rgba(245, 152, 121, 0.12);
   border-left-color: var(--atlas-accent);
   box-shadow:
-    inset 0 0 12px rgba(245, 152, 121, 0.15),
-    inset 0 0 0 calc(2px * var(--tv-scale)) var(--atlas-text);
+    inset 0 0 0 calc(2px * var(--tv-scale)) rgba(245, 152, 121, 0.6),
+    0 0 22px rgba(245, 152, 121, 0.18);
 }
 
 .nav-item:hover {
@@ -1244,10 +1332,11 @@ body {
 /* === Setting cards === */
 .setting-card {
   background: var(--atlas-surface);
-  border: 1px solid var(--atlas-border);
+  border: 1px solid rgba(255, 255, 255, 0.045);
   border-radius: calc(22px * var(--tv-scale));
   margin-bottom: calc(23px * var(--tv-scale));
   overflow: hidden;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
 }
 
 .card-header {
@@ -1323,33 +1412,40 @@ body {
   width: 100%;
   padding: calc(15px * var(--tv-scale)) calc(19px * var(--tv-scale));
   font-size: calc(21px * var(--tv-scale));
-  background: var(--atlas-background);
+  background: var(--atlas-highest);
   border: calc(2px * var(--tv-scale)) solid var(--atlas-border);
   border-radius: calc(14px * var(--tv-scale));
   color: var(--atlas-text);
   outline: none;
   transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
   font-family: inherit;
   caret-color: var(--atlas-accent);
 }
 
 .input-field:focus,
 .input-field[data-focused] {
-  border-color: var(--atlas-text);
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35);
+  border-color: var(--atlas-accent);
+  box-shadow:
+    0 0 0 3px rgba(245, 152, 121, 0.35),
+    0 6px 22px rgba(245, 152, 121, 0.12);
 }
 
 /* Buttons */
 .btn {
   padding: calc(15px * var(--tv-scale)) calc(31px * var(--tv-scale));
   font-size: calc(19px * var(--tv-scale));
-  font-weight: 590;
+  font-weight: 600;
   border: none;
-  border-radius: calc(14px * var(--tv-scale));
+  border-radius: 999px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s var(--atlas-ease),
+    border-color 0.18s ease;
   white-space: nowrap;
   min-height: calc(54px * var(--tv-scale));
   font-family: inherit;
@@ -1358,27 +1454,32 @@ body {
 .btn-primary {
   background: var(--atlas-accent);
   color: var(--atlas-on-accent);
+  box-shadow: 0 4px 18px rgba(245, 152, 121, 0.25);
 }
 
 .btn-primary[data-focused] {
   box-shadow:
-    0 0 19px rgba(245, 152, 121, 0.5),
+    0 6px 26px rgba(245, 152, 121, 0.45),
     0 0 0 calc(3px * var(--tv-scale)) var(--atlas-text);
+  transform: translateY(-1px);
 }
 
 .btn-primary:hover {
-  box-shadow: 0 0 15px rgba(245, 152, 121, 0.4);
+  box-shadow: 0 6px 26px rgba(245, 152, 121, 0.45);
 }
 
 .btn-secondary {
   background: rgba(255, 255, 255, 0.06);
-  color: var(--atlas-muted);
+  color: var(--atlas-text);
   border: 1px solid var(--atlas-border);
 }
 
 .btn-secondary[data-focused] {
-  border-color: var(--atlas-text);
-  box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.25);
+  border-color: var(--atlas-accent);
+  box-shadow:
+    0 0 0 calc(3px * var(--tv-scale)) rgba(245, 152, 121, 0.35),
+    0 4px 18px rgba(0, 0, 0, 0.3);
+  transform: translateY(-1px);
 }
 
 .btn-secondary:hover {
@@ -1800,10 +1901,10 @@ body {
   align-items: center;
   justify-content: center;
   z-index: 300;
-  background: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  animation: wnFadeIn 0.3s ease-out;
+  background: radial-gradient(ellipse 90% 70% at 50% 40%, rgba(10, 16, 29, 0.55), rgba(0, 0, 0, 0.82));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: wnFadeIn 0.28s ease-out;
 }
 
 .whats-new-modal.hidden {
@@ -1820,15 +1921,18 @@ body {
 }
 
 .whats-new-box {
-  background: var(--atlas-surface);
-  border: 1px solid var(--atlas-border);
-  border-radius: calc(24px * var(--tv-scale));
+  background: linear-gradient(165deg, rgba(245, 152, 121, 0.06), var(--atlas-surface) 38%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: calc(28px * var(--tv-scale));
   width: calc(600px * var(--tv-scale));
   max-width: 90vw;
   max-height: 80vh;
   display: flex;
   flex-direction: column;
-  animation: wnSlideUp 0.35s ease-out;
+  box-shadow:
+    0 26px 70px rgba(0, 0, 0, 0.6),
+    0 4px 14px rgba(0, 0, 0, 0.45);
+  animation: wnSlideUp 0.38s var(--atlas-ease);
 }
 
 @keyframes wnSlideUp {

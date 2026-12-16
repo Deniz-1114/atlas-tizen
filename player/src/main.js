@@ -161,6 +161,17 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.0.0',
+    sections: [
+      {
+        type: 'added',
+        items: [
+          'YouTube: Home, Subscriptions, For you, History and Watch Later feeds, search, channel pages and profiles, and per-video detail pages with a Watch Later toggle.',
+        ],
+      },
+    ],
+  },
+  {
     version: '3.0.0-alpha.7',
     sections: [
       {
@@ -640,7 +651,7 @@ async function playYouTube(video) {
     return;
   }
   if (!video.id) return;
-  const url = youtubeStreamUrl(hub.base, stream && stream.url);
+  const url = youtubeStreamUrl(hub.base, stream);
   if (!url) {
     hideProgress();
     ui.showTransientNotice('Could not resolve a playable stream for this video — it may be restricted.');
