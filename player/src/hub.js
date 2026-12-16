@@ -15,10 +15,20 @@ import {
 } from './catalog.js';
 import { fetchPlaylistEntry } from './utils.js';
 import { getSettings, getHiddenGroups } from './config.js';
+import {
+  YOUTUBE_KINDS,
+  YOUTUBE_PAGE_SIZE,
+  videoMeta,
+  agoText,
+  normalizeVideos,
+  parseChannelBody,
+  parseSubscriptions,
+} from './youtube.js';
 import './hub.css';
 
 const icons = {
   Home: 'M3 10L12 3L21 10V21H15V14H9V21H3Z',
+  YouTube: 'M4 5H20V19H4ZM9 8.6L16 12L9 15.4Z',
   Search: 'M16 16L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10',
   Movies: 'M3 5H21V20H3ZM3 10H21M7 5L10 10M14 5L17 10',
   Series: 'M2 6H22V19H2ZM8 22H16M9 10L15 13L9 16Z',
@@ -32,6 +42,7 @@ const icons = {
 const sections = [
   'Home',
   'Search',
+  'YouTube',
   'Live TV',
   'Movies',
   'Series',
@@ -69,10 +80,12 @@ export function createHub(base, entries, actions, session = null) {
   const searches = collection(scope, 'searches');
   const available = Object.keys(feeds).filter((k) => entries.some((e) => e.url === base + '/' + feeds[k]));
   const nav = sections.filter((k) => !feeds[k] || available.includes(k));
-  async function api(route, params) {
+  async function api(route, params, options, timeoutMs) {
     const ticket = epoch;
     try {
-      return session ? await session.request(route, params) : await catalogRequest(base, route, params);
+      return session
+        ? await session.request(route, params, options, timeoutMs)
+        : await catalogRequest(base, route, params, options || {}, timeoutMs);
     } catch (error) {
       if (session && error.status === 401 && visible() && ticket === epoch) actions.signOut(true);
       throw error;
@@ -165,9 +178,10 @@ export function createHub(base, entries, actions, session = null) {
     if (stack.length > 1) {
       stack.pop();
       show();
-    } else if (page.name !== 'Home') go({ name: 'Home' }, true);
-    else if (page.r !== -1) focus(-1, 0);
-    else actions.exit();
+    } else if (page.name === 'YouTube' || page.name === 'Home') {
+      if (page.r !== -1) focus(-1, Math.max(0, nav.indexOf(stack[0].name)));
+      else actions.exit();
+    } else go({ name: 'Home' }, true);
   }
   function line(label, cls = '') {
     if (label) node(body, 'h2', '', label);
@@ -340,9 +354,335 @@ export function createHub(base, entries, actions, session = null) {
     button.onclick = submit;
     rows.push([input, button]);
   }
+  // Local helper: POST a JSON body through the session-aware request path.
+  function ytPost(route, body) {
+    return api(
+      route,
+      {},
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+    );
+  }
+
+  function ytDelete(route, params) {
+    return api(route, params, { method: 'DELETE' });
+  }
+
+  function videoCardJson(video) {
+    return {
+      id: video.id,
+      title: video.title,
+      channel: video.channel,
+      channel_id: video.channel_id,
+      channel_thumbnail: video.channel_thumbnail,
+      thumbnail: video.thumbnail,
+      duration: video.duration,
+      published_at: video.published_at,
+      published_text: video.published_text,
+    };
+  }
+
+  function ytKindLabel(kind) {
+    const found = YOUTUBE_KINDS.find((k) => k.id === kind);
+    return found ? found.label : 'YouTube';
+  }
+
+  function ytSubNav(view) {
+    const add = line('');
+    for (const kind of YOUTUBE_KINDS) {
+      const button = add(kind.label, () => {
+        if (view !== kind.id) go({ name: 'YouTube', view: kind.id, r: 0, c: 0 }, true);
+      });
+      if (view === kind.id) button.classList.add('hub-active');
+    }
+    const search = add('Search', () => {
+      if (view !== 'search') go({ name: 'YouTube', view: 'search', r: 1, c: 0 });
+    });
+    if (view === 'search') search.classList.add('hub-active');
+  }
+
+  function ytCard(add, video, meta, channelFollowed) {
+    const b = add(
+      '',
+      () => go({ name: 'YouTube', view: 'video', video, r: 0, c: 0, channelFollowed: !!channelFollowed }),
+      'hub-card',
+    );
+    const frame = node(b, 'div', 'hub-frame');
+    node(frame, 'span', '', video.title);
+    art(frame, video.thumbnail, 'hub-poster');
+    node(b, 'strong', '', video.title);
+    node(b, 'small', '', meta || videoMeta(video));
+  }
+
+  function ytGrid(videos, meta, channelFollowed) {
+    const offset = page.offset || 0;
+    const limit = Math.min(videos.length, offset + YOUTUBE_PAGE_SIZE);
+    for (let i = offset; i < limit; i += 6) {
+      const add = line('');
+      for (const video of videos.slice(i, i + 6)) ytCard(add, video, meta ? meta(video) : null, channelFollowed);
+    }
+    if (videos.length > YOUTUBE_PAGE_SIZE) {
+      const add = line('');
+      if (offset) add('Previous', () => go({ ...page, offset: offset - YOUTUBE_PAGE_SIZE, r: 0, c: 0 }, true));
+      if (limit < videos.length) add('Next', () => go({ ...page, offset: limit, r: 0, c: 0 }, true));
+    }
+  }
+
+  function ytChannelCard(add, channel, following) {
+    const b = add(
+      '',
+      () => go({ name: 'YouTube', view: 'channel', channel, following: !!following, r: 0, c: 0 }),
+      'hub-card',
+    );
+    const frame = node(b, 'div', 'hub-frame');
+    node(frame, 'span', '', channel.name);
+    art(frame, channel.thumbnail, 'hub-poster');
+    node(b, 'strong', '', channel.name);
+    node(b, 'small', '', 'Channel');
+  }
+
+  function ytChannelGrid(channels, following) {
+    const offset = page.offset || 0;
+    const limit = Math.min(channels.length, offset + YOUTUBE_PAGE_SIZE);
+    for (let i = offset; i < limit; i += 6) {
+      const add = line('');
+      for (const channel of channels.slice(i, i + 6)) ytChannelCard(add, channel, following);
+    }
+    if (channels.length > YOUTUBE_PAGE_SIZE) {
+      const add = line('');
+      if (offset) add('Previous', () => go({ ...page, offset: offset - YOUTUBE_PAGE_SIZE, r: 0, c: 0 }, true));
+      if (limit < channels.length) add('Next', () => go({ ...page, offset: limit, r: 0, c: 0 }, true));
+    }
+  }
+
+  async function ytVideos(view, ticket) {
+    const body = await api('youtube/library', { kind: view });
+    if (ticket !== epoch) return null;
+    if (view === 'subscriptions') return { kind: 'channels', items: parseSubscriptions(body) };
+    return { kind: 'videos', items: normalizeVideos(body) };
+  }
+
+  async function ytSearch(q, ticket) {
+    // YouTube search can take up to ~18s server-side — allow it to finish.
+    const body = await api('youtube/search', { q }, null, 20000);
+    if (ticket !== epoch) return null;
+    return normalizeVideos(body);
+  }
+
+  function ytEmptyText(view) {
+    switch (view) {
+      case 'subscriptions':
+        return 'No subscriptions yet — open a video from search, open its channel page, then tap Follow.';
+      case 'history':
+        return 'Nothing watched yet — play any video and it appears here.';
+      case 'watch-later':
+        return 'Nothing in Watch Later yet — open a video page and tap Watch Later.';
+      case 'recommendations':
+        return 'Nothing to recommend yet — follow channels and watch a video.';
+      default:
+        return 'No videos yet — follow channels so your feed starts filling up.';
+    }
+  }
+
+  async function contentYouTube(ticket) {
+    const view = page.view || 'home';
+    if (view === 'channel') return contentYouTubeChannel(ticket);
+    if (view === 'video') return contentYouTubeVideo();
+    node(body, 'h1', '', view === 'search' ? 'YouTube Search' : 'YouTube \u00b7 ' + ytKindLabel(view));
+    ytSubNav(view);
+    if (view === 'search') return contentYouTubeSearch(ticket);
+    let loaded;
+    try {
+      loaded = await ytVideos(view, ticket);
+    } catch {
+      loaded = null;
+    }
+    if (ticket !== epoch) return;
+    if (!loaded) {
+      node(
+        body,
+        'p',
+        'hub-note',
+        'Could not load ' +
+          (view === 'subscriptions' ? 'subscriptions' : ytKindLabel(view)) +
+          '. Check the server or try again.',
+      );
+      line('')('Retry', () => show());
+      return;
+    }
+    if (!loaded.items.length) {
+      node(body, 'p', 'hub-note', ytEmptyText(view));
+      return;
+    }
+    if (loaded.kind === 'channels') ytChannelGrid(loaded.items, view === 'subscriptions');
+    else
+      ytGrid(
+        loaded.items,
+        view === 'history'
+          ? (video) => (video.watched_at ? 'Watched ' + agoText(video.watched_at) : videoMeta(video))
+          : null,
+      );
+  }
+
+  async function contentYouTubeSearch(ticket) {
+    const q = page.q || '';
+    const row = node(body, 'div', 'hub-line');
+    const input = node(row, 'input', 'hub-query');
+    input.id = 'hub-yt-search';
+    input.placeholder = 'Search YouTube videos, channels and topics';
+    input.value = q;
+    const submit = () => {
+      const query = input.value.trim();
+      if (query) {
+        input.blur();
+        go({ name: 'YouTube', view: 'search', q: query, r: 1, c: 0 });
+      }
+    };
+    input.onclick = () => {
+      focus(0, 0);
+      input.focus();
+    };
+    input.onkeydown = (e) => {
+      if (e.keyCode === 13 || e.key === 'Enter') {
+        e.preventDefault();
+        input.blur();
+        submit();
+      } else if (e.keyCode === 10009 || e.key === 'Escape' || e.key === 'GoBack') {
+        e.preventDefault();
+        input.blur();
+      } else if (e.key === 'ArrowDown' || e.keyCode === 40) {
+        e.preventDefault();
+        input.blur();
+        focus(1, 0);
+      }
+    };
+    const button = node(row, 'button', 'hub-action', 'Search');
+    button.onclick = submit;
+    rows.push([input, button]);
+    if (!q) {
+      node(
+        body,
+        'p',
+        'hub-note',
+        'Type a query to search YouTube. Results open in video detail — videos from channels you follow get a channel page.',
+      );
+      return;
+    }
+    let results;
+    try {
+      results = await ytSearch(q, ticket);
+    } catch {
+      results = null;
+    }
+    if (ticket !== epoch || !results) return;
+    if (!results.length) {
+      node(body, 'p', 'hub-note', 'No results for "' + q + '".');
+      return;
+    }
+    ytGrid(results);
+  }
+
+  async function contentYouTubeChannel(ticket) {
+    const channel = page.channel || { id: '', name: '', thumbnail: '' };
+    node(body, 'h1', '', channel.name || channel.id);
+    const valid = /^UC[A-Za-z0-9_-]{22}$/.test(channel.id || '');
+    const add = line('');
+    if (valid) {
+      const following = !!page.following;
+      add(following ? '✓  Following channel' : '+  Follow channel', async (b) => {
+        b.textContent = 'Working…';
+        try {
+          if (following) {
+            await ytDelete('youtube/subscriptions/' + encodeURIComponent(channel.id), { profile: 'default' });
+            page.following = false;
+          } else {
+            await ytPost('youtube/subscriptions', {
+              profile_id: 'default',
+              channel_id: channel.id,
+              channel_name: channel.name || channel.id,
+              channel_thumbnail: channel.thumbnail || '',
+            });
+            page.following = true;
+          }
+          b.textContent = page.following ? '✓  Following channel' : '+  Follow channel';
+        } catch {
+          b.textContent = 'Could not update — try again';
+        }
+      });
+    }
+    let parsed;
+    try {
+      parsed = await (async () => {
+        const data = await api('youtube/channel', { id: channel.id });
+        return parseChannelBody(data);
+      })();
+    } catch {
+      parsed = null;
+    }
+    if (ticket !== epoch) return;
+    if (!parsed) {
+      node(body, 'p', 'hub-note', 'Could not load this channel. Check the server or the channel ID.');
+      return;
+    }
+    page.channel = { id: parsed.id, name: parsed.name, thumbnail: parsed.thumbnail };
+    if (!parsed.videos.length) {
+      node(body, 'p', 'hub-note', 'No recent videos in this channel.');
+      return;
+    }
+    ytGrid(parsed.videos, null, !!page.following);
+  }
+
+  async function contentYouTubeVideo() {
+    const video = page.video || {};
+    const cover = node(body, 'div', 'hub-hero');
+    art(cover, video.thumbnail, 'hub-bg');
+    const info = node(cover, 'div', 'hub-info');
+    node(info, 'div', 'hub-kicker', ['YouTube', video.channel, video.duration].filter(Boolean).join('   ·   '));
+    node(info, 'h1', '', video.title);
+    node(info, 'p', '', video.published_text || (video.channel ? video.channel : ''));
+    const add = line('');
+    const wl = page.wlNow === undefined ? false : page.wlNow;
+    add(wl ? '✓  In Watch Later' : '+  Watch Later', async (b) => {
+      b.textContent = 'Working…';
+      try {
+        if (wl) {
+          await ytDelete('youtube/watch-later/' + encodeURIComponent(video.id), { profile: 'default' });
+          page.wlNow = false;
+        } else {
+          await ytPost('youtube/watch-later', { profile_id: 'default', video: videoCardJson(video) });
+          page.wlNow = true;
+        }
+        b.textContent = page.wlNow ? '✓  In Watch Later' : '+  Watch Later';
+      } catch {
+        b.textContent = 'Could not update — try again';
+      }
+    });
+    add('▶  Play', () => {
+      hide();
+      actions.playYouTube(video);
+    });
+    if (video.channel_id && /^UC[A-Za-z0-9_-]{22}$/.test(video.channel_id)) {
+      add('Channel page', () =>
+        go({
+          name: 'YouTube',
+          view: 'channel',
+          channel: { id: video.channel_id, name: video.channel, thumbnail: video.channel_thumbnail },
+          following: !!page.channelFollowed,
+        }),
+      );
+    }
+  }
+
   async function content(ticket) {
     const { name, item } = page;
     const stale = () => ticket !== epoch;
+    if (name === 'YouTube') {
+      await contentYouTube(ticket);
+      return;
+    }
     if (name === 'Home') {
       if (!home || Date.now() - homeTime > 300000) {
         const data = await api('tmdb/home');

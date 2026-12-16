@@ -11,6 +11,7 @@ import {
   shouldRankSources,
 } from './atlas.js';
 import { getSettings, saveSettings, getActivePlaylist, getHiddenGroups, APP_VERSION } from './config.js';
+import { youtubeStreamUrl } from './youtube.js';
 import * as player from './player.js';
 import * as ui from './ui.js';
 import * as remote from './remote.js';
@@ -617,6 +618,55 @@ function leavePlayback(chooseSource = false) {
   else hub.show();
 }
 
+/* Play a YouTube video from the YouTube section. The video arrives with
+   metadata only — the stream URL is resolved on demand through the server's
+   /api/youtube/stream endpoint (proxied by the server) and tuned like a
+   single-channel source, so the player's Shaka/HLS path does the rest.
+   History is recorded fire-and-forget, matching the web UI's behavior. */
+async function playYouTube(video) {
+  if (!hub || !video || !video.id) return;
+  document.body.style.overflow = '';
+  document.getElementById('player-container').classList.remove('hidden');
+  ui.closeAllOverlays();
+  showProgress('Resolving YouTube stream\u2026');
+  let stream;
+  try {
+    stream = await hub.request('youtube/stream', { id: video.id }, null, 45000);
+  } catch {
+    if (!hub) return;
+    hideProgress();
+    ui.showTransientNotice('Could not resolve this video. Check Atlas Server and try again.');
+    hub.show();
+    return;
+  }
+  if (!video.id) return;
+  const url = youtubeStreamUrl(hub.base, stream && stream.url);
+  if (!url) {
+    hideProgress();
+    ui.showTransientNotice('Could not resolve a playable stream for this video — it may be restricted.');
+    hub.show();
+    return;
+  }
+  // Fire-and-forget watch history — the web UI records on play too.
+  hub
+    .request(
+      'youtube/history',
+      {},
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile_id: 'default', video: { ...video } }),
+      },
+    )
+    .catch(() => {});
+  const channel = { name: video.title, url, youtube: true };
+  channels = [channel];
+  ui.refreshChannelList(channels);
+  ui.showGroupChannels('All Channels');
+  hideProgress();
+  ui.selectChannel(0, true);
+}
+
 function openServer() {
   const active = getActivePlaylist();
   if (hub) hub.hide();
@@ -652,6 +702,7 @@ function openServer() {
       );
       hub.show();
     },
+    playYouTube: (video) => playYouTube(video),
   };
   if (active.multiUser) {
     clearInterval(progressTimer);

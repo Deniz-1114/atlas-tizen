@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add YouTube to the hub: Home, Subscriptions, For you, History and Watch Later feeds, YouTube search, channel pages with follow/unfollow, and video detail pages with Watch Later — with Shaka/HLS playback over the server-resolved stream URL and per-play history recorded on the server.
+
 ## [3.0.0-alpha.7]
 
 - Fix page scroll on older TVs: the hub, sidebars, Settings and lists now shrink correctly inside flex containers (`min-height: 0`), the missing piece behind the stuck page.

@@ -18,6 +18,8 @@ Manual **M3U Playlist** and **Xtream Login** remain available. There is no fixed
 
 ## Atlas Server mode (alpha)
 
+- **YouTube** (rail tab): browse Home, For You, Subscriptions, History and Watch Later, search YouTube, open channel pages and videos, follow/unfollow channels and add videos to Watch Later. Playback uses the server-resolved, proxied stream URL. Watch history is recorded on the server.
+
 - **Home** displays featured, trending, popular and top-rated titles from the server. **Search** uses the TV keyboard and searches the server catalog, TV and radio. Press OK on the search field to edit it, then Enter to search.
 - **Movies / Series** → title → **Play** or **Choose source**. Direct playback does not add the title to the server library. **Library** opens the saved movie/series and local media feeds.
 - **OK** pauses or resumes a movie. **Left / Right** seek 10 seconds. **Down** opens playback options including provider selection and available tracks. **Back** returns to the previous screen. Selecting a different provider restarts the stream at the prior time where supported.

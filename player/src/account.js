@@ -25,10 +25,27 @@ export async function signIn(base, username, password) {
     !result.token.trim()
   )
     throw new Error('Atlas did not return a valid session.');
-  const options = { headers: { Authorization: 'Bearer ' + result.token }, credentials: 'omit', redirect: 'error' };
-  const request = (route, params) => {
-    if (!/^[a-z]+(?:\/[a-z]+)*$/.test(route)) throw new Error('Invalid API route');
-    return catalogRequest(base, route, params, options);
+  // Wraps catalogRequest with the bearer token. An optional third argument
+  // carries method/body/headers for POST/DELETE mutations (e.g. watch-later,
+  // unfollow). Segments allow uppercase/digits/dashes/underscores so routes
+  // with a trailing id segment (youtube/subscriptions/<channel-id>) pass.
+  const request = (route, params, overrides, timeoutMs) => {
+    if (!/^[a-z]+(?:\/[A-Za-z0-9_-]+)*$/.test(route)) throw new Error('Invalid API route');
+    overrides = overrides || {};
+    const headers = { ...(overrides.headers || {}) };
+    if (!headers.Authorization) headers.Authorization = 'Bearer ' + result.token;
+    return catalogRequest(
+      base,
+      route,
+      params,
+      {
+        credentials: 'omit',
+        redirect: 'error',
+        ...overrides,
+        headers,
+      },
+      timeoutMs,
+    );
   };
   const check = await request('auth/me');
   if (!check.user || check.user.id !== result.user.id) throw new Error('Atlas could not confirm your account.');
