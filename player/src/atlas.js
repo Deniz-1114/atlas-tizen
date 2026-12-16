@@ -53,7 +53,7 @@ export async function discoverSources(stream, signal) {
 
 // Fetch on early Tizen cannot be aborted. Still settle the UI on timeout
 // or dismissal, and let the caller discard responses from previous tunes.
-export function requestSources(stream) {
+export function requestSources(stream, timeout = 20000) {
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
   let abort;
   const cancelled = new Promise((_, reject) => {
@@ -62,7 +62,7 @@ export function requestSources(stream) {
       reject(new Error('Source request cancelled'));
     };
   });
-  const timer = setTimeout(abort, 20000);
+  const timer = setTimeout(abort, timeout);
   const result = Promise.race([discoverSources(stream, controller && controller.signal), cancelled]);
   // Promise.finally is also absent on some older TVs.
   result.then(
@@ -70,6 +70,46 @@ export function requestSources(stream) {
     () => clearTimeout(timer),
   );
   return { result, abort };
+}
+
+// Rank every Atlas live channel unless the user or playlist chose a source.
+// Choosing Automatic explicitly clears even an indexed playlist selection.
+export function shouldRankSources(stream, source) {
+  if (!stream || source) return false;
+  if (source === '') return true;
+  const preferred = atlasParam(stream, 'source') || '';
+  return atlasParam(stream, 'src') === null && (!preferred || preferred.toLowerCase() === 'auto');
+}
+
+function resolution(value) {
+  const q = String(value || '').toLowerCase();
+  const height = q.match(/\b(2160|1440|1080|720|576|540|480|360|240)p?\b/);
+  if (height) return Number(height[1]);
+  return { '4k': 2160, uhd: 2160, fhd: 1080, hd: 720, sd: 480 }[q] || 0;
+}
+
+export function rankedSourceNames(sources) {
+  // A fresh probe beats a cached health check. Avoid known failures; keep
+  // untested backups behind verified sources. Prefer TV-friendly Full HD.
+  const ranked = sources
+    .filter((s) => s.health_status !== 'geo' && s.health_status !== 'dead')
+    .map((s, index) => ({
+      name: s.name.trim(),
+      health: s.alive ? 2 : s.health_status === 'ok' ? 1 : 0,
+      quality: Math.min(1080, resolution(s.quality)),
+      latency: s.latency_ms > 0 ? Number(s.latency_ms) : Infinity,
+      index,
+    }));
+  ranked.sort((a, b) => b.health - a.health || b.quality - a.quality || a.latency - b.latency || a.index - b.index);
+  const names = [];
+  const seen = new Set(['auto', '']);
+  for (const candidate of ranked) {
+    const key = candidate.name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    names.push(candidate.name);
+  }
+  return names;
 }
 
 export function sourceDetails(source) {

@@ -1,7 +1,10 @@
+import { withLiveLogos } from './catalog.js';
+import { logoUrl } from './logos.js';
 import { atlasVodUrl, isAtlasVod, VOD_TIMEOUT } from './atlas.js';
 import { fetchXtreamChannels } from './xtream.js';
 
-export function processStreamUrl(rawUrl) {  // Kodi pipe suffix, literal '|' or URL-encoded '%7C' (playlists that
+export function processStreamUrl(rawUrl) {
+  // Kodi pipe suffix, literal '|' or URL-encoded '%7C' (playlists that
   // escaped it, e.g. `cenc.mpd?%7CdrmScheme=clearkey&drmLicense=KID:KEY`).
   // The suffix is player syntax, never part of the HTTP request URL.
   let pipeIdx = rawUrl.indexOf('|');
@@ -52,7 +55,10 @@ export function extractAuthQuery(customHeaders) {
   if (!customHeaders) return null;
   let cookie = null;
   for (const [k, v] of Object.entries(customHeaders)) {
-    if (String(k).toLowerCase() === 'cookie' && v) { cookie = String(v); break; }
+    if (String(k).toLowerCase() === 'cookie' && v) {
+      cookie = String(v);
+      break;
+    }
   }
   if (!cookie) return null;
   const out = [];
@@ -62,8 +68,10 @@ export function extractAuthQuery(customHeaders) {
     const name = part.slice(0, eq).trim();
     const value = part.slice(eq + 1).trim();
     if (!name || !value) continue;
-    if (AUTH_COOKIE_NAMES.includes(name.toLowerCase()) &&
-        !out.some((p) => p.toLowerCase().startsWith(name.toLowerCase() + '='))) {
+    if (
+      AUTH_COOKIE_NAMES.includes(name.toLowerCase()) &&
+      !out.some((p) => p.toLowerCase().startsWith(name.toLowerCase() + '='))
+    ) {
       out.push(name + '=' + value);
     }
   }
@@ -148,7 +156,9 @@ export function parseStreamHeaders(raw) {
 }
 
 function normalizeHex(s) {
-  return String(s || '').replace(/-/g, '').toLowerCase();
+  return String(s || '')
+    .replace(/-/g, '')
+    .toLowerCase();
 }
 
 function isHex(s) {
@@ -175,7 +185,10 @@ export function parseLicenseKeyValue(raw) {
         const colonIdx = pair.indexOf(':');
         if (colonIdx === -1) continue;
         const k = pair.slice(0, colonIdx).trim().replace(/^"|"$/g, '');
-        const v = pair.slice(colonIdx + 1).trim().replace(/^"|"$/g, '');
+        const v = pair
+          .slice(colonIdx + 1)
+          .trim()
+          .replace(/^"|"$/g, '');
         if (k && v) obj[k] = v;
       }
     }
@@ -277,7 +290,19 @@ export function parseM3u(text, playlistUrl) {
           customHeaders = { ...(customHeaders || {}), ...extraHeaders };
         }
         const parsedChno = chnoMatch ? parseInt(chnoMatch[1], 10) : NaN;
-        const ch = { name, url, channelNumber: !isNaN(parsedChno) && parsedChno > 0 ? parsedChno : index + 1, drm, userAgent, customHeaders, authQuery: extractAuthQuery(customHeaders), group: groupMatch ? groupMatch[1] : null };
+        const ch = {
+          name,
+          url,
+          channelNumber: !isNaN(parsedChno) && parsedChno > 0 ? parsedChno : index + 1,
+          drm,
+          userAgent,
+          customHeaders,
+          authQuery: extractAuthQuery(customHeaders),
+          group: groupMatch ? groupMatch[1] : null,
+        };
+        const match = attrPart.match(/\btvg-logo\s*=\s*(["'])(.*?)\1/i);
+        const logo = match && logoUrl(match[2].replace(/&amp;/gi, '&'), playlistUrl);
+        if (logo) ch.logo = logo;
         result.push(ch);
         index++;
         i = urlIdx;
@@ -290,7 +315,9 @@ export function parseM3u(text, playlistUrl) {
 function fetchWithTimeout(url, ms) {
   return Promise.race([
     fetch(url),
-    new Promise((_, reject) => setTimeout(() => reject(new Error('Connection timed out. Please check your internet connection.')), ms)),
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('Connection timed out. Please check your internet connection.')), ms),
+    ),
   ]);
 }
 
@@ -314,8 +341,9 @@ export async function fetchPlaylist(url) {
     throw new Error('The playlist file has an unexpected format.');
   }
   if (text.includes('#EXTM3U')) {
-    return parseM3u(text, url);
-  }    throw new Error('This playlist format is not supported. Please use an M3U or JSON playlist.');
+    return withLiveLogos(parseM3u(text, url), url);
+  }
+  throw new Error('This playlist format is not supported. Please use an M3U or JSON playlist.');
 }
 
 // Playlist entry dispatcher: Xtream logins go through the Xtream API,
@@ -349,4 +377,16 @@ export function escapeHtml(text) {
   const div = document.createElement('div');
   div.textContent = text;
   return div.innerHTML;
+}
+
+// Keep `el` visible inside its scroll container by adjusting scrollTop the
+// minimum amount, instead of relying on Element.scrollIntoView (which can
+// scroll the wrong ancestor or behave inconsistently across TV WebViews).
+export function scrollChildIntoView(container, el, marginRatio = 0.12, maxMargin = 90) {
+  if (!container || !el) return;
+  const view = container.getBoundingClientRect();
+  const rect = el.getBoundingClientRect();
+  const margin = Math.min(view.height * marginRatio, maxMargin);
+  if (rect.top < view.top + margin) container.scrollTop -= view.top + margin - rect.top;
+  else if (rect.bottom > view.bottom - margin) container.scrollTop += rect.bottom - (view.bottom - margin);
 }

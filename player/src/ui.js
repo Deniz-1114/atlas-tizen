@@ -1,5 +1,6 @@
+import { channelLogo } from './logos.js';
 import { atlasParam, requestSources, sourceDetails } from './atlas.js';
-import { escapeHtml } from './utils.js';
+import { escapeHtml, scrollChildIntoView } from './utils.js';
 import { getHiddenGroups } from './config.js';
 import { filterDisplayChannels, slowHintFor, attemptSuffix } from './logic.js';
 
@@ -187,11 +188,9 @@ export function updateGroupFocus() {
     item.classList.toggle('focused', idx === groupFocusedIndex);
   });
   if (items[groupFocusedIndex]) {
-    // Instant + minimal scroll: smooth queues animations on key-repeat (hold)
-    // and the focus runs ahead of the visible scroll position; re-centering
-    // on every step makes the list jump so the eye can't track focus.
-    // Nearest keeps the focused row steadily in view, one step at a time.
-    items[groupFocusedIndex].scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    // Keep the focused row steadily in view, one step at a time, without
+    // relying on scrollIntoView (which can scroll the wrong ancestor).
+    scrollChildIntoView(document.getElementById('group-list'), items[groupFocusedIndex]);
   }
 }
 
@@ -325,6 +324,7 @@ function renderSearchResults() {
       '<span class="group-count">' +
       escapeHtml(ch.group || 'Ungrouped') +
       '</span>';
+    item.insertBefore(channelLogo(ch), item.firstChild);
     item.addEventListener('click', () => {
       searchFocus = i;
       updateSearchFocus();
@@ -342,8 +342,8 @@ function updateSearchFocus() {
   const items = document.querySelectorAll('#search-results .search-item');
   Array.from(items).forEach((item, i) => item.classList.toggle('focused', i === searchFocus));
   if (items[searchFocus]) {
-    // Instant + minimal scroll: see updateGroupFocus.
-    items[searchFocus].scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    const container = document.getElementById('group-list');
+    if (container) scrollChildIntoView(container, items[searchFocus]);
   }
 }
 
@@ -462,6 +462,7 @@ export function renderChannelList() {
       escapeHtml(channel.name) +
       '</span></span>';
 
+    item.insertBefore(channelLogo(channel), item.querySelector('.channel-name'));
     item.addEventListener('click', () => {
       selectChannel(originalIndex);
     });
@@ -824,6 +825,10 @@ export function setAtlasStream(stream, select) {
   }
 }
 
+export function setAutomaticSource(name) {
+  document.getElementById('atlas-sources-btn').textContent = `Sources: Auto · ${name} ›`;
+}
+
 function showSourcePanel(open) {
   sourcesOpen = open;
   document.querySelector('#right-sidebar .right-sidebar-content').classList.toggle('hidden', open);
@@ -1117,7 +1122,9 @@ function setAudioOpen(open) {
 function buildRightItems() {
   rightItems = [];
   if (sourcesOpen) {
-    Array.from(document.querySelectorAll('#atlas-sources button')).forEach((element) => rightItems.push({ type: 'button', element }));
+    Array.from(document.querySelectorAll('#atlas-sources button')).forEach((element) =>
+      rightItems.push({ type: 'button', element }),
+    );
     return;
   }
   const sources = document.getElementById('atlas-sources-btn');
@@ -1148,7 +1155,14 @@ function buildRightItems() {
     });
   }
   // Button IDs
-  const btnIds = ['refresh-stream-btn', 'refresh-channels-btn', 'settings-btn', 'proxy-toggle-btn'];
+  const btnIds = [
+    'station-save-btn',
+    'subtitle-btn',
+    'refresh-stream-btn',
+    'refresh-channels-btn',
+    'settings-btn',
+    'proxy-toggle-btn',
+  ];
   btnIds.forEach((id) => {
     const el = document.getElementById(id);
     if (el && !el.classList.contains('hidden')) {
@@ -1218,8 +1232,7 @@ function updateRightFocus() {
     }
   });
   if (rightItems[rightFocus] && rightItems[rightFocus].element) {
-    // Instant + centered: see updateGroupFocus.
-    rightItems[rightFocus].element.scrollIntoView({ block: 'center', behavior: 'auto' });
+    scrollChildIntoView(rightItems[rightFocus].element.closest('.right-sidebar-content'), rightItems[rightFocus].element, 0.3, 160);
   }
 }
 
@@ -1379,11 +1392,9 @@ function updateFocus() {
 }
 
 function scrollToFocused() {
-  const el = document.querySelector('.channel-item[data-index="' + focusedIndex + '"]');
-  if (el) {
-    // Instant + minimal scroll: see updateGroupFocus.
-    el.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-  }
+  const container = document.getElementById('channel-list');
+  const el = container && container.querySelector('.channel-item[data-index="' + focusedIndex + '"]');
+  if (container && el) scrollChildIntoView(container, el);
 }
 
 /* Channel toast (top) + buffering pill (bottom) with time-aware hints.
@@ -1513,6 +1524,14 @@ export function showConfirmDialog(message, onConfirm, onCancel) {
   const el = document.getElementById('confirm-dialog');
   const msgEl = document.getElementById('confirm-dialog-message');
   if (msgEl) msgEl.textContent = message;
+  ['cancel', 'confirm'].forEach((name, index) => {
+    const button = document.getElementById('confirm-dialog-' + name);
+    if (button)
+      button.onclick = () => {
+        dialogFocus = index;
+        dialogSelect();
+      };
+  });
   if (el) el.classList.remove('hidden');
   updateDialogFocus();
 }

@@ -1,5 +1,6 @@
-import { isAtlasVod, vodMimeType, VOD_TIMEOUT } from './atlas.js';
+import { atlasStream, isAtlasVod, vodMimeType, VOD_TIMEOUT } from './atlas.js';
 import shaka from 'shaka-player';
+import { applyCaptions } from './subtitles.js';
 import config, { getSettings } from './config.js';
 import { withAuthQuery, redactUrl } from './utils.js';
 import {
@@ -438,7 +439,14 @@ function isNativeLoadCrash(error) {
 // Returns null when the format cannot be determined.
 async function probeChannelFormat(channel, vod = false) {
   if (!channel) return null;
-  const controller = new AbortController();
+  // Early Tizen has fetch without AbortController. Bound reads there too.
+  const native = typeof AbortController === 'function' ? new AbortController() : null;
+  let cancel;
+  const cancelled = new Promise((resolve) => {
+    cancel = resolve;
+  });
+  const controller = native || { abort: () => cancel(null) };
+  const bounded = (request) => (native ? request : Promise.race([request, cancelled]));
   probeController = controller;
   const timer = setTimeout(() => controller.abort(), vod ? VOD_TIMEOUT : 8000);
   try {
@@ -461,18 +469,23 @@ async function probeChannelFormat(channel, vod = false) {
     // Atlas resolves and caches HEAD requests. Avoid Shaka's short default
     // HEAD timeout and its unbounded GET fallback for progressive movies.
     if (vod) {
-      const head = await fetch(targetUrl, { method: 'HEAD', headers, signal: controller.signal });
-      const mime = head.ok && vodMimeType(head.headers.get('content-type'));
+      const head = await bounded(fetch(targetUrl, { method: 'HEAD', headers, signal: controller.signal }));
+      const mime = head && head.ok && vodMimeType(head.headers.get('content-type'));
       if (mime) return mime;
     }
-    const resp = await fetch(targetUrl, { headers, signal: controller.signal });
-    if (!resp.ok || !resp.body || typeof resp.body.getReader !== 'function') return null;
+    const resp = await bounded(fetch(targetUrl, { headers, signal: controller.signal }));
+    if (!resp || !resp.ok || !resp.body || typeof resp.body.getReader !== 'function') return null;
 
     const reader = resp.body.getReader();
     let bytes = new Uint8Array(0);
     const MAX = 65536;
     while (bytes.length < MAX) {
-      const { value, done } = await reader.read();
+      const chunk = await bounded(reader.read());
+      if (!chunk) {
+        reader.cancel().catch(() => {});
+        return null;
+      }
+      const { value, done } = chunk;
       if (done) break;
       if (value) {
         const next = new Uint8Array(bytes.length + value.length);
@@ -620,7 +633,7 @@ export async function loadChannel(channel) {
   // attempt just hangs until the watchdog kills it. DRM stays on Shaka (CDM).
   // On native failure (recorded, never retried) the Shaka path below runs as
   // a second chance. Desktop has no native stack — unchanged behavior.
-  const directMedia = vod ? vodMime && vodMime.startsWith('video/') : detectMimeType(url);
+  const directMedia = channel.radio || (vod ? vodMime && vodMime.startsWith('video/') : detectMimeType(url));
   if (!channel.drm && avplay.isAvailable() && !avplayFailedUrls.has(channel.url) && directMedia) {
     if (!vod) await destroyPlayer(videoElement);
     if (myToken !== loadToken) return false;
@@ -659,6 +672,7 @@ export async function loadChannel(channel) {
     currentChannel = channel;
     if (myToken !== loadToken) return false;
 
+    player.configure({ textDisplayer: applyCaptions(vod ? getSettings() : {}) });
     if (vod) {
       hideError();
       showLoading(true);
@@ -737,9 +751,14 @@ export async function loadChannel(channel) {
     // buster (BUG-017) while the probe is stored under the original URL.
     const mimeType = vodMime || sniffedMimeUrls.get(channel.url) || detectMimeType(url);
     const tLoad = Date.now();
+    // Seek during Shaka initialization. After load() the HTML video duration
+    // can still be NaN while the initial segments are being appended.
+    const startTime = channel.catalogItem && channel.resume > 0 ? channel.resume : undefined;
     if (mimeType) {
       logEvent('INFO', 'Detected MIME type: ' + mimeType + ' for ' + url.slice(0, 80));
-      await player.load(url, undefined, mimeType);
+      await player.load(url, startTime, mimeType);
+    } else if (startTime !== undefined) {
+      await player.load(url, startTime);
     } else {
       await player.load(url);
     }
@@ -760,7 +779,7 @@ export async function loadChannel(channel) {
     // sitting paused with the channel name on screen.
     if (videoElement && videoElement.paused && !userPaused) tryResumeVideo();
     startStallWatchdog();
-    startBlackWatchdog();
+    if (!channel.radio) startBlackWatchdog();
     logEvent(
       'INFO',
       'Loaded: ' +
@@ -784,6 +803,19 @@ export async function loadChannel(channel) {
     videoErrorCount = 0;
 
     if (error && error.code === 7000) return false;
+    if (canRetryAtlasFormat(error, channel)) return retryAtlasFormat(channel);
+    if (channel.tryNextSource && error && error.code === 4000 && !sniffTriedUrls.has(channel.url)) {
+      sniffTriedUrls.add(channel.url);
+      const mime = await probeChannelFormat(channel);
+      if (myToken !== loadToken) return false;
+      if (mime) {
+        sniffedMimeUrls.set(channel.url, mime);
+        return loadChannel(channel);
+      }
+    }
+    // The automatic source queue owns startup recovery, not the retry loop
+    // for a single fixed URL. Never schedule both for the same failure.
+    if (channel.tryNextSource && channel.tryNextSource()) return false;
 
     // After a timeout, the player was destroyed above. Recreate it so the
     // next channel switch works.
@@ -933,7 +965,7 @@ async function destroyPlayer(keepElement) {
     player = null;
   }
   if (videoElement) {
-    videoElement.src = '';
+    if (videoElement.removeAttribute) videoElement.removeAttribute('src');
     videoElement.load();
   }
   currentChannel = null;
@@ -1002,6 +1034,13 @@ function handlePlayerError(error) {
   // Suppress errors while auto-advance is pending
   if (advancePending) return;
 
+  // The load rejection owns startup recovery. Don't launch a second native
+  // tune if Shaka also emits the same error as an event.
+  if (canRetryAtlasFormat(error, currentChannel)) {
+    if (!initialLoadPending) retryAtlasFormat(currentChannel);
+    return;
+  }
+
   // Transient upstream blip (5xx/429/408, HTTP_ERROR, TIMEOUT) while frames
   // are actually rendering: Shaka retries the failed update internally, so
   // tearing down the player here turns every hiccup into a visible restart
@@ -1012,6 +1051,14 @@ function handlePlayerError(error) {
     return;
   }
 
+  if (
+    !initialLoadPending &&
+    currentChannel &&
+    currentChannel.tryNextSource &&
+    !isRenderingFrames() &&
+    currentChannel.tryNextSource()
+  )
+    return;
   consecutiveErrors++;
 
   // Native crash inside Shaka during playback — retry once with HLS PDT sync
@@ -1148,6 +1195,29 @@ function handlePlayerError(error) {
   }
 }
 
+// 4032 means the browser has no usable variant, not necessarily that the
+// Samsung hardware decoder cannot play it. Keep the exact source and token.
+function canRetryAtlasFormat(error, channel) {
+  return (
+    error &&
+    error.code === 4032 &&
+    channel &&
+    !channel.drm &&
+    (channel.catalogItem || atlasStream(channel.url)) &&
+    avplay.isAvailable() &&
+    !avplayFailedUrls.has(channel.url) &&
+    !avplayPreferredUrls.has(channel.url)
+  );
+}
+
+function retryAtlasFormat(channel) {
+  logEvent('WARN', 'Browser rejected Atlas format (4032) — trying Samsung AVPlay');
+  avplayPreferredUrls.add(channel.url);
+  // Re-enter the normal native path to invalidate stale Shaka events and
+  // cancel scheduled retries before tearing the browser player down.
+  return loadChannel(channel);
+}
+
 // Native last resort for loads the browser stack cannot complete: CORS-blocked
 // relays (HTTP_ERROR 1002 with no usable response), timeouts, and status-less
 // failures. A server that explicitly answered (e.g. 404) is excluded — native
@@ -1257,6 +1327,7 @@ function startStallWatchdog() {
       }
       consecutiveErrors++;
       logEvent('WARN', 'Stall detected (no progress for 15s)');
+      if (currentChannel && currentChannel.tryNextSource && currentChannel.tryNextSource()) return;
       if (consecutiveErrors >= 3) {
         consecutiveErrors = 0;
         hardReloads++;
@@ -1367,6 +1438,7 @@ function startBlackWatchdog() {
 function onBlackScreen() {
   if (!currentChannel || avplayFailedUrls.has(currentChannel.url)) return;
   if (!avplay.isAvailable()) {
+    if (currentChannel.tryNextSource && currentChannel.tryNextSource()) return;
     logEvent('ERROR', 'Undecodable stream, no native fallback: ' + currentChannel.url.slice(0, 100));
     showError('This channel uses a format the TV browser cannot display. Try a native player app for this channel.');
     return;
@@ -1400,6 +1472,7 @@ async function loadViaAvplay(channel, myToken) {
     if (myToken !== loadToken) return;
     avplayFailedUrls.add(channel.url);
     avplayPreferredUrls.delete(channel.url);
+    if (channel.tryNextSource && channel.tryNextSource()) return;
     logEvent('ERROR', 'Native playback failed (' + type + '): ' + (channel.name || channel.url.slice(0, 60)));
     showError('This channel could not play on your TV. Try another channel.');
   });
@@ -1413,15 +1486,20 @@ async function loadViaAvplay(channel, myToken) {
     userAgent: channel.userAgent || null,
     referer,
     timeoutMs: isAtlasVod(channel.url) ? VOD_TIMEOUT : undefined,
+    onEnded: () => {
+      if (myToken === loadToken && channel.onEnded) channel.onEnded();
+    },
   });
   if (myToken !== loadToken) return false;
   showLoading(false);
   if (!ok) {
     avplayFailedUrls.add(channel.url);
     avplayPreferredUrls.delete(channel.url);
+    if (channel.tryNextSource && channel.tryNextSource()) return false;
     showError('This channel could not play on your TV. Try another channel.');
     return false;
   }
+  avplayPaused = false;
   useAvplay = true;
   hideError();
   reconnectAttempts = 0;
@@ -1484,7 +1562,8 @@ export function stop() {
   avplay.stop();
   userPaused = false;
   if (videoElement) videoElement.classList.remove('hidden');
-  destroyPlayer().catch(() => {});
+  showPlayState(false);
+  destroyPlayer(videoElement).catch(() => {});
   showLoading(false);
   hideError();
 }
@@ -1492,25 +1571,40 @@ export function stop() {
 let avplayPaused = false;
 let avplayBufferPercent = 0;
 
-export function togglePlay() {
+export function togglePlay(action = 'playpause') {
+  if (!useAvplay && !videoElement) return;
+  const paused = useAvplay ? avplayPaused : videoElement.paused;
+  if ((action === 'play' && !paused) || (action === 'pause' && paused)) return;
   if (useAvplay) {
-    if (avplayPaused) {
-      avplayPaused = false;
-      avplay.resume();
-    } else {
-      avplayPaused = true;
-      avplay.pause();
-    }
-    return;
-  }
-  if (!videoElement) return;
-
-  if (videoElement.paused) {
-    userPaused = false;
-    tryResumeVideo();
+    avplayPaused = !paused;
+    if (paused) avplay.resume();
+    else avplay.pause();
   } else {
-    userPaused = true;
-    videoElement.pause();
+    userPaused = !paused;
+    if (paused) tryResumeVideo();
+    else videoElement.pause();
+  }
+}
+
+export function moviePosition() {
+  if (useAvplay) {
+    const state = avplay.position();
+    return state && { ...state, paused: avplayPaused };
+  }
+  if (!videoElement) return null;
+  return { time: videoElement.currentTime, duration: videoElement.duration, paused: videoElement.paused };
+}
+
+export function seekMovie(delta, onFailure) {
+  const state = moviePosition();
+  if (!state || !Number.isFinite(state.duration) || state.duration <= 0 || !Number.isFinite(state.time)) return false;
+  const target = Math.max(0, Math.min(state.duration - 1, state.time + delta));
+  if (useAvplay) return avplay.seek(target, onFailure);
+  try {
+    videoElement.currentTime = target;
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -1561,8 +1655,30 @@ export function selectResolution(height) {
 // Multi-audio channels (languages, commentary, …): Shaka exposes the
 // audio adaptations compatible with the current video track. Selecting one
 // keeps video ABR running — only the audio switches.
+export function getSubtitleTracks() {
+  if (useAvplay) return avplay.tracks('TEXT');
+  try {
+    return player ? player.getTextTracks() : [];
+  } catch {
+    return [];
+  }
+}
+
+export function selectSubtitle(id) {
+  if (useAvplay) return avplay.selectTrack('TEXT', id);
+  try {
+    const track = id === null ? null : getSubtitleTracks().find((t) => t.id === id);
+    if (track === undefined) return false;
+    player.selectTextTrack(track);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function getAudioTracks() {
-  if (useAvplay || !player) return [];
+  if (useAvplay) return avplay.tracks('AUDIO');
+  if (!player) return [];
   try {
     return player.getAudioTracks().map((t) => ({
       id: t.id,
@@ -1581,7 +1697,8 @@ export function getActiveAudioId() {
 }
 
 export function selectAudioTrackById(id) {
-  if (useAvplay || !player || id == null) return;
+  if (useAvplay) return avplay.selectTrack('AUDIO', id);
+  if (!player || id == null) return;
   try {
     const track = player.getAudioTracks().find((t) => t.id === id);
     if (track) player.selectAudioTrack(track);

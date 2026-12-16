@@ -1,5 +1,41 @@
 # Atlas Tizen changelog
 
+## [Unreleased]
+
+- Add YouTube to the hub: Home, Subscriptions, For you, History and Watch Later feeds, YouTube search, channel pages with follow/unfollow, and video detail pages with Watch Later — with Shaka/HLS playback over the server-resolved stream URL and per-play history recorded on the server.
+
+## [3.0.0-alpha.7]
+
+- Fix page scroll on older TVs: the hub, sidebars, Settings and lists now shrink correctly inside flex containers (`min-height: 0`), the missing piece behind the stuck page.
+
+## [3.0.0-alpha.6]
+
+- Scroll the page to the D-pad focus in the hub, Home, Settings, sidebars and channel lists, so long pages no longer stop at the top as you navigate.
+
+## [3.0.0-alpha.5]
+
+- Use direct logo URLs from `/api/live/channels` for Atlas live playlists, matching Android. Keep the playlist lineup and playback URLs even if metadata is unavailable.
+
+## [3.0.0-alpha.4]
+
+- Show channel logos in Live TV, the sidebar, search, My List, History and the brief now-playing bar.
+- Support Atlas Server, M3U and Xtream artwork, using channel initials for missing or broken images.
+
+## [3.0.0-alpha.3]
+
+- Browse Live TV by server-defined channel sections with counts, All Channels and focus restoration on Back.
+
+## [3.0.0-alpha.2]
+
+- Support multi-user Atlas sign-in and account-specific server libraries, favorites, history and recent searches.
+- Add browser movie subtitle styling and timing preferences, with a preview under Playback.
+- Load artwork near the viewport, page large account libraries and fix pointer confirmation.
+
+- Add single-address Atlas Server setup, TV home, discovery, catalog search, movies, series, radio and library navigation.
+- Stream catalog entries without saving them first, select providers and try alternate providers on automatic startup failure.
+- Add per-server favorites, search history, Continue Watching, playback language preferences and same-season episode advancement.
+- Auto-hide the playback title after autoplay and session restore.
+
 ## [2.1.0] - 2026-12-13
 
 - Adopt the Atlas Android sunset artwork, TV launcher banner, navy surfaces and coral controls.
@@ -114,6 +150,23 @@
 - Settings side-nav icon/title spacing, header moved to top, bigger white Settings title, card buttons pinned bottom-center.
 
 ---
+
+## [Unreleased]
+
+## [3.0.0-alpha.3]
+
+- Browse Live TV by server-defined channel sections with counts, All Channels and focus restoration on Back.
+
+## [3.0.0-alpha.2]
+
+- Support multi-user Atlas sign-in and account-specific server libraries, favorites, history and recent searches.
+- Add browser movie subtitle styling and timing preferences, with a preview under Playback.
+- Load artwork near the viewport, page large account libraries and fix pointer confirmation.
+
+- Add single-address Atlas Server setup, TV home, discovery, catalog search, movies, series, radio and library navigation.
+- Stream catalog entries without saving them first, select providers and try alternate providers on automatic startup failure.
+- Add per-server favorites, search history, Continue Watching, playback language preferences and same-season episode advancement.
+- Auto-hide the playback title after autoplay and session restore.
 
 ## [2.1.0] - 2026-09-10
 

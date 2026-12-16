@@ -18,6 +18,9 @@ function handleKeyDown(e) {
 
   const key = e.key || e.keyCode;
 
+  // The catalog search field owns text, caret and IME keys while editing.
+  if (document.activeElement && ['hub-search','hub-user','hub-pass'].includes(document.activeElement.id)) return;
+
   // When settings is visible, handle arrow navigation + back
   const settingsPage = document.getElementById('settings-page');
   const isSettingsVisible = settingsPage && !settingsPage.classList.contains('hidden');
@@ -126,6 +129,14 @@ function handleKeyDown(e) {
     return;
   }
 
+  // Some Samsung remotes only report numeric transport codes.
+  const transport = { 19: 'pause', 413: 'stop', 415: 'play', 417: 'forward', 412: 'rewind', 10252: 'playpause' };
+  if (transport[e.keyCode]) {
+    e.preventDefault();
+    onKeyAction(transport[e.keyCode]);
+    return;
+  }
+
   // Prevent default for handled keys
   const handled = [
     'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
@@ -162,8 +173,8 @@ function handleKeyDown(e) {
     'MediaStop': 'stop',
     'MediaTrackNext': 'next',
     'MediaTrackPrevious': 'prev',
-    'MediaFastForward': 'next',
-    'MediaRewind': 'prev',
+    'MediaFastForward': 'forward',
+    'MediaRewind': 'rewind',
     'ChUp': 'channelUp',
     'ChDown': 'channelDown',
     'ChannelUp': 'channelUp',

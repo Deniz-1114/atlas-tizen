@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fetchPlaylist, parseM3u } from './utils.js';
-import { initPlayer, loadChannel, stop } from './player.js';
+import { initPlayer, loadChannel, stop, seekMovie, togglePlay } from './player.js';
 import * as avplay from './avplay.js';
 
 const load = vi.hoisted(() => vi.fn());
@@ -26,6 +26,10 @@ vi.mock('shaka-player', () => ({
 vi.mock('./avplay.js', () => ({
   isAvailable: () => true,
   stop: vi.fn(),
+  pause: vi.fn(),
+  resume: vi.fn(),
+  position: vi.fn(),
+  seek: vi.fn(() => true),
   onBuffering: vi.fn(),
   onError: vi.fn(),
   play: vi.fn(async () => true),
@@ -105,4 +109,60 @@ it('repairs same-server HTTP links when Atlas serves a playlist over HTTPS', asy
   const [entry] = await fetchPlaylist('https://atlas.local:8085/playlist.m3u');
   expect(entry.url).toBe(url.replace('http:', 'https:'));
   expect(parseM3u(playlist, 'https://other.example/playlist.m3u')[0].url).toBe(url);
+});
+
+it('tries the exact Atlas live source in Samsung AVPlay before switching on Shaka 4032', async () => {
+  const live = server + '/live/stream?id=tv%3Anews&source=TV%20HD&token=abc';
+  const tryNextSource = vi.fn(() => true);
+  load.mockRejectedValueOnce({ code: 4032 });
+  expect(await loadChannel({ url: live, tryNextSource })).toBe(true);
+  expect(avplay.play).toHaveBeenCalledWith(live, expect.any(Object));
+  expect(tryNextSource).not.toHaveBeenCalled();
+  expect(await loadChannel({ url: live })).toBe(true);
+  expect(load).toHaveBeenCalledTimes(1);
+  expect(avplay.play).toHaveBeenCalledTimes(2);
+});
+
+it('continues automatic selection when native playback also rejects the format', async () => {
+  const live = server + '/live/stream?id=music&source=HD';
+  const tryNextSource = vi.fn(() => true);
+  load.mockRejectedValueOnce({ code: 4032 });
+  avplay.play.mockResolvedValueOnce(false);
+  expect(await loadChannel({ url: live, tryNextSource })).toBe(false);
+  expect(tryNextSource).toHaveBeenCalledTimes(1);
+  expect(avplay.play).toHaveBeenCalledTimes(1);
+});
+
+it('uses native movie controls, clamps seeks and respects distinct play and pause keys', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(null, { headers: { 'content-type': 'video/mp4' } })),
+  );
+  expect(await loadChannel({ ...movie, url: url + '&edition=controls' })).toBe(true);
+  avplay.position.mockReturnValue({ time: 5, duration: 120 });
+  togglePlay('pause');
+  togglePlay('pause');
+  expect(avplay.pause).toHaveBeenCalledTimes(1);
+  expect(seekMovie(-10)).toBe(true);
+  expect(avplay.seek).toHaveBeenLastCalledWith(0, undefined);
+  expect(seekMovie(10)).toBe(true);
+  expect(avplay.seek).toHaveBeenLastCalledWith(15, undefined);
+  avplay.position.mockReturnValue({ time: 119, duration: 120 });
+  seekMovie(10);
+  expect(avplay.seek).toHaveBeenLastCalledWith(119, undefined);
+  togglePlay('play');
+  togglePlay('play');
+  expect(avplay.resume).toHaveBeenCalledTimes(1);
+  avplay.position.mockReturnValue({ time: 1, duration: 0 });
+  expect(seekMovie(10)).toBe(false);
+});
+
+it('passes the resume point to Shaka before the video element exposes a duration', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(null, { headers: { 'content-type': 'application/vnd.apple.mpegurl' } })),
+  );
+  const channel = { ...movie, url: url + '&edition=resume', catalogItem: { id: 123 }, resume: 74 };
+  expect(await loadChannel(channel)).toBe(true);
+  expect(load).toHaveBeenCalledWith(channel.url, 74, 'application/vnd.apple.mpegurl');
 });

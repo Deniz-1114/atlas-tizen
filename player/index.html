@@ -10,9 +10,11 @@
   <!-- Samsung AVPlay (native fallback for streams the browser can't render).
        $WEBAPIS resolves on Tizen only; elsewhere this 404s harmlessly. -->
   <script src="$WEBAPIS/webapis/webapis.js"></script>
+  <style id="caption-style"></style>
 </head>
 <body>
   <div id="app">
+    <section id="atlas-hub" class="hidden" aria-label="Atlas Server"></section>
     <!-- Channel List Sidebar -->
     <div id="sidebar" class="sidebar closed">
       <div class="sidebar-header">
@@ -64,6 +66,17 @@
             </div>
           </div>
 
+          <div id="radio-display" class="hidden"><span>ATLAS RADIO</span><strong id="radio-name"></strong><small>↑ ↓ Stations　 OK Play / Pause　 Back Return</small></div>
+          <div id="up-next" class="hidden"></div>
+          <div id="movie-controls" class="hidden">
+            <div class="movie-row"><strong id="movie-title"></strong><span id="movie-time"></span></div>
+            <div class="movie-track"><div id="movie-progress"></div></div>
+            <div class="movie-row movie-keys">
+              <span>← 10s</span><span id="movie-toggle"></span><span>10s →</span>
+              <span>↑ List</span><span>↓ Menu</span><span>Back · Stop</span>
+            </div>
+          </div>
+
           <!-- Play/Pause status overlay -->
           <div id="play-state" class="play-state hidden">
             <div class="play-state-icon"><img src="atlas.png" width="72" height="72" alt="Paused"></div>
@@ -77,7 +90,7 @@
         </div>
 
         <!-- Now Playing Bar -->
-        <div id="now-playing" class="now-playing">
+        <div id="now-playing" class="now-playing hidden">
           <span id="channel-name" class="channel-name">No Channel</span>
           <span id="channel-info" class="channel-info"></span>
           <button id="playpause-button" class="playpause-button" type="button">&#10073;&#10073;</button>
@@ -96,6 +109,8 @@
           <div id="audio-section-right">
             <div id="audio-list-right" class="resolution-list-right dropdown-options"></div>
           </div>
+          <button id="station-save-btn" class="right-sidebar-btn hidden" type="button">+ My List</button>
+          <button id="subtitle-btn" class="right-sidebar-btn hidden" type="button">Subtitles: Off</button>
           <div class="section-label">Actions</div>
           <button id="refresh-stream-btn" class="right-sidebar-btn" type="button">&#8635; Reload Stream</button>
           <button id="refresh-channels-btn" class="right-sidebar-btn" type="button">&#8634; Refresh Channels</button>
@@ -146,11 +161,12 @@
             <h2>Welcome to Atlas</h2>
           </div>
           <div class="whats-new-body">
-            <div class="wn-item"><span class="wn-icon added">✓</span><span>Choose how to load channels. You can add more sources later in Settings.</span></div>
+            <div class="wn-item"><span class="wn-icon added">✓</span><span>Enter your Atlas Server address once to find TV, movies and radio. You can also add playlists manually.</span></div>
           </div>
           <div class="whats-new-footer onboarding-actions">
-            <button id="onboard-m3u" class="btn btn-secondary" type="button">M3U / M3U8 Playlist</button>
-            <button id="onboard-xtream" class="btn btn-primary" type="button">Xtream Login</button>
+            <button id="onboard-atlas" class="btn btn-primary" type="button">Atlas Server</button>
+            <button id="onboard-m3u" class="btn btn-secondary" type="button">M3U Playlist</button>
+            <button id="onboard-xtream" class="btn btn-secondary" type="button">Xtream Login</button>
           </div>
         </div>
       </div>
