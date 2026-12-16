@@ -1,8 +1,8 @@
 {
   "name": "@atlas-tizen/player",
-  "version": "3.0.0-alpha.7",
+  "version": "3.0.0-beta.1",
   "type": "module",
-  "description": "Atlas — Shaka-powered player SPA",
+  "description": "Atlas \u2014 Shaka-powered player SPA",
   "scripts": {
     "dev": "vite --port 5173 --host",
     "build": "vite build",
