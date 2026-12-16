@@ -161,6 +161,17 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.0.0',
+    sections: [
+      {
+        type: 'added',
+        items: [
+          'YouTube: Home, Subscriptions, For you, History and Watch Later feeds, search, channel pages and profiles, and per-video detail pages with a Watch Later toggle.',
+        ],
+      },
+    ],
+  },
+  {
     version: '3.0.0-alpha.7',
     sections: [
       {
