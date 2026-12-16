@@ -4,6 +4,13 @@
 
 ### Added
 - Add YouTube to the hub: Home, Subscriptions, For you, History and Watch Later feeds, YouTube search, channel pages with follow/unfollow, and video detail pages with Watch Later — with Shaka/HLS playback over the server-resolved stream URL and per-play history recorded on the server.
+- Cinematic streaming interface: deeper navy surfaces with a soft coral glow, frosted-glass sidebars and now-playing bar, rounded lifted cards with soft shadows, pill buttons and chips, glowing focus rings, and subtle entrance motion.
+
+### Fixed
+- YouTube streams now play through the server-resolved, proxied stream URL (`youtubeStreamUrl`) — plays resolved from `/api/youtube/stream` no longer mangle the scheme.
+- Search results and the For you / Subscriptions / History feeds now render like the server's web cards (channel · published label, 16:9 frames with a duration chip and a two-line title, channel avatars centered on a quiet backdrop) instead of channel · duration on cover-cropped frames.
+- YouTube search replaces the page instead of stacking duplicate screens, shows a Retry line when it fails, and focuses the results row correctly.
+- YouTube channels in the generic channel list display `YOUTUBE` instead of a blob of raw artwork.
 
 ## [3.0.0-alpha.7]
 

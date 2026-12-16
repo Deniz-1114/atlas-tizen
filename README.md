@@ -2,13 +2,13 @@
 
 <img src="tizen/icon.png" width="240" alt="Atlas sunset and wordmark">
 
-**Development build: v3.0.0-alpha.7** · [Download Atlas](https://github.com/Deniz-1114/atlas-tizen/releases/latest) · [Changelog](CHANGELOG.md)
+**Current version: v3.0.0** · [Download Atlas](https://github.com/Deniz-1114/atlas-tizen/releases/latest) · [Changelog](CHANGELOG.md)
 
 Atlas plays live TV and movies on Samsung TVs running Tizen 5.0 or later. It uses the sunset artwork and dark coral theme from [Atlas for Android](https://github.com/Deniz-1114/atlas-android). Bring your own M3U/M3U8 playlists or Xtream login, or connect to [Atlas Server](https://github.com/Deniz-1114/atlas-server-android).
 
 ## Install and connect
 
-1. For the new server interface, build the alpha from this checkout. The stable release has the earlier playlist interface. Sideload it using a Samsung TV installer or [Tizen Studio](tizen/README.md). Your TV may require signing with a Samsung TV certificate profile.
+1. For the new server interface, install from the latest release. Sideload it using a Samsung TV installer or [Tizen Studio](tizen/README.md). Your TV may require signing with a Samsung TV certificate profile.
 2. Choose **Atlas Server** at first launch or **Settings → Channel Source → Add Playlist → Atlas Server**. Enter the Android device’s LAN address (for example, `192.168.1.105`) and choose **Connect**. Bare addresses use port 8085. Explicit ports and complete HTTP(S) base URLs are accepted.
 3. The TV checks `/api/status` and saves the advertised **Live TV**, **Movies & Series**, **Radio** and **Local Media** playlists. Atlas opens Home. Press Left from the first item in any row to access the navigation rail. Existing manual entries are not converted automatically; connect once via Atlas Server to enable Home. For multi-user Atlas servers, sign in with your server account. The TV remembers the address, not your password or login token. Use HTTPS: plain HTTP exposes credentials on the network. Use **Sign out** in the navigation rail to change users. Reconnect through Atlas Server if the server changes authentication mode.
 
@@ -16,7 +16,7 @@ Manual **M3U Playlist** and **Xtream Login** remain available. There is no fixed
 
 **Upgrading from v2.0.0:** Atlas uses a separate application ID (`AtlasTizen.Atlas`). Keep the older player installed until you have re-entered your playlists. Saved settings do not move between applications. Updates are manual.
 
-## Atlas Server mode (alpha)
+## Atlas Server mode
 
 - **YouTube** (rail tab): browse Home, For You, Subscriptions, History and Watch Later, search YouTube, open channel pages and videos, follow/unfollow channels and add videos to Watch Later. Playback uses the server-resolved, proxied stream URL. Watch history is recorded on the server.
 
