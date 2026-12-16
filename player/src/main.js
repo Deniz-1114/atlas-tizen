@@ -167,6 +167,13 @@ const CHANGELOG = [
         type: 'added',
         items: [
           'YouTube: Home, Subscriptions, For you, History and Watch Later feeds, search, channel pages and profiles, and per-video detail pages with a Watch Later toggle.',
+          'A cinematic streaming interface: rounded thumbnails, pill chips and frosted-glass bars.',
+        ],
+      },
+      {
+        type: 'fixed',
+        items: [
+          'YouTube streams play through the server-resolved URL; Search and Library feeds match the server cards.',
         ],
       },
     ],
