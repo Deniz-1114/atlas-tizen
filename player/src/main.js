@@ -162,6 +162,19 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.1.1',
+    sections: [
+      {
+        type: 'added',
+        items: ['Hub navigation now uses persistent top tabs with D-pad movement between navigation and content.'],
+      },
+      {
+        type: 'changed',
+        items: ['Refreshed the hub hero, glass surfaces, cards, focus states and transitions.'],
+      },
+    ],
+  },
+  {
     version: '3.0.0',
     sections: [
       {

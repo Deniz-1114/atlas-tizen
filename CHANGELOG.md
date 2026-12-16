@@ -1,5 +1,13 @@
 # Atlas Tizen changelog
 
+## [3.1.1] - 2026-12-16
+
+### Added
+- Add persistent top navigation for the hub, with D-pad movement between tabs and content rows.
+
+### Changed
+- Refresh the hub hero, cards and glass surfaces with softer corners, clearer focus states and subtle motion.
+
 ## [3.0.0] - 2026-12-16
 
 ### Added
