@@ -1,6 +1,6 @@
 # Atlas Tizen changelog
 
-## [Unreleased]
+## [3.0.0] - 2026-12-16
 
 ### Added
 - Add YouTube to the hub: Home, Subscriptions, For you, History and Watch Later feeds, YouTube search, channel pages with follow/unfollow, and video detail pages with Watch Later — with Shaka/HLS playback over the server-resolved stream URL and per-play history recorded on the server.
