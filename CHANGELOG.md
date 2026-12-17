@@ -167,7 +167,7 @@
 
 ---
 
-## [Unreleased]
+## [3.2.0] - 2026-12-17
 
 ### Changed
 - Redesigned the hub home screen with a Netflix-inspired theme: deep black background, red accent color, full-width hero banner with backdrop image, large poster-focused cards that scale on focus, translucent top navigation, and glowing focus states.
