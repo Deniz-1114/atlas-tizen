@@ -4,22 +4,22 @@
   box-sizing: border-box;
 }
 :root {
-  /* Atlas — cinematic dark streaming palette (coral brand accent). */
-  --atlas-background: #070c16;
-  --atlas-surface: #0e1626;
-  --atlas-raised: #17233a;
-  --atlas-highest: #1e2d49;
-  --atlas-border: #233149;
-  --atlas-accent: #f59879;
-  --atlas-accent-soft: rgba(245, 152, 121, 0.14);
-  --atlas-on-accent: #17120f;
-  --atlas-text: #f8fafc;
-  --atlas-muted: #a7b7cc;
+  /* Netflix-inspired dark streaming palette. */
+  --atlas-background: #0a0a0a;
+  --atlas-surface: #141414;
+  --atlas-raised: #181818;
+  --atlas-highest: #222222;
+  --atlas-border: #333333;
+  --atlas-accent: #e50914;
+  --atlas-accent-soft: rgba(229, 9, 20, 0.14);
+  --atlas-on-accent: #ffffff;
+  --atlas-text: #ffffff;
+  --atlas-muted: #b3b3b3;
   --atlas-success: #34d399;
   --atlas-error: #ef6b6b;
   --atlas-sky: #7dd3fc;
   --atlas-gold: #f8b477;
-  --atlas-glass: rgba(8, 13, 24, 0.78);
+  --atlas-glass: rgba(20, 20, 20, 0.78);
   --atlas-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --tv-scale: 1;
   --space-xs: 8px;
@@ -29,9 +29,9 @@
   --space-xl: 32px;
   --space-2xl: 48px;
   --space-3xl: 64px;
-  --radius: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius: 4px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
 }
 
 html,
@@ -54,7 +54,7 @@ body {
   height: 100%;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 72% 46% at 50% -12%, rgba(245, 152, 121, 0.085), transparent 72%),
+    radial-gradient(ellipse 72% 46% at 50% -12%, rgba(229, 9, 20, 0.085), transparent 72%),
     radial-gradient(ellipse 120% 80% at 50% 115%, rgba(31, 47, 74, 0.55), transparent 70%), var(--atlas-background);
 }
 
@@ -204,7 +204,7 @@ body {
 .channel-item:hover,
 .channel-item.focused {
   background: var(--atlas-raised);
-  border-color: rgba(245, 152, 121, 0.35);
+  border-color: rgba(229, 9, 20, 0.35);
   box-shadow: inset 4px 0 0 var(--atlas-accent);
 }
 
@@ -212,7 +212,7 @@ body {
   border-color: var(--atlas-accent);
   box-shadow:
     inset 4px 0 0 var(--atlas-accent),
-    0 0 0 calc(2px * var(--tv-scale)) rgba(245, 152, 121, 0.55),
+    0 0 0 calc(2px * var(--tv-scale)) rgba(229, 9, 20, 0.55),
     0 6px 18px rgba(0, 0, 0, 0.35);
 }
 
@@ -227,7 +227,7 @@ body {
 
 .channel-item.active {
   background: var(--atlas-accent-soft);
-  border-color: rgba(245, 152, 121, 0.45);
+  border-color: rgba(229, 9, 20, 0.45);
   box-shadow: inset 4px 0 0 var(--atlas-accent);
 }
 
@@ -371,7 +371,7 @@ body {
   font-weight: 600;
 }
 .group-item.active {
-  background: rgba(245, 152, 121, 0.15);
+  background: rgba(229, 9, 20, 0.15);
   box-shadow: inset 4px 0 0 var(--atlas-accent);
 }
 
@@ -407,7 +407,7 @@ body {
 .player-container {
   flex: 1;
   position: relative;
-  background: radial-gradient(80% 70% at 50% 44%, rgba(245, 152, 121, 0.055), transparent 70%), #04070e;
+  background: radial-gradient(80% 70% at 50% 44%, rgba(229, 9, 20, 0.055), transparent 70%), #04070e;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -425,7 +425,7 @@ body {
   transform: translate(-50%, -50%);
   background: url('/atlas.png') center / contain no-repeat;
   opacity: 0.13;
-  filter: drop-shadow(0 0 42px rgba(245, 152, 121, 0.35));
+  filter: drop-shadow(0 0 42px rgba(229, 9, 20, 0.35));
   pointer-events: none;
 }
 
@@ -621,9 +621,9 @@ body {
 /* Play/Pause button in now playing bar */
 .playpause-button {
   margin-left: auto;
-  background: rgba(245, 152, 121, 0.14);
+  background: rgba(229, 9, 20, 0.14);
   color: var(--atlas-text);
-  border: 1px solid rgba(245, 152, 121, 0.45);
+  border: 1px solid rgba(229, 9, 20, 0.45);
   border-radius: 999px;
   padding: calc(10px * var(--tv-scale)) calc(22px * var(--tv-scale));
   font-size: calc(17px * var(--tv-scale));
@@ -638,8 +638,8 @@ body {
 }
 
 .playpause-button:hover {
-  background: rgba(245, 152, 121, 0.28);
-  box-shadow: 0 0 18px rgba(245, 152, 121, 0.28);
+  background: rgba(229, 9, 20, 0.28);
+  box-shadow: 0 0 18px rgba(229, 9, 20, 0.28);
   transform: translateY(-1px);
 }
 
@@ -760,7 +760,7 @@ body {
 .resolution-item-right:hover,
 .resolution-item-right.focused {
   background: var(--atlas-raised);
-  border-color: rgba(245, 152, 121, 0.35);
+  border-color: rgba(229, 9, 20, 0.35);
   box-shadow: inset 4px 0 0 var(--atlas-accent);
 }
 
@@ -768,11 +768,11 @@ body {
   border-color: var(--atlas-accent);
   box-shadow:
     inset 4px 0 0 var(--atlas-accent),
-    0 0 0 calc(2px * var(--tv-scale)) rgba(245, 152, 121, 0.5);
+    0 0 0 calc(2px * var(--tv-scale)) rgba(229, 9, 20, 0.5);
 }
 
 .resolution-item-right.active {
-  background: rgba(245, 152, 121, 0.15);
+  background: rgba(229, 9, 20, 0.15);
   box-shadow: inset 4px 0 0 var(--atlas-accent);
 }
 
@@ -798,7 +798,7 @@ body {
 .right-sidebar-btn:hover,
 .right-sidebar-btn.focused {
   background: var(--atlas-raised);
-  border-color: rgba(245, 152, 121, 0.35);
+  border-color: rgba(229, 9, 20, 0.35);
   box-shadow: inset 4px 0 0 var(--atlas-accent);
   color: var(--atlas-text);
 }
@@ -807,7 +807,7 @@ body {
   border-color: var(--atlas-accent);
   box-shadow:
     inset 4px 0 0 var(--atlas-accent),
-    0 0 0 calc(2px * var(--tv-scale)) rgba(245, 152, 121, 0.45);
+    0 0 0 calc(2px * var(--tv-scale)) rgba(229, 9, 20, 0.45);
 }
 
 /* Dropdown headers carry the section name + current pick; options indent */
@@ -957,7 +957,7 @@ body {
   width: 100%;
   height: 100%;
   background:
-    radial-gradient(ellipse 74% 50% at 50% 42%, rgba(245, 152, 121, 0.09), transparent 74%), var(--atlas-background);
+    radial-gradient(ellipse 74% 50% at 50% 42%, rgba(229, 9, 20, 0.09), transparent 74%), var(--atlas-background);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1056,7 +1056,7 @@ body {
   border-radius: 1em;
   background: linear-gradient(
     to right,
-    #e57a79 34%,
+    var(--atlas-accent) 34%,
     transparent 34%,
     transparent 38%,
     var(--atlas-gold) 38%,
@@ -1168,7 +1168,7 @@ body {
   width: 100%;
   height: 100vh;
   background:
-    radial-gradient(ellipse 68% 42% at 50% -10%, rgba(245, 152, 121, 0.07), transparent 72%), var(--atlas-background);
+    radial-gradient(ellipse 68% 42% at 50% -10%, rgba(229, 9, 20, 0.07), transparent 72%), var(--atlas-background);
   overflow: hidden;
   font-size: calc(27px * var(--tv-scale));
 }
@@ -1179,7 +1179,7 @@ body {
   left: -192px;
   width: 576px;
   height: 576px;
-  background: radial-gradient(circle, rgba(245, 152, 121, 0.07) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(229, 9, 20, 0.07) 0%, transparent 70%);
   pointer-events: none;
 }
 
@@ -1288,11 +1288,11 @@ body {
 
 .nav-item[data-focused] {
   color: var(--atlas-text);
-  background: rgba(245, 152, 121, 0.12);
+  background: rgba(229, 9, 20, 0.12);
   border-left-color: var(--atlas-accent);
   box-shadow:
-    inset 0 0 0 calc(2px * var(--tv-scale)) rgba(245, 152, 121, 0.6),
-    0 0 22px rgba(245, 152, 121, 0.18);
+    inset 0 0 0 calc(2px * var(--tv-scale)) rgba(229, 9, 20, 0.6),
+    0 0 22px rgba(229, 9, 20, 0.18);
 }
 
 .nav-item:hover {
@@ -1342,7 +1342,7 @@ body {
 .card-header .card-icon {
   width: calc(31px * var(--tv-scale));
   height: calc(31px * var(--tv-scale));
-  background: rgba(245, 152, 121, 0.1);
+  background: rgba(229, 9, 20, 0.1);
   border-radius: calc(6px * var(--tv-scale));
   display: flex;
   align-items: center;
@@ -1409,8 +1409,8 @@ body {
 .input-field[data-focused] {
   border-color: var(--atlas-accent);
   box-shadow:
-    0 0 0 3px rgba(245, 152, 121, 0.35),
-    0 6px 22px rgba(245, 152, 121, 0.12);
+    0 0 0 3px rgba(229, 9, 20, 0.35),
+    0 6px 22px rgba(229, 9, 20, 0.12);
 }
 
 /* Buttons */
@@ -1435,18 +1435,18 @@ body {
 .btn-primary {
   background: var(--atlas-accent);
   color: var(--atlas-on-accent);
-  box-shadow: 0 4px 18px rgba(245, 152, 121, 0.25);
+  box-shadow: 0 4px 18px rgba(229, 9, 20, 0.25);
 }
 
 .btn-primary[data-focused] {
   box-shadow:
-    0 6px 26px rgba(245, 152, 121, 0.45),
+    0 6px 26px rgba(229, 9, 20, 0.45),
     0 0 0 calc(3px * var(--tv-scale)) var(--atlas-text);
   transform: translateY(-1px);
 }
 
 .btn-primary:hover {
-  box-shadow: 0 6px 26px rgba(245, 152, 121, 0.45);
+  box-shadow: 0 6px 26px rgba(229, 9, 20, 0.45);
 }
 
 .btn-secondary {
@@ -1458,7 +1458,7 @@ body {
 .btn-secondary[data-focused] {
   border-color: var(--atlas-accent);
   box-shadow:
-    0 0 0 calc(3px * var(--tv-scale)) rgba(245, 152, 121, 0.35),
+    0 0 0 calc(3px * var(--tv-scale)) rgba(229, 9, 20, 0.35),
     0 4px 18px rgba(0, 0, 0, 0.3);
   transform: translateY(-1px);
 }
@@ -1503,7 +1503,7 @@ body {
 
 .status-dot.error {
   background: var(--atlas-error);
-  box-shadow: 0 0 10px rgba(245, 152, 121, 0.5);
+  box-shadow: 0 0 10px rgba(229, 9, 20, 0.5);
 }
 
 .status-dot.connecting {
@@ -1645,7 +1645,7 @@ body {
 .select-opt.active {
   border-color: var(--atlas-accent);
   color: var(--atlas-accent);
-  background: rgba(245, 152, 121, 0.06);
+  background: rgba(229, 9, 20, 0.06);
 }
 
 .select-opt[data-focused] {
@@ -1768,7 +1768,7 @@ body {
 
 .settings-page .playlist-entry.active {
   border-color: var(--atlas-accent);
-  background: rgba(245, 152, 121, 0.06);
+  background: rgba(229, 9, 20, 0.06);
 }
 
 .settings-page .playlist-entry[data-focused] {
@@ -1902,7 +1902,7 @@ body {
 }
 
 .whats-new-box {
-  background: linear-gradient(165deg, rgba(245, 152, 121, 0.06), var(--atlas-surface) 38%);
+  background: linear-gradient(165deg, rgba(229, 9, 20, 0.06), var(--atlas-surface) 38%);
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: calc(28px * var(--tv-scale));
   width: calc(600px * var(--tv-scale));
@@ -1945,8 +1945,8 @@ body {
 .whats-new-version {
   font-size: calc(14px * var(--tv-scale));
   color: var(--atlas-accent);
-  background: rgba(245, 152, 121, 0.1);
-  border: 1px solid rgba(245, 152, 121, 0.25);
+  background: rgba(229, 9, 20, 0.1);
+  border: 1px solid rgba(229, 9, 20, 0.25);
   border-radius: calc(20px * var(--tv-scale));
   padding: 3px 14px;
   font-weight: 600;
@@ -2197,7 +2197,7 @@ body {
 #movie-toggle {
   color: var(--atlas-accent);
   font-weight: 800;
-  text-shadow: 0 0 1.2vw rgba(245, 152, 121, 0.35);
+  text-shadow: 0 0 1.2vw rgba(229, 9, 20, 0.35);
 }
 /* Centered seek pill — Netflix/YouTube-style feedback while time is jumped */
 #seek-overlay {
