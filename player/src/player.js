@@ -1,4 +1,5 @@
 import { atlasStream, isAtlasVod, vodMimeType, VOD_TIMEOUT } from './atlas.js';
+import { youtubeFormatMime } from './youtube.js';
 import shaka from 'shaka-player';
 import { applyCaptions } from './subtitles.js';
 import config, { getSettings } from './config.js';
@@ -632,7 +633,12 @@ export async function loadChannel(channel) {
   // attempt just hangs until the watchdog kills it. DRM stays on Shaka (CDM).
   // On native failure (recorded, never retried) the Shaka path below runs as
   // a second chance. Desktop has no native stack — unchanged behavior.
-  const directMedia = channel.radio || (vod ? vodMime && vodMime.startsWith('video/') : detectMimeType(url));
+  // The server knows the format it resolved — trust it when the probe
+  // found nothing (old TVs without body-stream reads probe nothing) so the
+  // extension-less proxy URL is never left to Shaka's auto-detection.
+  const serverHint = channel.youtube ? youtubeFormatMime(channel.youtubeFormat) : null;
+  const vodHint = vodMime || serverHint;
+  const directMedia = channel.radio || (vod ? vodHint && vodHint.startsWith('video/') : detectMimeType(url));
   if (!channel.drm && avplay.isAvailable() && !avplayFailedUrls.has(channel.url) && directMedia) {
     if (!vod) await destroyPlayer(videoElement);
     if (myToken !== loadToken) return false;
@@ -748,7 +754,7 @@ export async function loadChannel(channel) {
     // A probed format (BUG-014) takes priority over URL-pattern detection.
     // Look the probe up by clean channel URL: `url` may carry a `?_t` cache
     // buster (BUG-017) while the probe is stored under the original URL.
-    const mimeType = vodMime || sniffedMimeUrls.get(channel.url) || detectMimeType(url);
+    const mimeType = vodHint || sniffedMimeUrls.get(channel.url) || detectMimeType(url);
     const tLoad = Date.now();
     // Seek during Shaka initialization. After load() the HTML video duration
     // can still be NaN while the initial segments are being appended.

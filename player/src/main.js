@@ -755,7 +755,7 @@ async function playYouTube(video) {
       },
     )
     .catch(() => {});
-  const channel = { name: video.title, url, youtube: true };
+  const channel = { name: video.title, url, youtube: true, youtubeFormat: stream && stream.format };
   channels = [channel];
   ui.refreshChannelList(channels);
   ui.showGroupChannels('All Channels');
