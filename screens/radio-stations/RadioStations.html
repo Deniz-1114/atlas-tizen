@@ -1,0 +1,302 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atlas — Radio Stations</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="87e7d70519e43e3f===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0A0A0A',
+        'on-background': '#FFFFFF',
+        'surface': '#141414',
+        'on-surface': '#FFFFFF',
+        'surface-container-low': '#1C1B1B',
+        'surface-container': '#242424',
+        'surface-container-high': '#313030',
+        'on-surface-variant': '#B3B3B3',
+        'primary': '#E50914',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#C0000C',
+        'secondary': '#242424',
+        'on-secondary': '#FFFFFF',
+        'focus-ring': '#FFFFFF',
+        'outline': '#5F5E5E',
+        'outline-variant': '#313030',
+        'success': '#46D369',
+        'on-success': '#0A0A0A',
+        'warning': '#F59E0B',
+        'on-warning': '#0A0A0A',
+        'error': '#FF5449',
+        'on-error': '#0A0A0A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'safe-x': '64px',
+        'safe-y': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['64px', { lineHeight: '72px', letterSpacing: '-1.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-md': ['48px', { lineHeight: '56px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'focus-lift': '150ms',
+        'state-change': '100ms',
+        'overlay-enter': '240ms',
+      },
+      transitionDelay: {
+        'focus-lift': '0ms',
+        'state-change': '0ms',
+        'overlay-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'focus-lift': 'cubic-bezier(0.2, 0, 0, 1)',
+        'state-change': 'ease-out',
+        'overlay-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="relative min-h-screen w-full flex flex-col bg-background">
+    <!-- Floating Pill-Shaped Top Navigation Bar -->
+    <header class="absolute top-0 inset-x-0 px-safe-x pt-gutter-lg flex justify-center z-30">
+      <div class="w-full max-w-7xl rounded-full bg-surface-container/75 backdrop-blur-md border border-outline-variant px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-md shadow-2xl">
+        <div class="flex items-center gap-gutter-sm pl-gutter-sm shrink-0">
+          <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 64 64" class="w-4 h-4 text-on-primary" fill="none" aria-hidden="true">
+              <path d="M32 8L54 52H42.5L32 30.5L21.5 52H10L32 8Z" fill="currentColor"></path>
+            </svg>
+          </div>
+          <span class="font-display text-title-lg text-on-surface tracking-tight" data-design-text-token="title-lg">ATLAS</span>
+        </div>
+
+        <nav aria-label="Primary" class="flex items-center gap-gutter-xs">
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Home</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">live_tv</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Live TV</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-surface-container-high text-on-surface ring-2 ring-focus-ring/80 scale-95 transition-transform duration-focus-lift ease-focus-lift focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-title-md text-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">radio</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Radio</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">movie</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Movies</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">tv</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Series</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Search</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">bookmark</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">My List</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Settings</span>
+          </a>
+        </nav>
+
+        <a href="#" aria-label="Sign Out" class="flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring shrink-0">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Radio Area -->
+    <main class="flex-1 min-w-0 pt-24 flex flex-col justify-between bg-background">
+      <div class="px-safe-x py-safe-y flex flex-col gap-gutter-xl">
+        <header class="flex items-end justify-between">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-display text-display-md text-on-background" data-design-text-token="display-md">Radio Stations</h1>
+            <p class="font-body text-body-lg text-on-surface-variant" data-design-text-token="body-lg">Lossless live audio streams curated for cinema, focus, and late-night listening.</p>
+          </div>
+          <span class="font-mono text-mono-md text-on-surface-variant tabular-nums" data-design-text-token="mono-md">8 STATIONS LIVE</span>
+        </header>
+
+        <!-- Station Grid -->
+        <section class="grid grid-cols-4 gap-gutter-lg">
+          <!-- Now Playing Focused Station -->
+          <button type="button" class="p-gutter-lg rounded-md bg-surface-container-high text-left flex flex-col gap-gutter-md ring-4 ring-focus-ring scale-95 transition-transform duration-focus-lift ease-focus-lift shadow-2xl">
+            <div class="flex items-center justify-between">
+              <div class="w-14 h-14 rounded-md bg-primary flex items-center justify-center text-on-primary">
+                <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">graphic_eq</span>
+              </div>
+              <span class="px-gutter-sm py-gutter-xs rounded-sm bg-primary text-on-primary font-label text-label-sm uppercase" data-design-text-token="label-sm">Now Playing</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Atlas Chillout FM</h2>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Ambient · Downtempo</p>
+            </div>
+          </button>
+
+          <button type="button" class="p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant text-left flex flex-col gap-gutter-md hover:bg-surface-container focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <div class="flex items-center justify-between">
+              <div class="w-14 h-14 rounded-md bg-surface-container-high flex items-center justify-center text-on-surface">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">album</span>
+              </div>
+              <span class="font-mono text-mono-md text-on-surface-variant tabular-nums" data-design-text-token="mono-md">320 kbps</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Nightwave Synth</h2>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Synthwave · Retrowave</p>
+            </div>
+          </button>
+
+          <button type="button" class="p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant text-left flex flex-col gap-gutter-md hover:bg-surface-container focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <div class="flex items-center justify-between">
+              <div class="w-14 h-14 rounded-md bg-surface-container-high flex items-center justify-center text-on-surface">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">music_note</span>
+              </div>
+              <span class="font-mono text-mono-md text-on-surface-variant tabular-nums" data-design-text-token="mono-md">FLAC</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Cinema Scores</h2>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Orchestral · Soundtracks</p>
+            </div>
+          </button>
+
+          <button type="button" class="p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant text-left flex flex-col gap-gutter-md hover:bg-surface-container focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <div class="flex items-center justify-between">
+              <div class="w-14 h-14 rounded-md bg-surface-container-high flex items-center justify-center text-on-surface">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">podcasts</span>
+              </div>
+              <span class="font-mono text-mono-md text-on-surface-variant tabular-nums" data-design-text-token="mono-md">AAC</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">BBC World Service</h2>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Global News · Talk</p>
+            </div>
+          </button>
+
+          <button type="button" class="p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant text-left flex flex-col gap-gutter-md hover:bg-surface-container focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <div class="flex items-center justify-between">
+              <div class="w-14 h-14 rounded-md bg-surface-container-high flex items-center justify-center text-on-surface">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">piano</span>
+              </div>
+              <span class="font-mono text-mono-md text-on-surface-variant tabular-nums" data-design-text-token="mono-md">FLAC</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Midnight Jazz</h2>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Contemporary Jazz</p>
+            </div>
+          </button>
+
+          <button type="button" class="p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant text-left flex flex-col gap-gutter-md hover:bg-surface-container focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <div class="flex items-center justify-between">
+              <div class="w-14 h-14 rounded-md bg-surface-container-high flex items-center justify-center text-on-surface">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">headphones</span>
+              </div>
+              <span class="font-mono text-mono-md text-on-surface-variant tabular-nums" data-design-text-token="mono-md">320 kbps</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Lo-Fi Lounge</h2>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Chill Beats · Study</p>
+            </div>
+          </button>
+
+          <button type="button" class="p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant text-left flex flex-col gap-gutter-md hover:bg-surface-container focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <div class="flex items-center justify-between">
+              <div class="w-14 h-14 rounded-md bg-surface-container-high flex items-center justify-center text-on-surface">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">spatial_audio_off</span>
+              </div>
+              <span class="font-mono text-mono-md text-on-surface-variant tabular-nums" data-design-text-token="mono-md">ATMOS</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Classical Noir</h2>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Modern Classical</p>
+            </div>
+          </button>
+
+          <button type="button" class="p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant text-left flex flex-col gap-gutter-md hover:bg-surface-container focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <div class="flex items-center justify-between">
+              <div class="w-14 h-14 rounded-md bg-surface-container-high flex items-center justify-center text-on-surface">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">equalizer</span>
+              </div>
+              <span class="font-mono text-mono-md text-on-surface-variant tabular-nums" data-design-text-token="mono-md">320 kbps</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Berlin Electronic</h2>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Minimal · Deep House</p>
+            </div>
+          </button>
+        </section>
+      </div>
+
+      <!-- Now-Playing Bar -->
+      <footer class="w-full bg-surface-container/85 backdrop-blur-md border-t border-outline-variant px-safe-x py-gutter-md flex items-center justify-between gap-gutter-xl">
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-12 h-12 rounded-sm bg-primary flex items-center justify-center text-on-primary">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">graphic_eq</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Atlas Chillout FM</span>
+            <span class="font-body text-label-md text-on-surface-variant" data-design-text-token="label-md">Ólafur Arnalds — Saman · Live Stream</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-md">
+          <span class="px-gutter-sm py-gutter-xs rounded-sm bg-primary font-mono text-mono-md text-on-primary" data-design-text-token="mono-md">LIVE AUDIO</span>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Pause radio" class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-surface-container/80 border border-outline-variant text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">pause</span>
+          </button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+
+</body></html>

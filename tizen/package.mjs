@@ -8,7 +8,6 @@ const ROOT = join(__dirname, '..');
 const DIST = join(ROOT, 'player', 'dist');
 const TIZEN = __dirname;
 
-
 // Read app version from player package.json
 const playerPkg = JSON.parse(readFileSync(join(ROOT, 'player', 'package.json'), 'utf-8'));
 const APP_VERSION = playerPkg.version;
@@ -21,6 +20,7 @@ const branch = execSync('git rev-parse --abbrev-ref HEAD', { encoding: 'utf-8' }
 const versionType = branch === 'main' ? 'stable' : 'beta';
 const WGT_NAME = `Atlas-Tizen-v${APP_VERSION}_${commitHash}.wgt`;
 const OUTPUT_DIR = join(ROOT, versionType);
+const unsignedMode = process.argv.includes('--unsigned');
 if (!existsSync(OUTPUT_DIR)) mkdirSync(OUTPUT_DIR, { recursive: true });
 
 function findOpenSSL() {
@@ -40,10 +40,7 @@ function findOpenSSL() {
 }
 
 function findSDB() {
-  const candidates = [
-    'TizenSdb_v1.1.0.exe',
-    '"C:\\Program Files\\TizenSDB\\TizenSdb_v1.1.0.exe"',
-  ];
+  const candidates = ['TizenSdb_v1.1.0.exe', '"C:\\Program Files\\TizenSDB\\TizenSdb_v1.1.0.exe"'];
   for (const cmd of candidates) {
     try {
       execSync(`${cmd} 2>nul`, { stdio: 'pipe' });
@@ -60,8 +57,8 @@ function findSDB() {
 
 // ─── Step 1: Verify prerequisites ────────────────────────────────────────
 
-const OPENSSL = findOpenSSL();
-if (!OPENSSL) {
+const OPENSSL = unsignedMode ? null : findOpenSSL();
+if (!unsignedMode && !OPENSSL) {
   console.log('\n OpenSSL not found.\n  winget install OpenSSL.OpenSSL\n');
   process.exit(1);
 }
@@ -71,7 +68,7 @@ if (!SDB) {
   console.log('\n TizenSdb not found — skipping SDB check (packaging only)\n');
 }
 
-console.log(` OpenSSL: ${OPENSSL}`);
+console.log(` OpenSSL: ${unsignedMode ? 'not required (unsigned mode)' : OPENSSL}`);
 console.log(` SDB: ${SDB}`);
 
 // ─── Step 2: Ensure dist/ exists ─────────────────────────────────────────
@@ -86,13 +83,15 @@ if (!existsSync(DIST)) {
 const KEY_FILE = join(TIZEN, 'author-key.pem');
 const CERT_FILE = join(TIZEN, 'author-cert.pem');
 
-if (!existsSync(KEY_FILE) || !existsSync(CERT_FILE)) {
+if (unsignedMode) {
+  console.log(' Unsigned mode: no certificate will be used or generated');
+} else if (!existsSync(KEY_FILE) || !existsSync(CERT_FILE)) {
   console.log('\n Generating developer certificate...');
   execSync(`${OPENSSL} genrsa -out "${KEY_FILE}" 2048`, { stdio: 'inherit' });
   execSync(
     `${OPENSSL} req -new -x509 -key "${KEY_FILE}" -out "${CERT_FILE}" ` +
-    `-days 36500 -subj "/CN=AtlasTizen/O=Self/OU=Personal"`,
-    { stdio: 'inherit' }
+      `-days 36500 -subj "/CN=AtlasTizen/O=Self/OU=Personal"`,
+    { stdio: 'inherit' },
   );
 } else {
   console.log(' Certificate found');
@@ -134,21 +133,25 @@ if (!existsSync(UNSIGNED)) {
   process.exit(1);
 }
 
-// Sign
-console.log(' Signing...');
-const SIG_FILE = join(TEMP, 'signature.xml');
-execSync(
-  `${OPENSSL} smime -sign -signer "${CERT_FILE}" -inkey "${KEY_FILE}" ` +
-  `-outform DER -binary -in "${UNSIGNED}" -out "${SIG_FILE}"`,
-  { stdio: 'inherit' }
-);
+if (unsignedMode) {
+  cpSync(UNSIGNED, OUTPUT);
+} else {
+  console.log(' Signing...');
+  const SIG_FILE = join(TEMP, 'signature.xml');
+  execSync(
+    `${OPENSSL} smime -sign -signer "${CERT_FILE}" -inkey "${KEY_FILE}" ` +
+      `-outform DER -binary -in "${UNSIGNED}" -out "${SIG_FILE}"`,
+    { stdio: 'inherit' },
+  );
 
-// Create signed ZIP with signature.xml LAST
-execSync(`python "${ZIP_HELPER}" signed "${TEMP}" "${OUTPUT}" "${SIG_FILE}"`, { stdio: 'inherit' });
+  // Create signed ZIP with signature.xml LAST
+  execSync(`python "${ZIP_HELPER}" signed "${TEMP}" "${OUTPUT}" "${SIG_FILE}"`, { stdio: 'inherit' });
+}
 
 rmSync(TEMP, { recursive: true, force: true });
 rmSync(UNSIGNED, { force: true });
 
 const size = (readFileSync(OUTPUT).length / 1024).toFixed(1);
-console.log(`\n Done!  ${WGT_NAME}  (${size} KB)`);
+const signingStatus = unsignedMode ? 'Unsigned' : 'Signed';
+console.log(`\n Done!  ${signingStatus} ${WGT_NAME}  (${size} KB)`);
 console.log(`   ${OUTPUT}\n`);

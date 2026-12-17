@@ -1,17 +1,51 @@
 # Atlas Tizen changelog
 
-## [3.1.0] - 2026-12-16
+## [3.2.2] - 2026-12-17
+
+### Changed
+- Implemented the exact Netflix-style UI from Stitch screens: pill-shaped top navigation with blurred backdrop, full-width hero banner with backdrop image and gradient overlay, large poster-focused cards that scale down on focus (0.95x), red accent borders on focused items, glowing white focus rings, horizontal content rows with section labels, category pill buttons for Live TV/Radio filtering, large rounded pill search input with search icon, and recent searches as pill chips.
+- Brand now uses the actual atlas.png logo instead of a letter placeholder.
+
+### Fixed
+- Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.
+- YouTube video thumbnails and channel avatars load correctly (no longer misrouted through TMDB resolver).
+
+## [3.2.2] - 2026-12-17
+
+### Changed
+- Implemented the exact Netflix-style UI from Stitch screens: pill-shaped top navigation with blurred backdrop, full-width hero banner with backdrop image and gradient overlay, large poster-focused cards that scale down on focus (0.95x), red accent borders on focused items, glowing white focus rings, horizontal content rows with section labels, category pill buttons for Live TV/Radio filtering, large rounded pill search input with search icon, and recent searches as pill chips.
+- Brand now uses the actual atlas.png logo instead of a letter placeholder.
+
+### Fixed
+- Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.
+- YouTube video thumbnails and channel avatars load correctly (no longer misrouted through TMDB resolver).
+
+## [3.2.1] - 2026-12-17
+
+### Fixed
+- Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.
+- YouTube video thumbnails and channel avatars load correctly (no longer misrouted through TMDB resolver).
+- Implemented Netflix-style UI from Stitch project: pill-shaped top nav, full-width hero banner, large poster cards that scale on focus, translucent top navigation, and glowing focus states.
+
+## [3.2.0] - 2026-12-17
+
+### Changed
+- Redesigned the hub home screen with a Netflix-inspired theme: deep black background, red accent color, full-width hero banner with backdrop image, large poster-focused cards that scale on focus, translucent top navigation, and glowing focus states.
+
+### Changed
+- Refreshed the color palette across the player: black/charcoal surfaces (#0a0a0a, #141414) with Netflix red (#e50914) accents, white text, and cleaner focus rings.
+
+### Fixed
+- Movie posters and backdrops now load from TMDB relative paths (e.g. "/abc123.jpg") by expanding them to https://image.tmdb.org/t/p/{size}{path}. Previously relative URLs were silently dropped, leaving blank cards.
+- YouTube video thumbnails and channel avatars no longer get misrouted through the TMDB image resolver. Relative non-TMDB URLs are no longer expanded, so YouTube covers load correctly.
+
+## [3.1.1] - 2026-12-16
 
 ### Added
-- YouTube playback fix: probe the server-resolved proxy stream's content-type first (like the VOD path) and pass it to Shaka — extension-less proxy URLs no longer fail to start playback.
-- Netflix/YouTube-style time controls: seek steps escalate 10s → 30s → 60s → 120s across a rapid burst, with a centered seek pill (filled rewind/fast-forward arrows), elapsed + remaining time labels, an accent track with a circular thumb, and auto-hide after 5s while playing.
-- Collapsible hub rail (chevron toggle, persisted) plus a Netflix-style Home hero with Play / Resume / More info pills and 18-item row cap.
-- Search lives in the Home menu (Home stays as stack base; Home tab stays lit for searches).
-- Full-width YouTube search bar, chips row, 16:9 cards with duration chip and two-line title + channel avatar meta line.
-- SVG icons everywhere instead of emoji/symbol glyphs — inline `currentColor` vectors for play, pause, star rating, check marks, chevrons, info, search, warning, refresh, gear, and seek arrows.
+- Add persistent top navigation for the hub, with D-pad movement between tabs and content rows.
 
-### Removed
-- The quality/resolution badge and everything wired to it (element, plumbing, settings toggle, stale docs).
+### Changed
+- Refresh the hub hero, cards and glass surfaces with softer corners, clearer focus states and subtle motion.
 
 ## [3.0.0] - 2026-12-16
 
@@ -172,7 +206,13 @@
 
 ---
 
-## [Unreleased]
+## [3.2.0] - 2026-12-17
+
+### Changed
+- Redesigned the hub home screen with a Netflix-inspired theme: deep black background, red accent color, full-width hero banner with backdrop image, large poster-focused cards that scale on focus, translucent top navigation, and glowing focus states.
+
+### Changed
+- Refreshed the color palette across the player: black/charcoal surfaces (#0a0a0a, #141414) with Netflix red (#e50914) accents, white text, and cleaner focus rings.
 
 ## [3.0.0-alpha.3]
 

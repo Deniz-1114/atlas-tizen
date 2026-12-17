@@ -162,19 +162,54 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
-    version: '3.1.0',
+    version: '3.2.2',
     sections: [
       {
-        type: 'added',
-        items: [
-          'Netflix/YouTube-style time controls in videos: seek steps escalate 10s → 30s → 60s → 120s across rapid presses, with a centered seek pill and elapsed/remaining time labels.',
-          'The hub rail is now collapsible (Icon rail, persisted) and Home has a cinematic hero with Play / Resume / More info pills.',
-          'Every icon is now a clean vector SVG — no more emoji-dependent glyphs.',
-        ],
+        type: 'changed',
+        items: ['Implemented the exact Netflix-style UI from Stitch screens: pill-shaped top navigation, full-width hero banner, poster cards with focus states, pill search input, category pills, and the atlas.png logo.'],
       },
       {
         type: 'fixed',
-        items: ['YouTube streams resolve their format first — supported playlists no longer fail to load.'],
+        items: ['Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.', 'YouTube video thumbnails and channel avatars load correctly again.'],
+      },
+    ],
+  },
+  {
+    version: '3.2.1',
+    sections: [
+      {
+        type: 'fixed',
+        items: ['Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.', 'YouTube video thumbnails and channel avatars load correctly again.'],
+      },
+      {
+        type: 'changed',
+        items: ['Implemented Netflix-style UI from Stitch project: pill-shaped top nav, full-width hero banner, large poster cards, translucent top navigation, and glowing focus states.'],
+      },
+    ],
+  },
+  {
+    version: '3.2.0',
+    sections: [
+      {
+        type: 'changed',
+        items: ['Redesigned the hub with a Netflix-inspired theme: deep black background, red accents, full-width hero banner, large poster cards, translucent top navigation, and glowing focus states.'],
+      },
+      {
+        type: 'fixed',
+        items: ['Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.', 'YouTube video thumbnails and channel avatars load correctly again.'],
+      },
+    ],
+  },
+  {
+    version: '3.1.1',
+    sections: [
+      {
+        type: 'added',
+        items: ['Hub navigation now uses persistent top tabs with D-pad movement between navigation and content.'],
+      },
+      {
+        type: 'changed',
+        items: ['Refreshed the hub hero, glass surfaces, cards, focus states and transitions.'],
       },
     ],
   },

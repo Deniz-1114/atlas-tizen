@@ -9,6 +9,7 @@ import {
   redactUrl,
   fetchPlaylist,
   fetchPlaylistWithRetry,
+  imageUrl,
 } from './utils.js';
 
 describe('processStreamUrl', () => {
@@ -144,5 +145,52 @@ describe('fetchPlaylist / fetchPlaylistWithRetry', () => {
 
   it('throws after exhausting retries', async () => {
     await expect(fetchPlaylistWithRetry({ url: base + '/missing' }, 1)).rejects.toThrow();
+  });
+});
+
+describe('imageUrl', () => {
+  it('passes full http URLs through unchanged', () => {
+    expect(imageUrl('https://example.com/poster.jpg')).toBe('https://example.com/poster.jpg');
+  });
+
+  it('passes full https URLs through unchanged', () => {
+    expect(imageUrl('https://image.tmdb.org/t/p/w500/abc.jpg'))
+      .toBe('https://image.tmdb.org/t/p/w500/abc.jpg');
+  });
+
+  it('expands TMDB relative paths with default w500 size when tmdb=true', () => {
+    expect(imageUrl('/xBHvZcjRiWyobQ9kIbh8Oy6MnDl.jpg', 'w500', true))
+      .toBe('https://image.tmdb.org/t/p/w500/xBHvZcjRiWyobQ9kIbh8Oy6MnDl.jpg');
+  });
+
+  it('expands TMDB relative paths with w1280 size when tmdb=true', () => {
+    expect(imageUrl('/xBHvZcjRiWyobQ9kIbh8Oy6MnDl.jpg', 'w1280', true))
+      .toBe('https://image.tmdb.org/t/p/w1280/xBHvZcjRiWyobQ9kIbh8Oy6MnDl.jpg');
+  });
+
+  it('does NOT expand relative paths when tmdb is false (YouTube thumbnails etc.)', () => {
+    expect(imageUrl('/channel/avatar.jpg', 'w500', false)).toBeNull();
+    expect(imageUrl('/channel/avatar.jpg')).toBeNull();
+  });
+
+  it('passes YouTube thumbnail URLs through unchanged', () => {
+    expect(imageUrl('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg'))
+      .toBe('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+  });
+
+  it('returns null for empty string', () => {
+    expect(imageUrl('')).toBeNull();
+  });
+
+  it('returns null for null', () => {
+    expect(imageUrl(null)).toBeNull();
+  });
+
+  it('returns null for undefined', () => {
+    expect(imageUrl(undefined)).toBeNull();
+  });
+
+  it('returns null for non-http relative paths without leading slash', () => {
+    expect(imageUrl('xBHvZcjRiWyobQ9kIbh8Oy6MnDl.jpg')).toBeNull();
   });
 });

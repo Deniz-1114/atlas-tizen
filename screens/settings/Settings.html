@@ -1,0 +1,249 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atlas — Settings</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="87e7d70519e43e3f===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0A0A0A',
+        'on-background': '#FFFFFF',
+        'surface': '#141414',
+        'on-surface': '#FFFFFF',
+        'surface-container-low': '#1C1B1B',
+        'surface-container': '#242424',
+        'surface-container-high': '#313030',
+        'on-surface-variant': '#B3B3B3',
+        'primary': '#E50914',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#C0000C',
+        'secondary': '#242424',
+        'on-secondary': '#FFFFFF',
+        'focus-ring': '#FFFFFF',
+        'outline': '#5F5E5E',
+        'outline-variant': '#313030',
+        'success': '#46D369',
+        'on-success': '#0A0A0A',
+        'warning': '#F59E0B',
+        'on-warning': '#0A0A0A',
+        'error': '#FF5449',
+        'on-error': '#0A0A0A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'safe-x': '64px',
+        'safe-y': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['64px', { lineHeight: '72px', letterSpacing: '-1.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-md': ['48px', { lineHeight: '56px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'focus-lift': '150ms',
+        'state-change': '100ms',
+        'overlay-enter': '240ms',
+      },
+      transitionDelay: {
+        'focus-lift': '0ms',
+        'state-change': '0ms',
+        'overlay-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'focus-lift': 'cubic-bezier(0.2, 0, 0, 1)',
+        'state-change': 'ease-out',
+        'overlay-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="relative min-h-screen w-full flex flex-col bg-background">
+    <!-- Floating Pill-Shaped Top Navigation Bar -->
+    <header class="absolute top-0 inset-x-0 px-safe-x pt-gutter-lg flex justify-center z-30">
+      <div class="w-full max-w-7xl rounded-full bg-surface-container/75 backdrop-blur-md border border-outline-variant px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-md shadow-2xl">
+        <div class="flex items-center gap-gutter-sm pl-gutter-sm shrink-0">
+          <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 64 64" class="w-4 h-4 text-on-primary" fill="none" aria-hidden="true">
+              <path d="M32 8L54 52H42.5L32 30.5L21.5 52H10L32 8Z" fill="currentColor"></path>
+            </svg>
+          </div>
+          <span class="font-display text-title-lg text-on-surface tracking-tight" data-design-text-token="title-lg">ATLAS</span>
+        </div>
+
+        <nav aria-label="Primary" class="flex items-center gap-gutter-xs">
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Home</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">live_tv</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Live TV</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">radio</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Radio</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">movie</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Movies</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">tv</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Series</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Search</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">bookmark</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">My List</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-surface-container-high text-on-surface ring-2 ring-focus-ring/80 scale-95 transition-transform duration-focus-lift ease-focus-lift focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-title-md text-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">settings</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Settings</span>
+          </a>
+        </nav>
+
+        <a href="#" aria-label="Sign Out" class="flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring shrink-0">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Settings Split View -->
+    <main class="flex-1 min-w-0 pt-24 grid grid-cols-12 bg-background">
+      <!-- Settings Category Rail -->
+      <section class="col-span-4 border-r border-outline-variant bg-surface-container-low/50 px-gutter-xl py-safe-y flex flex-col gap-gutter-lg">
+        <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Settings</h1>
+        <nav aria-label="Settings sections" class="flex flex-col gap-gutter-sm">
+          <button type="button" class="flex items-center justify-between px-gutter-md py-gutter-md rounded bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="font-title text-title-md" data-design-text-token="title-md">Account</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+          </button>
+          <button type="button" class="flex items-center justify-between px-gutter-md py-gutter-md rounded bg-surface-container-high text-on-surface ring-4 ring-focus-ring scale-95 transition-transform duration-focus-lift ease-focus-lift">
+            <span class="font-title text-title-md" data-design-text-token="title-md">Playback</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+          </button>
+          <button type="button" class="flex items-center justify-between px-gutter-md py-gutter-md rounded bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="font-title text-title-md" data-design-text-token="title-md">Subtitles</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+          </button>
+          <button type="button" class="flex items-center justify-between px-gutter-md py-gutter-md rounded bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="font-title text-title-md" data-design-text-token="title-md">Audio</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+          </button>
+          <button type="button" class="flex items-center justify-between px-gutter-md py-gutter-md rounded bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="font-title text-title-md" data-design-text-token="title-md">Parental Controls</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+          </button>
+          <button type="button" class="flex items-center justify-between px-gutter-md py-gutter-md rounded bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+            <span class="font-title text-title-md" data-design-text-token="title-md">About</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+          </button>
+        </nav>
+      </section>
+
+      <!-- Settings Main Panel -->
+      <section class="col-span-8 px-safe-x py-safe-y flex flex-col gap-gutter-xl max-w-4xl">
+        <header class="flex flex-col gap-gutter-xs border-b border-outline-variant pb-gutter-lg">
+          <h2 class="font-display text-display-md text-on-background" data-design-text-token="display-md">Playback</h2>
+          <p class="font-body text-body-lg text-on-surface-variant" data-design-text-token="body-lg">Configure video quality, HDR output, and automatic episode playback on this Samsung Tizen TV.</p>
+        </header>
+
+        <div class="flex flex-col gap-gutter-md">
+          <!-- Select Row -->
+          <div class="flex items-center justify-between gap-gutter-xl p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Streaming Quality</span>
+              <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Select maximum resolution and bitrate for Wi-Fi and Ethernet.</span>
+            </div>
+            <select aria-label="Streaming Quality" class="min-w-[220px] px-gutter-md py-gutter-sm rounded bg-surface-container border border-outline-variant text-on-surface font-label text-label-lg focus:outline-none focus:ring-4 focus:ring-focus-ring">
+              <option selected>4K UHD · HDR10+</option>
+              <option>1080p Full HD</option>
+              <option>Auto (Adaptive)</option>
+            </select>
+          </div>
+
+          <!-- Toggle Row 1 -->
+          <label data-component-id="toggle-description" data-component-type="toggle" data-component-variant="with-description" class="flex items-center justify-between gap-gutter-xl p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Auto-Play Next Episode</span>
+              <span class="font-body text-body-md text-on-surface-variant" id="toggle-desc-autoplay" data-design-text-token="body-md">Automatically queue and start the next episode in a series after 5 seconds.</span>
+            </div>
+            <button type="button" role="switch" aria-checked="true" aria-describedby="toggle-desc-autoplay" class="relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full bg-primary p-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+              <span class="inline-block h-6 w-6 translate-x-6 rounded-full bg-on-primary shadow"></span>
+            </button>
+          </label>
+
+          <!-- Toggle Row 2 -->
+          <label data-component-id="toggle-description" data-component-type="toggle" data-component-variant="with-description" class="flex items-center justify-between gap-gutter-xl p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Match Content Frame Rate</span>
+              <span class="font-body text-body-md text-on-surface-variant" id="toggle-desc-framerate" data-design-text-token="body-md">Switch TV refresh rate to 24Hz for theatrical films to eliminate judder.</span>
+            </div>
+            <button type="button" role="switch" aria-checked="true" aria-describedby="toggle-desc-framerate" class="relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full bg-primary p-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-ring">
+              <span class="inline-block h-6 w-6 translate-x-6 rounded-full bg-on-primary shadow"></span>
+            </button>
+          </label>
+
+          <!-- Form Input Row -->
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex items-center justify-between gap-gutter-xl p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Device Name</span>
+              <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Displayed when casting or managing active devices.</span>
+            </div>
+            <input type="text" value="Living Room QLED 65" class="min-w-[260px] px-gutter-md py-gutter-sm rounded bg-surface-container border border-outline-variant text-on-surface font-body text-body-lg focus:outline-none focus:ring-4 focus:ring-focus-ring">
+          </label>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

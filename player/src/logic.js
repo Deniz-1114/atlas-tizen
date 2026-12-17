@@ -152,3 +152,24 @@ export function slowHintFor(elapsedMs) {
 export function attemptSuffix(attempt) {
   return attempt > 1 ? ' • try ' + attempt : '';
 }
+
+// D-pad movement for the server hub's horizontal top navigation and content
+// rows. The navigation is row -1; callers keep focusable DOM nodes in sync.
+export function hubFocusMove({ row, column, action, rowCount, menuCount, activeMenuIndex }) {
+  const rows = Math.max(0, rowCount || 0);
+  const menu = Math.max(0, menuCount || 0);
+  const direction = action === 'left' ? -1 : action === 'right' ? 1 : 0;
+  const clampMenu = (index) => Math.max(0, Math.min(index, Math.max(0, menu - 1)));
+
+  if (row < 0) {
+    if (direction) return { row: -1, column: clampMenu(column + direction) };
+    if (action === 'down' && rows) return { row: 0, column: 0 };
+    return { row, column };
+  }
+  if (action === 'up') {
+    return row === 0 ? { row: -1, column: clampMenu(activeMenuIndex) } : { row: row - 1, column };
+  }
+  if (action === 'down') return { row: Math.min(row + 1, Math.max(0, rows - 1)), column };
+  if (direction) return { row, column: Math.max(0, column + direction) };
+  return { row, column };
+}

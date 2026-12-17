@@ -13,8 +13,10 @@ import {
   sourceOptions,
   stationItem,
 } from './catalog.js';
-import { fetchPlaylistEntry, escapeHtml } from './utils.js';
+import { fetchPlaylistEntry, escapeHtml, imageUrl } from './utils.js';
 import { ICONS } from './icons.js';
+import { hubFocusMove } from './logic.js';
+
 import { getSettings, getHiddenGroups } from './config.js';
 import {
   YOUTUBE_KINDS,
@@ -36,6 +38,7 @@ const icons = {
   Settings: 'M3 6H8M12 6H21M3 18H13M17 18H21M8 4H12V8H8ZM13 16H17V20H13Z',
 };
 // Rail order: Home (with the search bar), YouTube, Live TV, Radio, Settings.
+
 const sections = ['Home', 'YouTube', 'Live TV', 'Radio', 'Settings'];
 const feeds = {
   'Live TV': 'live.m3u',
@@ -53,6 +56,7 @@ function node(parent, tag, cls, text) {
 function stamp(t) {
   return Math.floor(t / 60) + ':' + ('0' + Math.floor(t % 60)).slice(-2);
 }
+
 
 // A page stack stores focus and lightweight route data, not detached DOM trees.
 export function createHub(base, entries, actions, session = null) {
@@ -79,6 +83,7 @@ export function createHub(base, entries, actions, session = null) {
   const stack = [{ name: 'Home' }];
   let page,
     rail,
+
     body,
     rows,
     menu,
@@ -89,6 +94,7 @@ export function createHub(base, entries, actions, session = null) {
     verifiedAt = Date.now();
   // Some Tizen versions lack native lazy loading. Observe posters inside
   // the scrolling rows and disconnect before replacing the page.
+
   const observer =
     typeof IntersectionObserver === 'function'
       ? new IntersectionObserver(
@@ -103,8 +109,10 @@ export function createHub(base, entries, actions, session = null) {
           { rootMargin: '180px' },
         )
       : null;
-  function art(parent, src, cls) {
-    if (!/^https?:\/\//i.test(src)) return;
+  function art(parent, src, cls, tmdb) {
+    const url = imageUrl(src, cls === 'hub-bg' ? 'w1280' : 'w500', tmdb);
+    if (!url) return;
+
     const image = node(parent, 'img', cls);
     image.alt = '';
     image.decoding = 'async';
@@ -114,11 +122,12 @@ export function createHub(base, entries, actions, session = null) {
     };
     parent.classList.add('has-poster');
     if (observer && cls !== 'hub-bg') {
-      image.dataset.src = src;
+      image.dataset.src = url;
       observer.observe(image);
     } else {
       image.loading = cls === 'hub-bg' ? 'eager' : 'lazy';
-      image.src = src;
+      image.src = url;
+
     }
   }
   function visible() {
@@ -129,6 +138,7 @@ export function createHub(base, entries, actions, session = null) {
     root.classList.add('hidden');
     if (root.contains(document.activeElement)) document.activeElement.blur();
     // Release poster images while the TV decodes a stream.
+
     if (observer) observer.disconnect();
     root.textContent = '';
     rows = [];
@@ -136,6 +146,7 @@ export function createHub(base, entries, actions, session = null) {
     selected = null;
     body = null;
     rail = null;
+
   }
   function focus(r, c) {
     if (selected) selected.classList.remove('hub-focus');
@@ -193,6 +204,7 @@ export function createHub(base, entries, actions, session = null) {
     rows.push(cells);
     // `html` marks a label that embeds static inline SVG markup (icons) —
     // server-provided text must stay on the textContent path.
+
     return (label, action, kind = 'hub-action', html = false) => {
       const c = cells.length;
       const b = node(tray, 'button', kind);
@@ -209,7 +221,8 @@ export function createHub(base, entries, actions, session = null) {
   }
   function hero(item, cta) {
     const cover = node(body, 'div', 'hub-hero');
-    art(cover, item.backdrop_url || item.poster_url, 'hub-bg');
+    art(cover, item.backdrop_url || item.poster_url, 'hub-bg', true);
+
     const info = node(cover, 'div', 'hub-info');
     const kicker = node(info, 'div', 'hub-kicker');
     kicker.innerHTML = [
@@ -241,6 +254,7 @@ export function createHub(base, entries, actions, session = null) {
         };
         return b;
       };
+
       const previous = history.find(item);
       const at = (previous && previous.position) || 0;
       if (at) add(ICONS.play + ' Resume  ' + stamp(at), () => launch(item, {}, at), 'hub-action hub-play-btn', true);
@@ -258,7 +272,8 @@ export function createHub(base, entries, actions, session = null) {
       const b = add('', () => details(item), 'hub-card');
       const frame = node(b, 'div', 'hub-frame');
       node(frame, 'span', '', displayTitle(item));
-      art(frame, item.poster_url, 'hub-poster');
+      art(frame, item.poster_url, 'hub-poster', true);
+
       if (item.position > 0 && item.duration)
         node(frame, 'i', 'hub-meter').style.width = Math.min(100, (item.position / item.duration) * 100) + '%';
       node(b, 'strong', '', displayTitle(item));
@@ -274,12 +289,13 @@ export function createHub(base, entries, actions, session = null) {
     actions.play([movieChannel(base, item, source, resume)], 0);
   }
   function playButtons(item) {
-    const add = line('');
+    const add = line('', 'hub-hero-actions');
     const previous = history.find(item);
     const at = (previous && previous.position) || 0;
-    if (at) add(ICONS.play + ' Resume  ' + stamp(at), () => launch(item, {}, at), 'hub-action', true);
-    add(ICONS.play + (at ? ' Start over' : ' Play'), () => launch(item, {}, 0), 'hub-action', true);
-    add('Choose source', () => go({ name: 'Sources', item, at }));
+    if (at) add(ICONS.play + ' Resume  ' + stamp(at), () => launch(item, {}, at), 'hub-action hub-play-btn', true);
+    add(ICONS.play + (at ? ' Start over' : ' Play'), () => launch(item, {}, 0), 'hub-action hub-play-btn', true);
+    add('Choose source', () => go({ name: 'Sources', item, at }), 'hub-action hub-play-btn', true);
+
     return add;
   }
   function bookmark(add, item) {
@@ -296,6 +312,7 @@ export function createHub(base, entries, actions, session = null) {
   function grid(items) {
     // Older TV engines ignore loading=lazy. Limit the number of images and
     // detached event handlers even for very large server libraries.
+
     const offset = page.offset || 0;
     const limit = Math.min(items.length, offset + 24);
     for (let i = offset; i < limit; i += 6) posters('', items.slice(i, i + 6));
@@ -328,6 +345,7 @@ export function createHub(base, entries, actions, session = null) {
     const offset = feeds[page.name] ? page.offset || 0 : 0;
     for (let i = offset; i < Math.min(list.length, offset + 36); i += 4) {
       const add = line(i === offset ? name : '', 'hub-line-stations');
+
       list.slice(i, i + 4).forEach((ch, j) => {
         const b = add(
           '',
@@ -354,6 +372,7 @@ export function createHub(base, entries, actions, session = null) {
     const input = node(row, 'input', 'hub-query hub-query-pill');
     input.id = 'hub-search';
     input.placeholder = 'Search movies, series, channels and radio';
+
     input.value = page.q || '';
     const submit = () => {
       const q = input.value.trim();
@@ -361,6 +380,7 @@ export function createHub(base, entries, actions, session = null) {
         searches.update({ type: 'search', id: q.toLowerCase(), title: q });
         // Keep Home as the base of the stack: search is a Home action, so
         // Back returns to the Home menu. Re-searches replace the stale page.
+
         const replace = stack[stack.length - 1].name === 'Search';
         go({ name: 'Search', q, r: 1, c: 0 }, replace);
       }
@@ -386,6 +406,7 @@ export function createHub(base, entries, actions, session = null) {
     const button = node(row, 'button', 'hub-action', 'Search');
     button.onclick = submit;
     rows.push([input, button]);
+
   }
   // Local helper: POST a JSON body through the session-aware request path.
   function ytPost(route, body) {
@@ -428,6 +449,7 @@ export function createHub(base, entries, actions, session = null) {
     const input = node(row, 'input', 'hub-query hub-query-pill');
     input.id = 'hub-yt-search';
     input.placeholder = 'Search videos, channels and topics';
+
     input.value = page.q || '';
     const submit = () => {
       const query = input.value.trim();
@@ -544,6 +566,7 @@ export function createHub(base, entries, actions, session = null) {
 
   async function ytSearch(q, ticket) {
     // YouTube search can take up to ~18s server-side — allow it to finish.
+
     const body = await api('youtube/search', { q }, null, 20000);
     if (ticket !== epoch) return null;
     return normalizeVideos(body);
@@ -697,7 +720,8 @@ export function createHub(base, entries, actions, session = null) {
     node(info, 'div', 'hub-kicker', ['YouTube', video.channel, video.duration].filter(Boolean).join('   ·   '));
     node(info, 'h1', '', video.title);
     node(info, 'p', '', video.published_text || (video.channel ? video.channel : ''));
-    const add = line('');
+    const add = line('', 'hub-hero-actions');
+
     const wl = page.wlNow === undefined ? false : page.wlNow;
     add(
       wl ? ICONS.check + ' In Watch Later' : '+  Watch Later',
@@ -751,6 +775,7 @@ export function createHub(base, entries, actions, session = null) {
       // The search bar lives in the Home menu — same top-bar pattern as the
       // YouTube page. Typing a query opens the Search page (Home stays as
       // the base of the stack, so Back returns here).
+
       searchBox();
       if (!home || Date.now() - homeTime > 300000) {
         const data = await api('tmdb/home');
@@ -967,6 +992,7 @@ export function createHub(base, entries, actions, session = null) {
     } else if (name === 'Live TV') {
       // Keep a consistent lineup across section pages, playback and Back.
       // Selecting Live TV from the rail starts a fresh server request.
+
       if (page.stations) return channelRows(page.label, page.stations);
       const list = page.lineup || (await feed(name));
       if (stale()) return;
@@ -1000,6 +1026,7 @@ export function createHub(base, entries, actions, session = null) {
     selected = null;
     rail = node(root, 'nav', 'hub-top-nav');
     const pill = node(rail, 'div', 'hub-pill');
+
     const brand = node(pill, 'div', 'hub-brand');
     const logo = node(brand, 'img', '');
     logo.src = 'atlas.png';
@@ -1010,8 +1037,10 @@ export function createHub(base, entries, actions, session = null) {
       const b = node(navWrap, 'button', 'hub-tab' + (stack[0].name === name ? ' hub-active' : ''));
       b.title = name;
       b.setAttribute('aria-label', name);
+      if (stack[0].name === name) b.setAttribute('aria-current', 'page');
       const tabIcon = { Home: 'home', 'Live TV': 'liveTv', Radio: 'radio', Settings: 'settings' }[name];
       b.innerHTML = tabIcon ? ICONS[tabIcon] : '<svg viewBox="0 0 24 24"><path d="' + icons[name] + '"/></svg>';
+
       menu.push(b);
       b.onclick = () => {
         if (name === 'Settings') {
@@ -1030,6 +1059,7 @@ export function createHub(base, entries, actions, session = null) {
       menu.push(signout);
       signout.onclick = () => actions.confirm('Sign out on this TV?', () => actions.signOut());
     }
+
     body = node(root, 'div', 'hub-body');
     const wait = node(body, 'p', 'hub-note', 'Loading ' + page.name + '…');
     try {
@@ -1079,14 +1109,17 @@ export function createHub(base, entries, actions, session = null) {
       focus(-1, Math.max(0, nav.indexOf(stack[0].name)));
       return;
     }
-    const r = page.r || 0,
-      c = page.c || 0;
-    if (r < 0) {
-      if (action === 'right' && rows.length) focus(0, 0);
-      if (action === 'up' || action === 'down') focus(-1, c + (action === 'up' ? -1 : 1));
-    } else if (action === 'left' && !c) focus(-1, Math.max(0, nav.indexOf(stack[0].name)));
-    else if (action === 'left' || action === 'right') focus(r, c + (action === 'left' ? -1 : 1));
-    else if (action === 'up' || action === 'down') focus(Math.max(0, r + (action === 'up' ? -1 : 1)), c);
+    if (!['left', 'right', 'up', 'down'].includes(action)) return;
+    const move = hubFocusMove({
+      row: page.r == null ? 0 : page.r,
+      column: page.c || 0,
+      action,
+      rowCount: rows.length,
+      menuCount: menu.length,
+      activeMenuIndex: Math.max(0, nav.indexOf(stack[0].name)),
+    });
+    focus(move.row, move.column);
+
   }
   function nextEpisode(item) {
     if (page.name === 'Details') stack.pop();
