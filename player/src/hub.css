@@ -421,12 +421,9 @@
   height: 5px;
   background: rgba(255, 255, 255, 0.14);
   overflow: hidden;
+  pointer-events: none;
 }
-#atlas-hub .hub-card .hub-meter::after,
-#atlas-hub .hub-card i.hub-meter {
-  content: none;
-}
-#atlas-hub .hub-card i.hub-meter {
+#atlas-hub .hub-card .hub-meter i {
   display: block;
   height: 100%;
   background: #e2735a;
