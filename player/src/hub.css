@@ -181,6 +181,10 @@
   scrollbar-width: thin;
   scrollbar-color: #313030 transparent;
 }
+/* Pages without a hero keep content below the floating pill nav */
+.hub-body-padded {
+  padding-top: 104px;
+}
 .hub-body::-webkit-scrollbar {
   width: 8px;
 }

@@ -39,7 +39,7 @@ const icons = {
 };
 // Rail order: Home (with the search bar), YouTube, Live TV, Radio, Settings.
 
-const sections = ['Home', 'YouTube', 'Live TV', 'Radio', 'Settings'];
+const sections = ['Home', 'YouTube', 'Live TV', 'Radio', 'Search', 'Settings'];
 const feeds = {
   'Live TV': 'live.m3u',
   Radio: 'radio.m3u',
@@ -772,11 +772,6 @@ export function createHub(base, entries, actions, session = null) {
       return;
     }
     if (name === 'Home') {
-      // The search bar lives in the Home menu — same top-bar pattern as the
-      // YouTube page. Typing a query opens the Search page (Home stays as
-      // the base of the stack, so Back returns here).
-
-      searchBox();
       if (!home || Date.now() - homeTime > 300000) {
         const data = await api('tmdb/home');
         if (stale()) return;
@@ -1038,7 +1033,7 @@ export function createHub(base, entries, actions, session = null) {
       b.title = name;
       b.setAttribute('aria-label', name);
       if (stack[0].name === name) b.setAttribute('aria-current', 'page');
-      const tabIcon = { Home: 'home', 'Live TV': 'liveTv', Radio: 'radio', Settings: 'settings' }[name];
+      const tabIcon = { Home: 'home', 'Live TV': 'liveTv', Radio: 'radio', Search: 'search', Settings: 'settings' }[name];
       b.innerHTML = tabIcon ? ICONS[tabIcon] : '<svg viewBox="0 0 24 24"><path d="' + icons[name] + '"/></svg>';
 
       menu.push(b);
@@ -1060,7 +1055,7 @@ export function createHub(base, entries, actions, session = null) {
       signout.onclick = () => actions.confirm('Sign out on this TV?', () => actions.signOut());
     }
 
-    body = node(root, 'div', 'hub-body');
+    body = node(root, 'div', 'hub-body' + (page.name === 'Home' ? '' : ' hub-body-padded'));
     const wait = node(body, 'p', 'hub-note', 'Loading ' + page.name + '…');
     try {
       if (session && Date.now() - verifiedAt > 60000) {
