@@ -1,0 +1,10 @@
+{
+  "name": "@atlas-tizen/tizen",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Atlas — Tizen WGT build tools",
+  "scripts": {
+    "build": "node package.mjs",
+    "deploy": "node install.mjs"
+  }
+}

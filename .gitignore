@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+player/dist/
+
+# Tizen build artifacts
+tizen/temp-wgt/
+tizen/*.p12
+tizen/*.p12
+tizen/*.pem
+tizen/unsigned.zip
+tizen/author-cert.pem
+tizen/author-key.pem
+
+# WGT files (use releases/ folder for distribution)
+*.wgt
+!releases/*.wgt
+
+# Local test builds (never committed)
+beta/
+
+# Stable folder (build output)
+stable/
+
+# Logs
+*.log
+
+# Proxy self-signed certs (auto-generated on first run)
+certs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Agent files (personal, not for repo)
+.session_log.md
+
+# Playwright MCP scratch files
+.playwright-mcp/
