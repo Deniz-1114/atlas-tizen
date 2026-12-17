@@ -1,6 +1,6 @@
 # Atlas Server integration — v3 alpha
 
-Reference revisions: [Android repository client](https://github.com/Deniz-1114/atlas-android/blob/9f5c8a9ea7ebad79ad86cb76caa4d704d8e1d6aa/app/src/main/java/app/atlas/tv/data/AtlasRepository.kt) and [Go web handler](https://github.com/Deniz-1114/atlas-server-android/blob/268f00e5d01bcf2a72a9552848d2dbd5594054bb/core/web/handler.go). These are source-level findings, not a hardware compatibility claim.
+Reference revisions: [Android repository client](https://github.com/Deniz-1114/atlas-android/blob/9f5c8a9ea7ebad79ad86cb76caa4d704d8e1d6aa/app/src/main/java/app/atlas/tv/data/AtlasRepository.kt) and [Go web handler](https://github.com/Deniz-1114/atlas-server/blob/main/web/handler.go). The Go handler lived at core/web/handler.go in the old atlas-server-android repo; atlas-server carries it at web/handler.go on main. These are source-level findings, not a hardware compatibility claim.
 
 ## Implemented
 

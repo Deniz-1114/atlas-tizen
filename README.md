@@ -2,9 +2,9 @@
 
 <img src="tizen/icon.png" width="240" alt="Atlas sunset and wordmark">
 
-**Current version: v3.2.3** · [Download Atlas](https://github.com/Deniz-1114/atlas-tizen/releases/latest) · [Changelog](CHANGELOG.md)
+**Current version: v3.2.4** · [Download Atlas](https://github.com/Deniz-1114/atlas-tizen/releases/latest) · [Changelog](CHANGELOG.md)
 
-Atlas plays live TV and movies on Samsung TVs running Tizen 5.0 or later. It uses the sunset artwork and dark coral theme from [Atlas for Android](https://github.com/Deniz-1114/atlas-android). Bring your own M3U/M3U8 playlists or Xtream login, or connect to [Atlas Server](https://github.com/Deniz-1114/atlas-server-android).
+Atlas plays live TV and movies on Samsung TVs running Tizen 5.0 or later. It uses the sunset artwork and dark coral theme from [Atlas for Android](https://github.com/Deniz-1114/atlas-android). Bring your own M3U/M3U8 playlists or Xtream login, or connect to [Atlas Server](https://github.com/Deniz-1114/atlas-server).
 
 ## Install and connect
 

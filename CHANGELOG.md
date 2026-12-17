@@ -1,5 +1,14 @@
 # Atlas Tizen changelog
 
+## [3.2.4] - 2026-12-17
+
+### Fixed
+- Resume-progress on poster cards is now a thin track with a coral fill sized to the watched fraction, instead of a full-height block.
+- Category buttons regain their fill — the global button rule no longer swallows the active-category highlight.
+- The searchbar itself is borderless again, like the rest of the page.
+- The search textbox no longer shows a focus ring.
+- Poster cards have padding, so the focus ring no longer clips the year and type line.
+
 ## [3.2.3] - 2026-12-17
 
 ### Changed
