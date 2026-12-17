@@ -620,6 +620,9 @@
 }
 #atlas-hub .hub-query-pill.hub-focus {
   background: #23201c;
+  /* No coral ring on the textbox — the selection is carried by the bar's
+     subtle background shift instead. */
+  box-shadow: none;
 }
 #atlas-hub .hub-query-pill input {
   background: transparent;
