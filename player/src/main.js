@@ -162,6 +162,19 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.2.1',
+    sections: [
+      {
+        type: 'fixed',
+        items: ['Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.', 'YouTube video thumbnails and channel avatars load correctly again.'],
+      },
+      {
+        type: 'changed',
+        items: ['Implemented Netflix-style UI from Stitch project: pill-shaped top nav, full-width hero banner, large poster cards, translucent top navigation, and glowing focus states.'],
+      },
+    ],
+  },
+  {
     version: '3.2.0',
     sections: [
       {

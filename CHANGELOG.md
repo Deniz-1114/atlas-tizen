@@ -1,5 +1,12 @@
 # Atlas Tizen changelog
 
+## [Unreleased]
+
+### Fixed
+- Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.
+- YouTube video thumbnails and channel avatars load correctly (no longer misrouted through TMDB resolver).
+- Implemented Netflix-style UI from Stitch project: pill-shaped top nav, full-width hero banner, large poster cards that scale on focus, translucent top navigation, and glowing focus states.
+
 ## [3.2.0] - 2026-12-17
 
 ### Changed
