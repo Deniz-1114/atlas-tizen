@@ -1224,7 +1224,7 @@ function movieSeekOverlay(direction, step) {
   const arrow = document.getElementById('seek-overlay-arrow');
   const label = document.getElementById('seek-overlay-step');
   if (!overlay || !arrow || !label) return;
-  arrow.innerHTML = direction < 0 ? ICONS.rewind : ICONS.fastForward;
+  arrow.innerHTML = direction < 0 ? ICONS.replay10 : ICONS.forward10;
   label.textContent = (direction < 0 ? '− ' : '+ ') + step + 's';
   overlay.classList.remove('hidden');
   overlay.classList.remove('seek-pop');

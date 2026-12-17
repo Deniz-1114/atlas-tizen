@@ -34,6 +34,23 @@ export const ICONS = {
   arrowRight: icon('<path d="M4 12h16"/><path d="M13 6l6 6-6 6"/>'),
   refresh: icon('<path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>'),
   refreshReverse: icon('<path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>'),
+  // Stitch design icons (outline glyphs, Material Symbols-style)
+  home: icon('<path d="M3 10.5L12 3l9 7.5V21H14V14H10V21H3z"/>'),
+  liveTv: icon(
+    '<rect x="2" y="6" width="20" height="14" rx="2"/><path d="M8 2l4 4 4-4"/><path d="M9.5 10.5l5 3-5 3z"/>',
+  ),
+  radio: icon(
+    '<rect x="2" y="8" width="20" height="12" rx="2"/><path d="M2.5 5.5L21 2.5"/><circle cx="7.5" cy="14" r="2"/><path d="M12.5 12.5h6M12.5 15.5h4"/>',
+  ),
+  movie: icon('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/>'),
+  series: icon('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 21v-3a3 3 0 0 1 6 0v3M9 8H5m14 3v6M2.5 10H5M2.5 16H5"/>'),
+  bookmark: icon('<path d="M6 3.5h12a1 1 0 0 1 1 1V21L12 17l-7 4V4.5a1 1 0 0 1 1-1z"/>'),
+  logout: icon('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'),
+  tune: icon('<path d="M4 7h16M4 17h16M9 7v-4M15 17v4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/>'),
+  replay10: icon('<path d="M3 12a9 9 0 1 1 3 6.9"/><path d="M3 18v-5h5"/><path d="M10 10.5c.5-1.5 1.5-2.5 2.8-2.5 2.2 0 3.2 2 3.2 4.5s-1.2 3.8-3.2 4.3c-1 .3-2 .1-2.6-.5M11 8.2c.3 1 1 1.6 1.7 1.6"/>'),
+  forward10: icon('<path d="M21 12a9 9 0 1 0-3 6.9"/><path d="M21 18v-5h-5"/><path d="M14 10.5c.5-1.5 1.5-2.5 2.8-2.5 2.2 0 3.2 2 3.2 4.5s-1.2 3.8-3.2 4.3c-1 .3-2 .1-2.6-.5M15 8.2c.3 1 1 1.6 1.7 1.6"/>'),
+  atlasLogo: icon('<path d="M32 8L54 52H42.5L32 30.5L21.5 52H10L32 8Z"/><path d="M23 43H41"/>', { fill: true }),
+  playFilled: icon('<path d="M8 6L20 12L8 18z"/>', { fill: true }),
   settings: icon(
     '<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/><circle cx="12" cy="12" r="3"/>',
   ),

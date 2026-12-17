@@ -7,6 +7,7 @@
     <title>Atlas</title>
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="stylesheet" href="/src/styles.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet" />
     <!-- Samsung AVPlay (native fallback for streams the browser can't render).
        $WEBAPIS resolves on Tizen only; elsewhere this 404s harmlessly. -->
     <script src="$WEBAPIS/webapis/webapis.js"></script>
@@ -131,6 +132,8 @@
 
       <!-- Boot splash / loading overlay -->
       <div id="boot-splash" class="boot-splash hidden">
+        <span class="boot-corner boot-corner-left">SAMSUNG TIZEN OS</span>
+        <span class="boot-corner boot-corner-right">4K HDR READY</span>
         <div class="boot-splash-content">
           <div class="boot-logo" id="boot-logo">
             <img src="atlas.png" class="boot-logo-icon" id="boot-logo-icon" width="120" height="120" alt="Atlas logo" />
@@ -138,7 +141,7 @@
           </div>
           <span id="boot-typewriter" class="boot-typewriter"></span>
           <div class="boot-loading" id="boot-loading">
-            <div class="boot-spinner"></div>
+            <div class="boot-loading-track"><div class="boot-loading-fill"></div></div>
             <span id="boot-status" class="boot-status">Updating playlist...</span>
           </div>
           <span id="boot-version" class="boot-version"></span>
