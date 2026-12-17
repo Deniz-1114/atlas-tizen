@@ -577,7 +577,6 @@
   align-items: center;
   gap: 12px;
   background: #1e1b18;
-  border: 1px solid #3a352d;
   border-radius: 9999px;
   padding: 12px 24px;
   transition: box-shadow 0.15s ease;
