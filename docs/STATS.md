@@ -15,8 +15,9 @@ gh api repos/Nur-allhi/en-tvplayer/releases --jq \
 
 | Release | Downloads |
 |---------|-----------|
-| v3.2.1 | 0 |
-| v3.2.0 | 0 |
+| v3.2.2 | 0 |
+| v3.2.1 | 1 |
+| v3.2.0 | 1 |
 | v3.1.1 | null |
 | v3.1.0 | null |
 | v3.0.0 | null |
