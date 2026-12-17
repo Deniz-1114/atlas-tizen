@@ -176,7 +176,7 @@ export function createHub(base, entries, actions, session = null) {
   }
   function line(label, cls = '') {
     if (label) {
-      const lbl = node(body, 'h2', 'hub-section-label', label);
+      node(body, 'h2', 'hub-section-label', label);
     }
     const tray = node(body, 'div', 'hub-line ' + cls),
       r = rows.length;
@@ -323,7 +323,7 @@ export function createHub(base, entries, actions, session = null) {
   function searchBox() {
     const row = node(body, 'div', 'hub-line hub-search-bar');
     const wrapper = node(row, 'div', 'hub-search-wrapper');
-    const icon = node(wrapper, 'span', 'hub-search-icon', 'search');
+    node(wrapper, 'span', 'hub-search-icon', 'search');
     const input = node(wrapper, 'input', 'hub-search-input hub-query-pill');
     input.id = 'hub-search';
     input.placeholder = 'Search movies, series, live TV, or radio…';
@@ -362,7 +362,7 @@ export function createHub(base, entries, actions, session = null) {
     const recents = searches.read().slice(0, 8);
     if (recents.length) {
       const recentRow = node(body, 'div', 'hub-line hub-recent-pills');
-      const recentLabel = node(recentRow, 'span', 'hub-section-label', 'Recent:');
+      node(recentRow, 'span', 'hub-section-label', 'Recent:');
       recents.forEach((s) => {
         const pill = node(recentRow, 'button', 'hub-recent-pill', s.title);
         pill.onclick = () => go({ name: 'Search', q: s.title, r: 1, c: 0 }, true);
@@ -408,7 +408,7 @@ export function createHub(base, entries, actions, session = null) {
   function ytSearchBar() {
     const row = node(body, 'div', 'hub-line hub-yt-search');
     const wrapper = node(row, 'div', 'hub-search-wrapper');
-    const icon = node(wrapper, 'span', 'hub-search-icon', 'search');
+    node(wrapper, 'span', 'hub-search-icon', 'search');
     const input = node(wrapper, 'input', 'hub-search-input hub-query-pill');
     input.id = 'hub-yt-search';
     input.placeholder = 'Search videos, channels and topics…';
