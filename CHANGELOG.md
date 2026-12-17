@@ -1,5 +1,12 @@
 # Atlas Tizen changelog
 
+## [3.2.3] - 2026-12-17
+
+### Changed
+- Search is now its own page in the nav bar: movies/TV shows and YouTube videos in one page, with the Live TV/Radio channel filter kept as before. The YouTube page no longer carries a search bar.
+- Live TV is now a split view: the left half lists All channels + every group with channel counts and the right half shows the channels in the selected category, each pane scrolling independently.
+- Side margins (64px) on every page; the hero keeps its full bleed.
+
 ## [3.2.2] - 2026-12-17
 
 ### Changed

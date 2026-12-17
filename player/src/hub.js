@@ -20,7 +20,6 @@ import { hubFocusMove } from './logic.js';
 import { getSettings, getHiddenGroups } from './config.js';
 import {
   YOUTUBE_KINDS,
-  YOUTUBE_PAGE_SIZE,
   videoMeta,
   agoText,
   cardMeta,
@@ -92,8 +91,11 @@ export function createHub(base, entries, actions, session = null) {
     home,
     homeTime = 0,
     verifiedAt = Date.now();
-  // Some Tizen versions lack native lazy loading. Observe posters inside
-  // the scrolling rows and disconnect before replacing the page.
+  // Details/season data is fetched on every page render — keep a small
+  // in-memory cache so season switches don't re-request or re-fetch.
+  const detailsCache = new Map();
+  const seasonCache = new Map();
+  let skipIntro = false;
 
   const observer =
     typeof IntersectionObserver === 'function'
@@ -118,16 +120,14 @@ export function createHub(base, entries, actions, session = null) {
     image.decoding = 'async';
     image.onerror = () => {
       image.remove();
-      parent.classList.remove('has-poster');
     };
-    parent.classList.add('has-poster');
     if (observer && cls !== 'hub-bg') {
       image.dataset.src = url;
       observer.observe(image);
     } else {
-      image.loading = cls === 'hub-bg' ? 'eager' : 'lazy';
+      // TVs without IntersectionObserver / lazy loading: load eagerly.
+      image.loading = 'eager';
       image.src = url;
-
     }
   }
   function visible() {
@@ -175,13 +175,25 @@ export function createHub(base, entries, actions, session = null) {
     if (document.activeElement !== selected && root.contains(document.activeElement)) document.activeElement.blur();
     if (r >= 0) {
       const row = selected.parentElement;
-      if (selected.offsetLeft < row.scrollLeft) row.scrollLeft = selected.offsetLeft;
-      else if (selected.offsetLeft + selected.offsetWidth > row.scrollLeft + row.clientWidth)
-        row.scrollLeft = selected.offsetLeft + selected.offsetWidth - row.clientWidth;
+      if (row && row.parentElement && row.scrollWidth > row.clientWidth + 4) {
+        let target = null;
+        if (selected.offsetLeft < row.scrollLeft) target = selected.offsetLeft;
+        else if (selected.offsetLeft + selected.offsetWidth > row.scrollLeft + row.clientWidth)
+          target = selected.offsetLeft + selected.offsetWidth - row.clientWidth;
+        if (target !== null) {
+          if (typeof row.scrollTo === 'function') row.scrollTo({ left: target, behavior: 'smooth' });
+          else row.scrollLeft = target;
+        }
+      }
       const container = nearestScrollable(selected);
       if (r === 0) {
-        body.scrollTop = 0;
-        container.scrollTop = 0;
+        if (typeof body.scrollTo === 'function') {
+          body.scrollTo({ top: 0, behavior: 'smooth' });
+          container.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          body.scrollTop = 0;
+          container.scrollTop = 0;
+        }
       } else {
         scrollChildIntoView(container, selected);
       }
@@ -284,11 +296,10 @@ export function createHub(base, entries, actions, session = null) {
   }
   function posters(title, items) {
     if (!items || !items.length) return;
-    const add = line(title, 'hub-posters');
-    for (const item of items.slice(0, 18)) {
+    const add = gridLine(title, 'hub-line-posters', 6);
+    for (const item of items) {
       const b = add('', () => details(item), 'hub-card');
       const frame = node(b, 'div', 'hub-frame');
-      node(frame, 'span', '', displayTitle(item));
       art(frame, item.poster_url, 'hub-poster', true);
 
       if (item.position > 0 && item.duration)
@@ -297,6 +308,116 @@ export function createHub(base, entries, actions, session = null) {
       node(b, 'small', '', [item.year, item.type].filter(Boolean).join(' · '));
     }
   }
+  async function seasonFor(id, season) {
+    const key = id + ':' + season;
+    if (seasonCache.has(key)) return seasonCache.get(key);
+    const result = await api('tmdb/season', { id, season }).catch(() => null);
+    if (result) seasonCache.set(key, result);
+    return result;
+  }
+
+  // Season pills + 4-column episode grid (Stitch tv-show-detail layout).
+  function renderSeasonBrowser(item, seasons, selectedSeason, seasonResult) {
+    const episodes = (seasonResult && seasonResult.episodes) || [];
+    const watched = history.read().filter((h) => h.type === item.type && h.id === item.id && h.season === selectedSeason);
+    const byEpisode = new Map(watched.map((h) => [h.episode, h]));
+    let upNext = null;
+    for (const ep of episodes) {
+      if (!byEpisode.get(ep.episode_number)) {
+        upNext = ep.episode_number;
+        break;
+      }
+    }
+
+    // Pills line: season pills on the left, mono episode count on the right.
+    const lineEl = node(body, 'div', 'hub-seasons-line');
+    const pillsBox = node(lineEl, 'div', 'hub-season-pills');
+    const pillRow = [];
+    rows.push(pillRow);
+    const pillRowIndex = rows.length - 1;
+    for (const season of seasons) {
+      const n = season.season_number;
+      const pill = node(pillsBox, 'button', 'hub-season-pill' + (n === selectedSeason ? ' hub-season-active' : ''), season.name || 'Season ' + n);
+      pill.type = 'button';
+      pillRow.push(pill);
+      pill.onclick = () => {
+        if (n === selectedSeason) {
+          focus(pillRowIndex, pillRow.indexOf(pill));
+          return;
+        }
+        skipIntro = true;
+        go({ name: 'Details', item, season: n, r: pillRowIndex, c: pillRow.indexOf(pill) }, true);
+      };
+    }
+    node(lineEl, 'span', 'hub-seasons-count', episodes.length + (episodes.length === 1 ? ' EPISODE' : ' EPISODES'));
+
+    // Episode grid — rows are tracked per 4-column chunk so D-pad
+    // navigation follows the visual rows.
+    const add = gridLine('', 'hub-episode-grid', 4);
+    for (const ep of episodes) {
+      const watchedEntry = byEpisode.get(ep.episode_number);
+      const episode = {
+        ...item,
+        season: selectedSeason,
+        episode: ep.episode_number,
+        overview: [ep.name, ep.overview].filter(Boolean).join(' — '),
+      };
+      const b = add(
+        '',
+        () => details(episode),
+        'hub-episode',
+      );
+      b.setAttribute('aria-label', 'Season ' + selectedSeason + ', episode ' + ep.episode_number + ': ' + (ep.name || 'Episode'));
+      const frame = node(b, 'div', 'hub-episode-frame');
+      art(frame, ep.still_path, 'hub-episode-still', true);
+      if (upNext === ep.episode_number) node(frame, 'span', 'hub-episode-badge', 'Up Next');
+      if (watchedEntry && watchedEntry.position && watchedEntry.duration) {
+        const meter = node(frame, 'i', 'hub-episode-meter');
+        const fill = node(meter, 'i');
+        fill.style.width = Math.min(100, (watchedEntry.position / watchedEntry.duration) * 100) + '%';
+      }
+      const meta = node(b, 'div', 'hub-episode-meta');
+      node(meta, 'span', 'hub-episode-num', 'S' + selectedSeason + ' · E' + ep.episode_number);
+      if (ep.runtime) node(meta, 'span', '', ep.runtime + 'm');
+      node(b, 'strong', '', ep.name || 'Episode ' + ep.episode_number);
+      if (ep.overview) node(b, 'small', '', ep.overview);
+    }
+  }
+
+  // Grid with CSS columns/rows — tracks rows[] per chunk so up/down
+  // navigation follows the visual grid. Returns the button-adder.
+  function gridLine(title, cls, cols, parent = body) {
+    let content;
+    if (title) {
+      const wrap = node(parent, 'div', 'hub-posters');
+      node(wrap, 'h2', 'hub-section-title', title);
+      content = node(wrap, 'div', 'hub-line ' + cls);
+    } else {
+      content = node(parent, 'div', 'hub-line ' + cls);
+    }
+    let current = null;
+    const add = (label2, action, kind = 'hub-action', html = false) => {
+      if (!current || current.length === cols) {
+        current = [];
+        rows.push(current);
+      }
+      const cells = current;
+      const c = cells.length;
+      const r = rows.length - 1;
+      const b = node(content, 'button', kind);
+      if (html) b.innerHTML = label2;
+      else b.textContent = label2;
+      b.type = 'button';
+      cells.push(b);
+      b.onclick = () => {
+        focus(r, c);
+        action(b);
+      };
+      return b;
+    };
+    return add;
+  }
+
   function launch(item, source, resume) {
     if (page.name === 'Sources') stack.pop();
     hide();
@@ -329,26 +450,17 @@ export function createHub(base, entries, actions, session = null) {
   function grid(items) {
     // Older TV engines ignore loading=lazy. Limit the number of images and
     // detached event handlers even for very large server libraries.
-
-    const offset = page.offset || 0;
-    const limit = Math.min(items.length, offset + 24);
-    for (let i = offset; i < limit; i += 6) posters('', items.slice(i, i + 6));
-    if (items.length <= 24) return;
-    const add = line(`${offset + 1}–${limit} of ${items.length}`);
-    const move = (offset) => go({ ...page, offset, r: 0, c: 0 }, true);
-    if (offset) add('Previous', () => move(offset - 24));
-    if (limit < items.length) add('Next', () => move(limit));
+    for (let i = 0; i < items.length; i += 6) posters('', items.slice(i, i + 6));
   }
   // Live TV split view: the left half is the categories (All channels +
-  // every group), the right half is the channels in the selected category.
+  // every group), the right half lists every channel in the selected
+  // category — one continuous scroll, no pagination.
   function liveTVSplit(list) {
-    const paneSize = 18;
     const sections = liveSections(list);
     const categories = [{ label: 'All channels', stations: list }, ...sections];
     let catIndex = page.cat ? categories.findIndex((c) => c.label === page.cat) : -1;
     if (catIndex < 0) catIndex = 0;
     const cat = categories[catIndex];
-    const offset = page.offset || 0;
 
     node(body, 'h1', '', 'Live TV');
     const split = node(body, 'div', 'hub-tv');
@@ -370,33 +482,24 @@ export function createHub(base, entries, actions, session = null) {
       };
     });
 
-    // Right pane: the channels in the selected category
+    // Right pane: every channel in the selected category
     const right = node(split, 'div', 'hub-tv-channels');
-    const slice = cat.stations.slice(offset, offset + paneSize);
-    for (let i = 0; i < slice.length; i += 3) {
-      const add = line('', 'hub-line-stations hub-tv-grid', right);
-      slice.slice(i, i + 3).forEach((ch, j) => {
-        const b = add(
-          '',
-          () => {
-            hide();
-            actions.play(cat.stations, offset + i + j);
-          },
-          'hub-station',
-        );
-        if (ch.station) b.appendChild(channelLogo(ch, observer));
-        else art(b, ch.logo, 'hub-logo');
-        node(b, 'strong', '', ch.name);
-        node(b, 'small', '', ch.group || cat.label);
-      });
-    }
-    if (!slice.length) node(right, 'p', 'hub-note', 'No channels in this category.');
-    if (cat.stations.length > paneSize) {
-      const add = line('', '', right);
-      if (offset) add('Previous', () => go({ ...page, offset: offset - paneSize, r: 0, c: 0 }, true));
-      if (offset + paneSize < cat.stations.length)
-        add('Next', () => go({ ...page, offset: offset + paneSize, r: 0, c: 0 }, true));
-    }
+    const add = gridLine('', 'hub-line-stations hub-tv-grid', 3, right);
+    cat.stations.forEach((ch, j) => {
+      const b = add(
+        '',
+        () => {
+          hide();
+          actions.play(cat.stations, j);
+        },
+        'hub-station',
+      );
+      if (ch.station) b.appendChild(channelLogo(ch, observer));
+      else art(b, ch.logo, 'hub-logo');
+      node(b, 'strong', '', ch.name);
+      node(b, 'small', '', ch.group || cat.label);
+    });
+    if (!cat.stations.length) node(right, 'p', 'hub-note', 'No channels in this category.');
 
     page.tvSplit = true;
     page.tvCatCount = categories.length;
@@ -404,30 +507,21 @@ export function createHub(base, entries, actions, session = null) {
   }
   function channelRows(name, list) {
     if (!list.length) return;
-    const offset = feeds[page.name] ? page.offset || 0 : 0;
-    for (let i = offset; i < Math.min(list.length, offset + 36); i += 4) {
-      const add = line(i === offset ? name : '', 'hub-line-stations');
-
-      list.slice(i, i + 4).forEach((ch, j) => {
-        const b = add(
-          '',
-          () => {
-            hide();
-            actions.play(list, i + j);
-          },
-          'hub-station',
-        );
-        if (ch.station) b.appendChild(channelLogo(ch, observer));
-        else art(b, ch.logo, 'hub-logo');
-        node(b, 'strong', '', ch.name);
-        node(b, 'small', '', ch.group || name);
-      });
-    }
-    if (list.length > 36) {
-      const add = line('');
-      if (offset) add('Previous', () => go({ ...page, offset: offset - 36, r: 0, c: 0 }, true));
-      if (offset + 36 < list.length) add('Next', () => go({ ...page, offset: offset + 36, r: 0, c: 0 }, true));
-    }
+    const add = gridLine(name, 'hub-line-stations', 4);
+    list.forEach((ch, j) => {
+      const b = add(
+        '',
+        () => {
+          hide();
+          actions.play(list, j);
+        },
+        'hub-station',
+      );
+      if (ch.station) b.appendChild(channelLogo(ch, observer));
+      else art(b, ch.logo, 'hub-logo');
+      node(b, 'strong', '', ch.name);
+      node(b, 'small', '', ch.group || name);
+    });
   }
   function searchBox() {
     const row = node(body, 'div', 'hub-line hub-search-bar');
@@ -522,7 +616,6 @@ export function createHub(base, entries, actions, session = null) {
       'hub-card hub-yt-card',
     );
     const frame = node(b, 'div', 'hub-frame hub-yt-frame');
-    node(frame, 'span', '', video.title);
     art(frame, video.thumbnail, 'hub-poster');
     if (video.duration) node(frame, 'i', 'hub-duration', video.duration);
     const info = node(b, 'div', 'hub-yt-info');
@@ -540,19 +633,8 @@ export function createHub(base, entries, actions, session = null) {
   }
 
   function ytGrid(videos, meta, channelFollowed, title) {
-    const offset = page.offset || 0;
-    const limit = Math.min(videos.length, offset + YOUTUBE_PAGE_SIZE);
-    let first = true;
-    for (let i = offset; i < limit; i += 6) {
-      const add = line(first && title ? title : '');
-      first = false;
-      for (const video of videos.slice(i, i + 6)) ytCard(add, video, meta ? meta(video) : null, channelFollowed);
-    }
-    if (videos.length > YOUTUBE_PAGE_SIZE) {
-      const add = line('');
-      if (offset) add('Previous', () => go({ ...page, offset: offset - YOUTUBE_PAGE_SIZE, r: 0, c: 0 }, true));
-      if (limit < videos.length) add('Next', () => go({ ...page, offset: limit, r: 0, c: 0 }, true));
-    }
+    const add = gridLine(title, 'hub-yt-grid', 4);
+    for (const video of videos) ytCard(add, video, meta ? meta(video) : null, channelFollowed);
   }
 
   function ytChannelCard(add, channel, following) {
@@ -562,7 +644,6 @@ export function createHub(base, entries, actions, session = null) {
       'hub-card hub-yt-card',
     );
     const frame = node(b, 'div', 'hub-frame hub-yt-frame hub-yt-avatar');
-    node(frame, 'span', '', channel.name);
     art(frame, channel.thumbnail, 'hub-poster hub-yt-avatar');
     const info = node(b, 'div', 'hub-yt-info');
     node(info, 'strong', '', channel.name);
@@ -570,17 +651,8 @@ export function createHub(base, entries, actions, session = null) {
   }
 
   function ytChannelGrid(channels, following) {
-    const offset = page.offset || 0;
-    const limit = Math.min(channels.length, offset + YOUTUBE_PAGE_SIZE);
-    for (let i = offset; i < limit; i += 6) {
-      const add = line('');
-      for (const channel of channels.slice(i, i + 6)) ytChannelCard(add, channel, following);
-    }
-    if (channels.length > YOUTUBE_PAGE_SIZE) {
-      const add = line('');
-      if (offset) add('Previous', () => go({ ...page, offset: offset - YOUTUBE_PAGE_SIZE, r: 0, c: 0 }, true));
-      if (limit < channels.length) add('Next', () => go({ ...page, offset: limit, r: 0, c: 0 }, true));
-    }
+    const add = gridLine('', 'hub-yt-grid', 4);
+    for (const channel of channels) ytChannelCard(add, channel, following);
   }
 
   async function ytVideos(view, ticket) {
@@ -797,23 +869,22 @@ export function createHub(base, entries, actions, session = null) {
     } else if (name === 'Details') {
       let data = item;
       if (!item.episode) {
-        const info = await api('tmdb/details', { id: item.id, type: item.type || 'movie' }).catch(() => null);
+        const type = item.type || 'movie';
+        const cacheKey = type + ':' + item.id;
+        let info = detailsCache.get(cacheKey);
+        if (!info) {
+          info = await api('tmdb/details', { id: item.id, type }).catch(() => null);
+          if (info) detailsCache.set(cacheKey, info);
+        }
         if (stale()) return;
-        if (info) data = { ...item, ...info, id: item.id, type: item.type || 'movie' };
+        if (info) data = { ...item, ...info, id: item.id, type };
       }
       hero(data, false);
       const series = ['series', 'tv', 'anime'].includes(data.type) && !item.episode;
       const add = series ? line('') : playButtons(data);
       if (series) {
-        const seasons = (data.seasons || []).filter((s) => s.season_number > 0);
-        const open = (n) => go({ name: 'Episodes', item, season: n });
         const last = history.read().find((i) => i.id === item.id && i.type === item.type && i.position && i.episode);
         if (last) add('Continue S' + last.season + ' E' + last.episode, () => launch(last, {}, last.position));
-        add('Browse episodes', () => open(seasons.length ? seasons[0].season_number : 1));
-        if (seasons.length) {
-          const choose = line('Seasons');
-          for (const s of seasons) choose(s.name || 'Season ' + s.season_number, () => open(s.season_number));
-        }
       }
       bookmark(add, item);
       if (data.director) node(body, 'p', 'hub-note', 'Directed by ' + data.director);
@@ -827,30 +898,14 @@ export function createHub(base, entries, actions, session = null) {
             .map((c) => c.name)
             .join('   ·   '),
         );
-      posters('More like this', data.recommendations);
-    } else if (name === 'Episodes') {
-      const season = page.season;
-      const result = await api('tmdb/season', { id: item.id, season });
-      if (stale()) return;
-      node(body, 'h1', '', item.title + ' · Season ' + season);
-      const watched = history.read().filter((h) => h.type === item.type && h.id === item.id && h.season === season);
-      for (const ep of result.episodes || []) {
-        const episode = {
-          ...item,
-          season,
-          episode: ep.episode_number,
-          overview: [ep.name, ep.overview].filter(Boolean).join(' — '),
-        };
-        const progress = watched.find((h) => h.episode === episode.episode);
-        line('')(
-          escapeHtml(String(ep.episode_number)) +
-            '   ' +
-            escapeHtml(ep.name || 'Episode') +
-            (progress ? (progress.position ? '  ·  ' + escapeHtml(stamp(progress.position)) : '  ' + ICONS.check) : ''),
-          () => details(episode),
-          'hub-choice',
-          true,
-        );
+      if (series) {
+        const seasons = (data.seasons || []).filter((s) => s.season_number > 0);
+        if (seasons.length) {
+          const selectedSeason = page.season || seasons[0].season_number;
+          const seasonResult = await seasonFor(item.id, selectedSeason).catch(() => null);
+          if (stale()) return;
+          renderSeasonBrowser(item, seasons, selectedSeason, seasonResult);
+        }
       }
     } else if (name === 'Sources') {
       const { at } = page;
@@ -1056,6 +1111,10 @@ export function createHub(base, entries, actions, session = null) {
     }
 
     body = node(root, 'div', 'hub-body' + (page.name === 'Home' ? '' : ' hub-body-padded'));
+    if (skipIntro) {
+      body.classList.add('hub-no-intro');
+      skipIntro = false;
+    }
     const wait = node(body, 'p', 'hub-note', 'Loading ' + page.name + '…');
     try {
       if (session && Date.now() - verifiedAt > 60000) {
