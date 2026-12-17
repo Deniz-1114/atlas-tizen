@@ -162,6 +162,15 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.2.0',
+    sections: [
+      {
+        type: 'changed',
+        items: ['Redesigned the hub with a Netflix-inspired theme: deep black background, red accents, full-width hero banner, large poster cards, translucent top navigation, and glowing focus states.'],
+      },
+    ],
+  },
+  {
     version: '3.1.1',
     sections: [
       {

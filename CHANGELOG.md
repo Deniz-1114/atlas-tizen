@@ -169,6 +169,12 @@
 
 ## [Unreleased]
 
+### Changed
+- Redesigned the hub home screen with a Netflix-inspired theme: deep black background, red accent color, full-width hero banner with backdrop image, large poster-focused cards that scale on focus, translucent top navigation, and glowing focus states.
+
+### Changed
+- Refreshed the color palette across the player: black/charcoal surfaces (#0a0a0a, #141414) with Netflix red (#e50914) accents, white text, and cleaner focus rings.
+
 ## [3.0.0-alpha.3]
 
 - Browse Live TV by server-defined channel sections with counts, All Channels and focus restoration on Back.
