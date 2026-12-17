@@ -162,6 +162,19 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.2.2',
+    sections: [
+      {
+        type: 'changed',
+        items: ['Implemented the exact Netflix-style UI from Stitch screens: pill-shaped top navigation, full-width hero banner, poster cards with focus states, pill search input, category pills, and the atlas.png logo.'],
+      },
+      {
+        type: 'fixed',
+        items: ['Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.', 'YouTube video thumbnails and channel avatars load correctly again.'],
+      },
+    ],
+  },
+  {
     version: '3.2.1',
     sections: [
       {

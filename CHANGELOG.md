@@ -1,5 +1,15 @@
 # Atlas Tizen changelog
 
+## [Unreleased]
+
+### Changed
+- Implemented the exact Netflix-style UI from Stitch screens: pill-shaped top navigation with blurred backdrop, full-width hero banner with backdrop image and gradient overlay, large poster-focused cards that scale down on focus (0.95x), red accent borders on focused items, glowing white focus rings, horizontal content rows with section labels, category pill buttons for Live TV/Radio filtering, large rounded pill search input with search icon, and recent searches as pill chips.
+- Brand now uses the actual atlas.png logo instead of a letter placeholder.
+
+### Fixed
+- Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.
+- YouTube video thumbnails and channel avatars load correctly (no longer misrouted through TMDB resolver).
+
 ## [3.2.1] - 2026-12-17
 
 ### Fixed
