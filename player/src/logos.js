@@ -25,7 +25,7 @@ export function logoSources(channel) {
   return /\/live\/logo$/.test(new URL(supplied).pathname) ? [stream.href, supplied] : [supplied, stream.href];
 }
 
-export function channelLogo(channel, observer) {
+export function channelLogo(channel) {
   const badge = document.createElement('span');
   badge.className = 'station-logo';
   badge.setAttribute('aria-hidden', 'true');
@@ -49,12 +49,8 @@ export function channelLogo(channel, observer) {
     badge.classList.add('has-art');
   };
   badge.appendChild(image);
-  if (observer) {
-    image.dataset.src = sources.shift();
-    observer.observe(image);
-  } else {
-    image.loading = 'lazy';
-    image.src = sources.shift();
-  }
+  // Eager-load: lazy observers raced TV WebViews and painted blank badges.
+  image.loading = 'eager';
+  image.src = sources.shift();
   return badge;
 }

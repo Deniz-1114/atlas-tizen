@@ -14,6 +14,7 @@ import {
   stationItem,
 } from './catalog.js';
 import { fetchPlaylistEntry, escapeHtml, imageUrl } from './utils.js';
+import { atlasStream, atlasParam } from './atlas.js';
 import { ICONS } from './icons.js';
 import { hubFocusMove } from './logic.js';
 
@@ -97,20 +98,6 @@ export function createHub(base, entries, actions, session = null) {
   const seasonCache = new Map();
   let skipIntro = false;
 
-  const observer =
-    typeof IntersectionObserver === 'function'
-      ? new IntersectionObserver(
-          (entries) => {
-            for (const entry of entries) {
-              if (!entry.isIntersecting && !(entry.intersectionRatio > 0)) continue;
-              const image = entry.target;
-              observer.unobserve(image);
-              if (root.contains(image)) image.src = image.dataset.src;
-            }
-          },
-          { rootMargin: '180px' },
-        )
-      : null;
   function art(parent, src, cls, tmdb) {
     const url = imageUrl(src, cls === 'hub-bg' ? 'w1280' : 'w500', tmdb);
     if (!url) return;
@@ -118,17 +105,13 @@ export function createHub(base, entries, actions, session = null) {
     const image = node(parent, 'img', cls);
     image.alt = '';
     image.decoding = 'async';
+    // Eager-load everything: lazy observers raced lazy TVs and painted blank
+    // frames. Small posters are cheap; a missed paint is not.
+    image.loading = 'eager';
+    image.src = url;
     image.onerror = () => {
       image.remove();
     };
-    if (observer && cls !== 'hub-bg') {
-      image.dataset.src = url;
-      observer.observe(image);
-    } else {
-      // TVs without IntersectionObserver / lazy loading: load eagerly.
-      image.loading = 'eager';
-      image.src = url;
-    }
   }
   function visible() {
     return !root.classList.contains('hidden');
@@ -139,7 +122,6 @@ export function createHub(base, entries, actions, session = null) {
     if (root.contains(document.activeElement)) document.activeElement.blur();
     // Release poster images while the TV decodes a stream.
 
-    if (observer) observer.disconnect();
     root.textContent = '';
     rows = [];
     menu = [];
@@ -171,7 +153,9 @@ export function createHub(base, entries, actions, session = null) {
     page.c = Math.min(Math.max(0, c), line.length - 1);
     selected = line[page.c];
     selected.classList.add('hub-focus');
-    if (selected.tagName === 'INPUT' && document.activeElement !== selected) selected.focus();
+    // No auto-focus of INPUT elements: arrowing/hovering over the search pad
+    // must not drop the caret or start typing — text entry begins only on an
+    // explicit click/tap or Enter (select), and exits via back/Escape.
     if (document.activeElement !== selected && root.contains(document.activeElement)) document.activeElement.blur();
     if (r >= 0) {
       const row = selected.parentElement;
@@ -294,18 +278,56 @@ export function createHub(base, entries, actions, session = null) {
   function details(item) {
     go({ name: 'Details', item });
   }
-  function posters(title, items) {
+  function posterCard(b, item) {
+    const frame = node(b, 'div', 'hub-frame');
+    art(frame, item.poster_url, 'hub-poster', true);
+
+    if (item.position > 0 && item.duration)
+      node(frame, 'i', 'hub-meter').style.width = Math.min(100, (item.position / item.duration) * 100) + '%';
+    node(b, 'strong', '', displayTitle(item));
+    node(b, 'small', '', [item.year, item.type].filter(Boolean).join(' · '));
+  }
+  function posters(title, items, more = false) {
     if (!items || !items.length) return;
+    if (more) {
+      // Home page: a single line of items; the full list lives behind the
+      // More button on its own page.
+      const wrap = node(body, 'div', 'hub-posters');
+      if (title) node(wrap, 'h2', 'hub-section-title', title);
+      const content = node(wrap, 'div', 'hub-line hub-line-posters');
+      const row = [];
+      rows.push(row);
+      const r = rows.length - 1;
+      for (const item of items.slice(0, 6)) {
+        const c = row.length;
+        const b = node(content, 'button', 'hub-card');
+        b.type = 'button';
+        row.push(b);
+        b.onclick = () => {
+          focus(r, c);
+          details(item);
+        };
+        posterCard(b, item);
+      }
+      if (items.length > 6) {
+        const moreContent = node(wrap, 'div', 'hub-line hub-line-more');
+        const moreRow = [];
+        rows.push(moreRow);
+        const moreR = rows.length - 1;
+        const moreBtn = node(moreContent, 'button', 'hub-action', 'More');
+        moreBtn.type = 'button';
+        moreBtn.onclick = () => {
+          focus(moreR, 0);
+          go({ name: 'Category', title, items });
+        };
+        moreRow.push(moreBtn);
+      }
+      return;
+    }
     const add = gridLine(title, 'hub-line-posters', 6);
     for (const item of items) {
       const b = add('', () => details(item), 'hub-card');
-      const frame = node(b, 'div', 'hub-frame');
-      art(frame, item.poster_url, 'hub-poster', true);
-
-      if (item.position > 0 && item.duration)
-        node(frame, 'i', 'hub-meter').style.width = Math.min(100, (item.position / item.duration) * 100) + '%';
-      node(b, 'strong', '', displayTitle(item));
-      node(b, 'small', '', [item.year, item.type].filter(Boolean).join(' · '));
+      posterCard(b, item);
     }
   }
   async function seasonFor(id, season) {
@@ -455,18 +477,82 @@ export function createHub(base, entries, actions, session = null) {
   // Live TV split view: the left half is the categories (All channels +
   // every group), the right half lists every channel in the selected
   // category — one continuous scroll, no pagination.
+  // Live TV/Radio rows: logo + name + EPG (current program) under the name,
+  // one channel per line. EPG is filled in asynchronously from the server.
+  function channelEpgKey(ch) {
+    const stream = atlasStream(ch && ch.url);
+    return stream ? atlasParam(stream, 'id') : null;
+  }
+  function applyEpg(entries) {
+    if (!entries.length) return;
+    const ids = new Set(entries.map((e) => channelEpgKey(e.ch)).filter(Boolean));
+    if (!ids.size) return;
+    const pageRef = page;
+    (async () => {
+      let data;
+      try {
+        data = await api('live/epg');
+      } catch {
+        return;
+      }
+      if (page !== pageRef || !visible()) return;
+      const items = new Map();
+      for (const it of (data && data.items) || []) {
+        if (it && it.channel_id) items.set(it.channel_id, it);
+      }
+      for (const e of entries) {
+        const id = channelEpgKey(e.ch);
+        if (!id) continue;
+        const now = (items.get(id) || {}).now;
+        if (now && now.title) {
+          e.epg.textContent = now.title;
+          e.epg.classList.add('station-epg-live');
+        }
+      }
+    })();
+  }
+  function stationRow(add, ch, groupLabel, action) {
+    const b = add('', () => action(), 'hub-station');
+    if (ch.station) b.appendChild(channelLogo(ch));
+    else art(b, ch.logo, 'hub-logo');
+    const text = node(b, 'span', 'station-text');
+    node(text, 'strong', '', ch.name);
+    const epg = node(text, 'small', 'station-epg', groupLabel || ch.group || '');
+    return { b, epg };
+  }
   function liveTVSplit(list) {
     const sections = liveSections(list);
     const categories = [{ label: 'All channels', stations: list }, ...sections];
     let catIndex = page.cat ? categories.findIndex((c) => c.label === page.cat) : -1;
     if (catIndex < 0) catIndex = 0;
-    const cat = categories[catIndex];
 
     node(body, 'h1', '', 'Live TV');
     const split = node(body, 'div', 'hub-tv');
 
     // Left pane: the categories
     const left = node(split, 'div', 'hub-tv-cats');
+    // Right pane: every channel in the selected category
+    const right = node(split, 'div', 'hub-tv-channels');
+    const catCount = categories.length;
+
+    // (Re)render the right pane in place — no page reload — and re-register
+    // the channel rows in place of the previous category's rows.
+    function renderChannels(category) {
+      rows.length = catCount;
+      right.textContent = '';
+      const add = gridLine('', 'hub-line-stations', 1, right);
+      const epgEntries = [];
+      category.stations.forEach((ch, j) => {
+        const { epg } = stationRow(add, ch, ch.group || category.label, () => {
+          hide();
+          actions.play(category.stations, j);
+        });
+        epgEntries.push({ ch, epg });
+      });
+      if (!category.stations.length) node(right, 'p', 'hub-note', 'No channels in this category.');
+      applyEpg(epgEntries);
+    }
+
     categories.forEach((category, i) => {
       const b = node(left, 'button', 'hub-tv-cat' + (i === catIndex ? ' hub-tv-cat-active' : ''));
       b.type = 'button';
@@ -477,51 +563,33 @@ export function createHub(base, entries, actions, session = null) {
       rows.push([b]);
       b.onclick = () => {
         focus(rowIndex, 0);
-        if (i !== catIndex)
-          go({ name: 'Live TV', cat: category.label, r: categories.length, c: 0 }, true);
+        if (i === catIndex) return;
+        catIndex = i;
+        page.cat = category.label;
+        page.tvCat = i;
+        left.querySelectorAll('.hub-tv-cat').forEach((el, idx) => el.classList.toggle('hub-tv-cat-active', idx === i));
+        renderChannels(category);
       };
     });
 
-    // Right pane: every channel in the selected category
-    const right = node(split, 'div', 'hub-tv-channels');
-    const add = gridLine('', 'hub-line-stations hub-tv-grid', 3, right);
-    cat.stations.forEach((ch, j) => {
-      const b = add(
-        '',
-        () => {
-          hide();
-          actions.play(cat.stations, j);
-        },
-        'hub-station',
-      );
-      if (ch.station) b.appendChild(channelLogo(ch, observer));
-      else art(b, ch.logo, 'hub-logo');
-      node(b, 'strong', '', ch.name);
-      node(b, 'small', '', ch.group || cat.label);
-    });
-    if (!cat.stations.length) node(right, 'p', 'hub-note', 'No channels in this category.');
+    renderChannels(categories[catIndex]);
 
     page.tvSplit = true;
-    page.tvCatCount = categories.length;
+    page.tvCatCount = catCount;
     page.tvCat = catIndex;
   }
   function channelRows(name, list) {
     if (!list.length) return;
-    const add = gridLine(name, 'hub-line-stations', 4);
+    const add = gridLine(name, 'hub-line-stations', 1);
+    const epgEntries = [];
     list.forEach((ch, j) => {
-      const b = add(
-        '',
-        () => {
-          hide();
-          actions.play(list, j);
-        },
-        'hub-station',
-      );
-      if (ch.station) b.appendChild(channelLogo(ch, observer));
-      else art(b, ch.logo, 'hub-logo');
-      node(b, 'strong', '', ch.name);
-      node(b, 'small', '', ch.group || name);
+      const { epg } = stationRow(add, ch, ch.group || name, () => {
+        hide();
+        actions.play(list, j);
+      });
+      epgEntries.push({ ch, epg });
     });
+    applyEpg(epgEntries);
   }
   function searchBox() {
     const row = node(body, 'div', 'hub-line hub-search-bar');
@@ -544,18 +612,33 @@ export function createHub(base, entries, actions, session = null) {
       focus(0, 0);
       input.focus();
     };
+    // Text entry mode: Enter submits, back/Escape exits to the Search button,
+    // arrows/Enter stay in the pad — the hub cursor never fights the caret.
     input.onkeydown = (e) => {
-      if (e.keyCode === 13 || e.key === 'Enter') {
+      const key = e.key;
+      if (key === 'Enter' || e.keyCode === 13) {
         e.preventDefault();
         input.blur();
         submit();
-      } else if (e.keyCode === 10009 || e.key === 'Escape' || e.key === 'GoBack') {
-        e.preventDefault();
-        input.blur();
-      } else if (e.key === 'ArrowDown' || e.keyCode === 40) {
+        return;
+      }
+      if (key === 'Escape' || key === 'GoBack' || e.keyCode === 27 || e.keyCode === 10009) {
         e.preventDefault();
         input.blur();
         focus(0, 1);
+        return;
+      }
+      if (key === 'ArrowDown' || e.keyCode === 40) {
+        e.preventDefault();
+        input.blur();
+        focus(0, 1);
+        return;
+      }
+      if (key === 'ArrowUp' || e.keyCode === 38) {
+        e.preventDefault();
+        input.blur();
+        focus(-1, Math.max(0, nav.indexOf(stack[0].name)));
+        return;
       }
     };
     const button = node(row, 'button', 'hub-action', 'Search');
@@ -626,7 +709,7 @@ export function createHub(base, entries, actions, session = null) {
       const av = node(metaEl, 'img', 'hub-yt-avatar');
       av.alt = '';
       av.decoding = 'async';
-      av.loading = 'lazy';
+      av.loading = 'eager';
       av.src = avatar;
     }
     node(metaEl, 'span', '', meta || videoMeta(video));
@@ -852,12 +935,12 @@ export function createHub(base, entries, actions, session = null) {
         'Continue Watching',
         history.read().filter((i) => i.position),
       );
-      posters('Trending now', home.trending);
-      posters('Popular movies', home.popular_movies);
-      posters('Popular series', home.popular_series);
-      posters('Top rated movies', home.top_rated_movies);
-      posters('Top rated series', home.top_rated_series);
-      posters('Popular anime', home.popular_anime);
+      posters('Trending now', home.trending, true);
+      posters('Popular movies', home.popular_movies, true);
+      posters('Popular series', home.popular_series, true);
+      posters('Top rated movies', home.top_rated_movies, true);
+      posters('Top rated series', home.top_rated_series, true);
+      posters('Popular anime', home.popular_anime, true);
       posters('My List', saved.read());
       const last = history.read()[0];
       if (last)
@@ -1031,6 +1114,11 @@ export function createHub(base, entries, actions, session = null) {
         const choose = line('');
         for (const k of options) choose(k, () => go({ name: k }));
       }
+    } else if (name === 'Category') {
+      const items = page.items || [];
+      node(body, 'h1', '', page.title);
+      if (!items.length) node(body, 'p', 'hub-note', 'No titles in this category.');
+      else grid(items);
     } else if (session && name === 'Movies & Series') {
       const items = page.library || libraryTitles(await api('library'));
       if (stale()) return;
@@ -1068,7 +1156,6 @@ export function createHub(base, entries, actions, session = null) {
   async function show() {
     const ticket = ++epoch;
     root.classList.remove('hidden');
-    if (observer) observer.disconnect();
     root.textContent = '';
     page = stack[stack.length - 1];
     rows = [];
