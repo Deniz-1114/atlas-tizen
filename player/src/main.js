@@ -162,6 +162,15 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.2.4',
+    sections: [
+      {
+        type: 'fixed',
+        items: ['Resume-progress on poster cards: a thin track with a coral fill sized to what you watched.', 'Category buttons get their fill back.', 'Searchbar is borderless; the search textbox no longer shows a focus ring.', 'Poster cards have padding, so the focus ring no longer clips the year line.'],
+      },
+    ],
+  },
+  {
     version: '3.2.3',
     sections: [
       {
