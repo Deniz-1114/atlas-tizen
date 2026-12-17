@@ -1,4 +1,4 @@
-/* === Netflix-inspired theme for Atlas hub === */
+/* === Netflix-inspired UI for Atlas hub (from Stitch project) === */
 #atlas-hub {
   position: absolute;
   top: 0;
@@ -11,10 +11,9 @@
   min-width: 0;
   min-height: 0;
   background: #0a0a0a;
-  color: var(--atlas-text);
-  font-size: 1.38vw;
+  color: #ffffff;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.3;
-  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 
 #atlas-hub button,
@@ -29,10 +28,10 @@
   border-radius: 4px;
 }
 
-/* Focus state — Netflix style: white glow + lift */
+/* Focus state — white ring + scale up for D-pad */
 #atlas-hub .hub-focus {
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.4);
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.6);
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
 }
 #atlas-hub .hub-focus.hub-focus-scale {
   transform: scale(1.05);
@@ -41,81 +40,93 @@
   background: rgba(255, 255, 255, 0.05);
 }
 
-/* Top nav — translucent bar */
+/* === Top navigation — pill-shaped, blurred === */
 .hub-top-nav {
-  position: relative;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 5;
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  width: 100%;
-  height: 70px;
-  padding: 0 40px;
-  background: linear-gradient(180deg, rgba(20, 20, 20, 0.7), transparent);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  justify-content: center;
+  padding: 24px 64px 16px;
   animation: hubNavIn 0.42s var(--atlas-ease) both;
 }
 
-.hub-top-nav::after {
-  content: '';
-  position: absolute;
-  left: 40px;
-  right: 40px;
-  bottom: -1px;
-  height: 1px;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), rgba(229, 9, 20, 0.4), transparent);
+.hub-top-nav .hub-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 24px;
+  max-width: 1280px;
+  width: 100%;
+  background: rgba(20, 20, 20, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid #313030;
+  border-radius: 9999px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
 }
 
 .hub-brand {
   display: flex;
   align-items: center;
-  padding: 0;
-  margin-right: 40px;
-  letter-spacing: -0.02em;
-  font-weight: 900;
-  font-size: 36px;
-  white-space: nowrap;
-  color: var(--atlas-text);
+  gap: 8px;
+  padding-left: 8px;
 }
 
 .hub-brand img {
   width: 32px;
   height: 32px;
-  order: -1;
-  margin-right: 10px;
-  border-radius: 4px;
+  border-radius: 9999px;
+  background: #e50914;
+  flex-shrink: 0;
+}
+
+.hub-brand-text {
+  font-family: 'Inter', sans-serif;
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -0.5px;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.hub-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 #atlas-hub .hub-tab {
-  position: relative;
   display: flex;
   align-items: center;
-  height: 32px;
-  padding: 0 14px;
-  margin: 0 8px;
-  overflow: hidden;
-  color: #808080;
+  gap: 8px;
+  height: 40px;
+  padding: 0 24px;
+  margin: 0;
+  color: #b3b3b3;
   background: transparent;
   border: none;
-  border-radius: 0;
-  font-size: 16px;
-  font-weight: 400;
+  border-radius: 9999px;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
   white-space: nowrap;
-  transition: color 0.24s ease;
+  transition: color 0.1s ease, background 0.1s ease;
 }
 
 #atlas-hub .hub-tab svg {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
-  margin-right: 8px;
 }
 
 #atlas-hub .hub-tab span {
@@ -123,12 +134,13 @@
 }
 
 #atlas-hub .hub-tab.hub-active {
-  color: var(--atlas-text);
-  font-weight: 600;
+  color: #ffffff;
+  background: rgba(229, 9, 20, 0.15);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.5);
 }
 
 #atlas-hub .hub-tab.hub-focus {
-  color: var(--atlas-text);
+  color: #ffffff;
 }
 
 .hub-server {
@@ -138,7 +150,7 @@
   margin-left: auto;
   overflow: hidden;
   padding: 6px 12px;
-  color: var(--atlas-muted);
+  color: #b3b3b3;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 4px;
@@ -156,7 +168,7 @@
   margin: 0 0 0 16px;
   padding: 8px 12px;
   overflow: hidden;
-  color: var(--atlas-muted);
+  color: #b3b3b3;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 4px;
@@ -185,18 +197,18 @@
 
 #atlas-hub .hub-signout:hover,
 #atlas-hub .hub-signout.hub-focus {
-  color: var(--atlas-text);
+  color: #ffffff;
   background: rgba(255, 255, 255, 0.1);
   border-color: rgba(255, 255, 255, 0.2);
 }
 
-/* Body */
+/* === Body === */
 .hub-body {
   flex: 1;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
-  padding: 20px 40px 60px;
+  padding: 0 64px 48px;
   scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
   animation: hubBodyIn 0.38s var(--atlas-ease) both;
 }
@@ -209,25 +221,24 @@
 .hub-body h1 {
   font-size: 48px;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -1px;
   line-height: 1.12;
   margin: 0 0 24px;
 }
 
 .hub-body h2 {
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: none;
+  letter-spacing: -0.25px;
   color: #e8edf5;
-  margin: 40px 0 16px;
+  margin: 48px 0 16px;
 }
 
-/* Hero banner — Netflix style */
+/* === Hero banner — full width with backdrop === */
 .hub-hero {
   position: relative;
   margin: 0 0 24px;
-  min-height: 60vh;
+  min-height: 640px;
   overflow: hidden;
   animation: hubHeroIn 0.5s var(--atlas-ease) both;
 }
@@ -259,7 +270,7 @@
   z-index: 1;
   width: 48%;
   max-width: 800px;
-  padding: 24px 32px;
+  padding: 0 32px;
   background: transparent;
   border: none;
   border-radius: 0;
@@ -288,13 +299,13 @@
 
 .hub-info p {
   color: #d8e0ec;
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1.5;
   -webkit-line-clamp: 4;
 }
 
 .hub-kicker {
-  color: var(--atlas-accent);
+  color: #e50914;
   text-transform: uppercase;
   font-weight: 900;
   font-size: 15px;
@@ -318,8 +329,8 @@
 }
 
 #atlas-hub .hub-play-btn {
-  background: var(--atlas-accent);
-  color: var(--atlas-text);
+  background: #e50914;
+  color: #ffffff;
   font-weight: 900;
   padding: 14px 28px;
   font-size: 17px;
@@ -333,7 +344,7 @@
 
 #atlas-hub .hub-play-btn.hub-focus {
   background: #b20710;
-  color: var(--atlas-text);
+  color: #ffffff;
   box-shadow:
     0 0 0 4px rgba(255, 255, 255, 0.75),
     0 0 24px rgba(229, 9, 20, 0.5);
@@ -342,7 +353,7 @@
 
 #atlas-hub .hub-info-btn {
   background: rgba(109, 109, 110, 0.7);
-  color: var(--atlas-text);
+  color: #ffffff;
   border: none;
   padding: 14px 28px;
   font-size: 17px;
@@ -359,7 +370,7 @@
   transform: translateY(-2px);
 }
 
-/* Rows — horizontal carousels */
+/* === Rows — horizontal carousels === */
 .hub-line {
   position: relative;
   display: flex;
@@ -374,7 +385,7 @@
   flex: none;
 }
 .hub-line > * + * {
-  margin-left: 16px;
+  margin-left: 32px;
 }
 
 @keyframes hubNavIn {
@@ -430,13 +441,14 @@
   }
 }
 
-/* Poster card — Netflix card */
+/* === Poster card — Netflix card === */
 #atlas-hub .hub-card {
-  width: 16vw;
-  min-width: 180px;
+  width: auto;
+  min-width: 200px;
+  aspect-ratio: 2/3;
   padding-bottom: 0;
   background: transparent;
-  border-radius: 6px;
+  border-radius: 12px;
   overflow: hidden;
   border: 2px solid transparent;
   box-shadow: none;
@@ -449,21 +461,21 @@
 #atlas-hub .hub-card.hub-focus {
   transform: translateY(-8px) scale(1.05);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
-  border-color: var(--atlas-accent);
+  border-color: #e50914;
 }
 
 /* Card frame — poster image */
 .hub-frame {
-  height: 24vw;
-  min-height: 270px;
   position: relative;
   background: #000;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 6px 6px 0 0;
+  border-radius: 12px 12px 0 0;
   flex-shrink: 0;
+  width: 100%;
+  padding-bottom: 66.66%;
 }
 .hub-poster {
   position: absolute;
@@ -472,7 +484,7 @@
   left: 0;
   top: 0;
   object-fit: cover;
-  border-radius: 6px 6px 0 0;
+  border-radius: 12px 12px 0 0;
   transition: opacity 0.3s ease;
 }
 .hub-frame span {
@@ -494,7 +506,7 @@
   left: 0;
   bottom: 0;
   height: 4px;
-  background: var(--atlas-accent);
+  background: #e50914;
   z-index: 3;
 }
 
@@ -516,18 +528,18 @@
 .hub-line small {
   text-transform: none;
   font-size: 13px;
-  color: var(--atlas-muted);
+  color: #b3b3b3;
   letter-spacing: 0.02em;
 }
 
 /* Section cards (YouTube channel sections) */
 #atlas-hub .hub-section {
   width: auto;
-  min-width: 16vw;
+  min-width: 200px;
   padding: 0;
   border: none;
   background: transparent;
-  border-radius: 6px;
+  border-radius: 12px;
   transition: transform 0.24s ease;
 }
 .hub-section strong {
@@ -536,18 +548,18 @@
 }
 #atlas-hub .hub-section.hub-focus {
   background: transparent;
-  color: var(--atlas-text);
+  color: #ffffff;
   transform: translateY(-8px) scale(1.03);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
 }
 
 /* Station cards (Live TV / Radio) */
 #atlas-hub .hub-station {
-  width: 16vw;
-  min-width: 180px;
+  width: auto;
+  min-width: 200px;
   padding: 0;
   background: transparent;
-  border-radius: 6px;
+  border-radius: 12px;
   border: none;
   transition: transform 0.24s ease;
 }
@@ -559,11 +571,11 @@
 .hub-station .station-logo,
 .hub-logo {
   float: left;
-  width: 56px;
-  height: 56px;
+  width: 80px;
+  height: 80px;
   margin: 0;
   object-fit: contain;
-  border-radius: 6px;
+  border-radius: 12px;
   background: #000;
 }
 .hub-station .station-logo {
@@ -571,7 +583,7 @@
 }
 .hub-note {
   margin: 24px 0;
-  color: var(--atlas-muted);
+  color: #b3b3b3;
   font-size: 16px;
 }
 
@@ -587,18 +599,18 @@
   align-items: center;
   justify-content: center;
   background: radial-gradient(ellipse at center, #1a1a1a, #0a0a0a 70%);
-  color: var(--atlas-muted);
+  color: #b3b3b3;
   font-size: 1.65vw;
 }
 #radio-display span {
   letter-spacing: 0.4vw;
-  color: var(--atlas-accent);
+  color: #e50914;
 }
 #radio-display strong {
   font-size: 4vw;
   margin: 2vw;
   text-align: center;
-  color: var(--atlas-text);
+  color: #ffffff;
 }
 
 #up-next {
@@ -608,8 +620,8 @@
   z-index: 45;
   padding: 1.5vw;
   font-size: 1.5vw;
-  color: var(--atlas-text);
-  background: var(--atlas-accent);
+  color: #ffffff;
+  background: #e50914;
   border-radius: 4px;
   box-shadow: 0 1vw 3vw rgba(229, 9, 20, 0.28);
 }
@@ -622,7 +634,7 @@
   text-align: center;
   background: #181818;
   border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 8px;
+  border-radius: 12px;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
@@ -642,12 +654,12 @@
 }
 .hub-account .hub-note {
   overflow-wrap: break-word;
-  color: var(--atlas-muted);
+  color: #b3b3b3;
 }
 .hub-account [role='status'] {
   font-size: 18px;
   margin: 16px 0 32px;
-  color: var(--atlas-muted);
+  color: #b3b3b3;
 }
 .hub-account button + button {
   margin-left: 16px;
@@ -727,16 +739,16 @@
   font-size: 1.1vw;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(23, 33, 52, 0.78);
-  color: var(--atlas-text);
+  color: #ffffff;
 }
 #atlas-hub .hub-query:focus {
-  border-color: var(--atlas-accent);
+  border-color: #e50914;
   box-shadow: 0 0 0 4px rgba(229, 9, 20, 0.3);
 }
 #atlas-hub .hub-action.hub-focus,
 #atlas-hub .hub-choice.hub-focus {
-  background: var(--atlas-accent);
-  color: var(--atlas-text);
+  background: #e50914;
+  color: #ffffff;
   transform: translateY(-0.14vw);
 }
 
@@ -750,7 +762,7 @@
 #atlas-hub .hub-sub-nav .hub-action {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  color: var(--atlas-muted);
+  color: #b3b3b3;
   padding: 10px 20px;
   font-weight: 600;
   font-size: 15px;
@@ -760,35 +772,36 @@
 }
 #atlas-hub .hub-sub-nav .hub-action:hover {
   background: rgba(255, 255, 255, 0.1);
-  color: var(--atlas-text);
+  color: #ffffff;
 }
 #atlas-hub .hub-sub-nav .hub-action.hub-active {
-  background: var(--atlas-accent);
-  border-color: var(--atlas-accent);
-  color: var(--atlas-text);
+  background: #e50914;
+  border-color: #e50914;
+  color: #ffffff;
   box-shadow: 0 0 16px rgba(229, 9, 20, 0.3);
 }
 
 /* YouTube cards */
 #atlas-hub .hub-yt-card {
-  width: 16vw;
+  width: auto;
   min-width: 200px;
-  border-radius: 6px;
+  aspect-ratio: 2/3;
+  border-radius: 12px;
   border: none;
   box-shadow: none;
   overflow: hidden;
   background: transparent;
 }
 #atlas-hub .hub-yt-card .hub-yt-frame {
-  height: 20vw;
-  min-height: 225px;
-  border-radius: 6px 6px 0 0;
+  width: 100%;
+  padding-bottom: 66.66%;
+  border-radius: 12px 12px 0 0;
   padding: 0;
   background: #000;
 }
 #atlas-hub .hub-yt-card .hub-poster {
   object-fit: cover;
-  border-radius: 6px 6px 0 0;
+  border-radius: 12px 12px 0 0;
 }
 .hub-yt-info {
   display: flex;
@@ -805,14 +818,14 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
   overflow-wrap: anywhere;
-  color: var(--atlas-text);
+  color: #ffffff;
 }
 .hub-yt-meta {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: var(--atlas-muted);
+  color: #b3b3b3;
   letter-spacing: 0.01em;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -865,5 +878,5 @@
 }
 #atlas-hub .hub-yt-card .hub-yt-info small {
   font-size: 13px;
-  color: var(--atlas-muted);
+  color: #b3b3b3;
 }
