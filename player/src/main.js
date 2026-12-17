@@ -170,7 +170,7 @@ const CHANGELOG = [
       },
       {
         type: 'fixed',
-        items: ['Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.'],
+        items: ['Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.', 'YouTube video thumbnails and channel avatars load correctly again.'],
       },
     ],
   },

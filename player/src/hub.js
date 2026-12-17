@@ -106,8 +106,8 @@ export function createHub(base, entries, actions, session = null) {
           { rootMargin: '180px' },
         )
       : null;
-  function art(parent, src, cls) {
-    const url = imageUrl(src, cls === 'hub-bg' ? 'w1280' : 'w500');
+  function art(parent, src, cls, tmdb) {
+    const url = imageUrl(src, cls === 'hub-bg' ? 'w1280' : 'w500', tmdb);
     if (!url) return;
     const image = node(parent, 'img', cls);
     image.alt = '';
@@ -201,7 +201,7 @@ export function createHub(base, entries, actions, session = null) {
   }
   function hero(item, cta) {
     const cover = node(body, 'div', 'hub-hero');
-    art(cover, item.backdrop_url || item.poster_url, 'hub-bg');
+    art(cover, item.backdrop_url || item.poster_url, 'hub-bg', true);
     const info = node(cover, 'div', 'hub-info');
     const kicker = node(info, 'div', 'hub-kicker');
     kicker.innerHTML = [
@@ -234,7 +234,7 @@ export function createHub(base, entries, actions, session = null) {
       const b = add('', () => details(item), 'hub-card');
       const frame = node(b, 'div', 'hub-frame');
       node(frame, 'span', '', displayTitle(item));
-      art(frame, item.poster_url, 'hub-poster');
+      art(frame, item.poster_url, 'hub-poster', true);
       if (item.position > 0 && item.duration)
         node(frame, 'i', 'hub-meter').style.width = Math.min(100, (item.position / item.duration) * 100) + '%';
       node(b, 'strong', '', displayTitle(item));

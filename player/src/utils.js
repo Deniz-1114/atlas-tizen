@@ -381,12 +381,13 @@ export function escapeHtml(text) {
 
 // Resolve a poster/backdrop URL. Full http(s) URLs pass through unchanged;
 // TMDB relative paths (e.g. "/xBHvZcjRiWyobQ9kIbh8Oy6MnDl.jpg") are expanded
-// to https://image.tmdb.org/t/p/{size}{path}. Returns null for empty input so
-// callers can skip rendering a broken image instead of showing a blank frame.
-export function imageUrl(src, size = 'w500') {
+// to https://image.tmdb.org/t/p/{size}{path} only when `tmdb` is true.
+// Returns null for empty input so callers can skip rendering a broken image
+// instead of showing a blank frame.
+export function imageUrl(src, size = 'w500', tmdb = false) {
   if (!src || typeof src !== 'string') return null;
   if (/^https?:\/\//i.test(src)) return src;
-  if (/^\//.test(src)) return 'https://image.tmdb.org/t/p/' + size + src;
+  if (tmdb && /^\//.test(src)) return 'https://image.tmdb.org/t/p/' + size + src;
   return null;
 }
 

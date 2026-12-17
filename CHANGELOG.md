@@ -10,6 +10,7 @@
 
 ### Fixed
 - Movie posters and backdrops now load from TMDB relative paths (e.g. "/abc123.jpg") by expanding them to https://image.tmdb.org/t/p/{size}{path}. Previously relative URLs were silently dropped, leaving blank cards.
+- YouTube video thumbnails and channel avatars no longer get misrouted through the TMDB image resolver. Relative non-TMDB URLs are no longer expanded, so YouTube covers load correctly.
 
 ## [3.1.1] - 2026-12-16
 

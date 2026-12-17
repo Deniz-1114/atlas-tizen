@@ -158,14 +158,24 @@ describe('imageUrl', () => {
       .toBe('https://image.tmdb.org/t/p/w500/abc.jpg');
   });
 
-  it('expands TMDB relative paths with default w500 size', () => {
-    expect(imageUrl('/xBHvZcjRiWyobQ9kIbh8Oy6MnDl.jpg'))
+  it('expands TMDB relative paths with default w500 size when tmdb=true', () => {
+    expect(imageUrl('/xBHvZcjRiWyobQ9kIbh8Oy6MnDl.jpg', 'w500', true))
       .toBe('https://image.tmdb.org/t/p/w500/xBHvZcjRiWyobQ9kIbh8Oy6MnDl.jpg');
   });
 
-  it('expands TMDB relative paths with custom size', () => {
-    expect(imageUrl('/xBHvZcjRiWyobQ9kIbh8Oy6MnDl.jpg', 'w1280'))
+  it('expands TMDB relative paths with w1280 size when tmdb=true', () => {
+    expect(imageUrl('/xBHvZcjRiWyobQ9kIbh8Oy6MnDl.jpg', 'w1280', true))
       .toBe('https://image.tmdb.org/t/p/w1280/xBHvZcjRiWyobQ9kIbh8Oy6MnDl.jpg');
+  });
+
+  it('does NOT expand relative paths when tmdb is false (YouTube thumbnails etc.)', () => {
+    expect(imageUrl('/channel/avatar.jpg', 'w500', false)).toBeNull();
+    expect(imageUrl('/channel/avatar.jpg')).toBeNull();
+  });
+
+  it('passes YouTube thumbnail URLs through unchanged', () => {
+    expect(imageUrl('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg'))
+      .toBe('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
   });
 
   it('returns null for empty string', () => {
