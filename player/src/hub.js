@@ -37,7 +37,7 @@ const icons = {
   Radio: 'M3 8L20 2M3 8H21V21H3ZM6 12H11M6 16H10M19 15A3 3 0 1 1 13 15A3 3 0 1 1 19 15',
   Settings: 'M3 6H8M12 6H21M3 18H13M17 18H21M8 4H12V8H8ZM13 16H17V20H13Z',
 };
-// Rail order: Home (with the search bar), YouTube, Live TV, Radio, Settings.
+// Rail order: Home, YouTube, Live TV, Radio, Search, Settings.
 
 const sections = ['Home', 'YouTube', 'Live TV', 'Radio', 'Search', 'Settings'];
 const feeds = {
@@ -371,15 +371,14 @@ export function createHub(base, entries, actions, session = null) {
     const row = node(body, 'div', 'hub-line hub-search-bar');
     const input = node(row, 'input', 'hub-query hub-query-pill');
     input.id = 'hub-search';
-    input.placeholder = 'Search movies, series, channels and radio';
+    input.placeholder = 'Search movies, TV shows, YouTube videos and channels';
 
     input.value = page.q || '';
     const submit = () => {
       const q = input.value.trim();
       if (q) {
         searches.update({ type: 'search', id: q.toLowerCase(), title: q });
-        // Keep Home as the base of the stack: search is a Home action, so
-        // Back returns to the Home menu. Re-searches replace the stale page.
+        // Re-searches replace the stale page row.
 
         const replace = stack[stack.length - 1].name === 'Search';
         go({ name: 'Search', q, r: 1, c: 0 }, replace);
@@ -444,48 +443,11 @@ export function createHub(base, entries, actions, session = null) {
     return found ? found.label : 'YouTube';
   }
 
-  function ytSearchBar() {
-    const row = node(body, 'div', 'hub-line hub-yt-search');
-    const input = node(row, 'input', 'hub-query hub-query-pill');
-    input.id = 'hub-yt-search';
-    input.placeholder = 'Search videos, channels and topics';
-
-    input.value = page.q || '';
-    const submit = () => {
-      const query = input.value.trim();
-      if (query) {
-        input.blur();
-        go({ name: 'YouTube', view: 'search', q: query, r: 1, c: 0 }, true);
-      }
-    };
-    input.onclick = () => {
-      focus(0, 0);
-      input.focus();
-    };
-    input.onkeydown = (e) => {
-      if (e.keyCode === 13 || e.key === 'Enter') {
-        e.preventDefault();
-        input.blur();
-        submit();
-      } else if (e.keyCode === 10009 || e.key === 'Escape' || e.key === 'GoBack') {
-        e.preventDefault();
-        input.blur();
-      } else if (e.key === 'ArrowDown' || e.keyCode === 40) {
-        e.preventDefault();
-        input.blur();
-        focus(0, 1);
-      }
-    };
-    const button = node(row, 'button', 'hub-action', 'Search');
-    button.onclick = submit;
-    rows.push([input, button]);
-  }
-
   function ytSubNav(view) {
     const add = line('', 'hub-sub-nav');
     for (const kind of YOUTUBE_KINDS) {
       const button = add(kind.label, () => {
-        if (view !== kind.id) go({ name: 'YouTube', view: kind.id, r: 2, c: 0 }, true);
+        if (view !== kind.id) go({ name: 'YouTube', view: kind.id, r: 1, c: 0 }, true);
       });
       if (view === kind.id) button.classList.add('hub-active');
     }
@@ -515,11 +477,13 @@ export function createHub(base, entries, actions, session = null) {
     node(metaEl, 'span', '', meta || videoMeta(video));
   }
 
-  function ytGrid(videos, meta, channelFollowed) {
+  function ytGrid(videos, meta, channelFollowed, title) {
     const offset = page.offset || 0;
     const limit = Math.min(videos.length, offset + YOUTUBE_PAGE_SIZE);
+    let first = true;
     for (let i = offset; i < limit; i += 6) {
-      const add = line('');
+      const add = line(first && title ? title : '');
+      first = false;
       for (const video of videos.slice(i, i + 6)) ytCard(add, video, meta ? meta(video) : null, channelFollowed);
     }
     if (videos.length > YOUTUBE_PAGE_SIZE) {
@@ -588,12 +552,12 @@ export function createHub(base, entries, actions, session = null) {
   }
 
   async function contentYouTube(ticket) {
-    const view = page.view || 'home';
+    // YouTube search moved to the Search page — a stale 'search' entry falls
+    // back to the default YouTube home.
+    const view = page.view === 'search' ? 'home' : page.view || 'home';
     if (view === 'channel') return contentYouTubeChannel(ticket);
     if (view === 'video') return contentYouTubeVideo();
-    ytSearchBar();
-    if (view !== 'search') ytSubNav(view);
-    if (view === 'search') return contentYouTubeSearch(ticket);
+    ytSubNav(view);
     let loaded;
     try {
       loaded = await ytVideos(view, ticket);
@@ -625,36 +589,6 @@ export function createHub(base, entries, actions, session = null) {
           ? (video) => (video.watched_at ? 'Watched ' + agoText(video.watched_at) : videoMeta(video))
           : cardMeta,
       );
-  }
-
-  async function contentYouTubeSearch(ticket) {
-    const q = page.q || '';
-    if (!q) {
-      node(
-        body,
-        'p',
-        'hub-note',
-        'Type a query to search YouTube. Results open in video detail — videos from channels you follow get a channel page.',
-      );
-      return;
-    }
-    let results;
-    try {
-      results = await ytSearch(q, ticket);
-    } catch {
-      results = null;
-    }
-    if (ticket !== epoch) return;
-    if (!results) {
-      node(body, 'p', 'hub-note', 'Could not load search results for "' + q + '". Check the server or try again.');
-      line('')('Retry', show);
-      return;
-    }
-    if (!results.length) {
-      node(body, 'p', 'hub-note', 'No results for "' + q + '".');
-      return;
-    }
-    ytGrid(results, cardMeta);
   }
 
   async function contentYouTubeChannel(ticket) {
@@ -893,13 +827,15 @@ export function createHub(base, entries, actions, session = null) {
         return;
       }
       const channels = available.filter((k) => k === 'Live TV' || k === 'Radio');
-      const [results, ...lists] = await Promise.all([
+      const [results, videos, ...lists] = await Promise.all([
         api('search', { q }).catch(() => null),
+        ytSearch(q, ticket).catch(() => null),
         ...channels.map((k) => feed(k).catch(() => [])),
       ]);
       if (stale()) return;
-      if (!results) node(body, 'p', 'hub-note', 'Movie search is unavailable.');
-      posters('Movies & series', results);
+      if (results) posters('Movies & series', results);
+      if (videos && videos.length) ytGrid(videos, cardMeta, undefined, 'YouTube videos');
+      if (!results && !videos) node(body, 'p', 'hub-note', 'Movie and YouTube search are unavailable.');
       lists.forEach((list, i) =>
         channelRows(channels[i], list.filter((ch) => ch.name.toLowerCase().includes(q.toLowerCase())).slice(0, 36)),
       );
