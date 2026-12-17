@@ -642,6 +642,18 @@ function render() {
 
   let mainHtml = '';
 
+  const sectionMeta = {
+    source: ['Channel Source', 'Manage the playlists that feed your channels.'],
+    playback: ['Playback', 'Configure quality, audio and subtitles for playback on this TV.'],
+    about: ['About', 'Version, data storage and app info.'],
+  };
+  const meta = sectionMeta[activeSection] || sectionMeta.source;
+  mainHtml +=
+    '<div class="settings-title-row">' +
+      '<h2 class="settings-title">' + meta[0] + '</h2>' +
+      '<p class="settings-subtitle">' + meta[1] + '</p>' +
+    '</div>';
+
   if (activeSection === 'source') {
     mainHtml += renderSourceCard(s, lastFetched);
   } else if (activeSection === 'playback') {

@@ -399,6 +399,11 @@ export function scrollChildIntoView(container, el, marginRatio = 0.12, maxMargin
   const view = container.getBoundingClientRect();
   const rect = el.getBoundingClientRect();
   const margin = Math.min(view.height * marginRatio, maxMargin);
-  if (rect.top < view.top + margin) container.scrollTop -= view.top + margin - rect.top;
-  else if (rect.bottom > view.bottom - margin) container.scrollTop += rect.bottom - (view.bottom - margin);
+  let target = container.scrollTop;
+  if (rect.top < view.top + margin) target = container.scrollTop - (view.top + margin - rect.top);
+  else if (rect.bottom > view.bottom - margin) target = container.scrollTop + (rect.bottom - (view.bottom - margin));
+  else return;
+  // Smooth glide so focus moves feel like a guided scroll, not a jump.
+  if (typeof container.scrollTo === 'function') container.scrollTo({ top: target, behavior: 'smooth' });
+  else container.scrollTop = target;
 }
