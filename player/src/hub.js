@@ -90,8 +90,6 @@ export function createHub(base, entries, actions, session = null) {
     home,
     homeTime = 0,
     verifiedAt = Date.now();
-  // Some Tizen versions lack native lazy loading. Observe posters inside
-  // the scrolling rows and disconnect before replacing the page.
   const observer =
     typeof IntersectionObserver === 'function'
       ? new IntersectionObserver(
@@ -132,7 +130,6 @@ export function createHub(base, entries, actions, session = null) {
     epoch++;
     root.classList.add('hidden');
     if (root.contains(document.activeElement)) document.activeElement.blur();
-    // Release poster images while the TV decodes a stream.
     if (observer) observer.disconnect();
     root.textContent = '';
     rows = [];
@@ -178,13 +175,13 @@ export function createHub(base, entries, actions, session = null) {
     } else go({ name: 'Home' }, true);
   }
   function line(label, cls = '') {
-    if (label) node(body, 'h2', '', label);
+    if (label) {
+      const lbl = node(body, 'h2', 'hub-section-label', label);
+    }
     const tray = node(body, 'div', 'hub-line ' + cls),
       r = rows.length;
     const cells = [];
     rows.push(cells);
-    // `html` marks a label that embeds static inline SVG markup (icons) —
-    // server-provided text must stay on the textContent path.
     return (label, action, kind = 'hub-action', html = false) => {
       const c = cells.length;
       const b = node(tray, 'button', kind);
@@ -250,12 +247,12 @@ export function createHub(base, entries, actions, session = null) {
     actions.play([movieChannel(base, item, source, resume)], 0);
   }
   function playButtons(item) {
-    const add = line('');
+    const add = line('', 'hub-hero-actions');
     const previous = history.find(item);
     const at = (previous && previous.position) || 0;
-    if (at) add(ICONS.play + ' Resume  ' + stamp(at), () => launch(item, {}, at), 'hub-action', true);
-    add(ICONS.play + (at ? ' Start over' : ' Play'), () => launch(item, {}, 0), 'hub-action', true);
-    add('Choose source', () => go({ name: 'Sources', item, at }));
+    if (at) add(ICONS.play + ' Resume  ' + stamp(at), () => launch(item, {}, at), 'hub-action hub-play-btn', true);
+    add(ICONS.play + (at ? ' Start over' : ' Play'), () => launch(item, {}, 0), 'hub-action hub-play-btn', true);
+    add('Choose source', () => go({ name: 'Sources', item, at }), 'hub-action hub-play-btn', true);
     return add;
   }
   function bookmark(add, item) {
@@ -270,8 +267,6 @@ export function createHub(base, entries, actions, session = null) {
     );
   }
   function grid(items) {
-    // Older TV engines ignore loading=lazy. Limit the number of images and
-    // detached event handlers even for very large server libraries.
     const offset = page.offset || 0;
     const limit = Math.min(items.length, offset + 24);
     for (let i = offset; i < limit; i += 6) posters('', items.slice(i, i + 6));
@@ -327,16 +322,16 @@ export function createHub(base, entries, actions, session = null) {
   }
   function searchBox() {
     const row = node(body, 'div', 'hub-line hub-search-bar');
-    const input = node(row, 'input', 'hub-query hub-query-pill');
+    const wrapper = node(row, 'div', 'hub-search-wrapper');
+    const icon = node(wrapper, 'span', 'hub-search-icon', 'search');
+    const input = node(wrapper, 'input', 'hub-search-input hub-query-pill');
     input.id = 'hub-search';
-    input.placeholder = 'Search movies, series, channels and radio';
+    input.placeholder = 'Search movies, series, live TV, or radio…';
     input.value = page.q || '';
     const submit = () => {
       const q = input.value.trim();
       if (q) {
         searches.update({ type: 'search', id: q.toLowerCase(), title: q });
-        // Keep Home as the base of the stack: search is a Home action, so
-        // Back returns to the Home menu. Re-searches replace the stale page.
         const replace = stack[stack.length - 1].name === 'Search';
         go({ name: 'Search', q, r: 1, c: 0 }, replace);
       }
@@ -362,6 +357,17 @@ export function createHub(base, entries, actions, session = null) {
     const button = node(row, 'button', 'hub-action', 'Search');
     button.onclick = submit;
     rows.push([input, button]);
+
+    // Recent searches pills
+    const recents = searches.read().slice(0, 8);
+    if (recents.length) {
+      const recentRow = node(body, 'div', 'hub-line hub-recent-pills');
+      const recentLabel = node(recentRow, 'span', 'hub-section-label', 'Recent:');
+      recents.forEach((s) => {
+        const pill = node(recentRow, 'button', 'hub-recent-pill', s.title);
+        pill.onclick = () => go({ name: 'Search', q: s.title, r: 1, c: 0 }, true);
+      });
+    }
   }
   // Local helper: POST a JSON body through the session-aware request path.
   function ytPost(route, body) {
@@ -401,9 +407,11 @@ export function createHub(base, entries, actions, session = null) {
 
   function ytSearchBar() {
     const row = node(body, 'div', 'hub-line hub-yt-search');
-    const input = node(row, 'input', 'hub-query hub-query-pill');
+    const wrapper = node(row, 'div', 'hub-search-wrapper');
+    const icon = node(wrapper, 'span', 'hub-search-icon', 'search');
+    const input = node(wrapper, 'input', 'hub-search-input hub-query-pill');
     input.id = 'hub-yt-search';
-    input.placeholder = 'Search videos, channels and topics';
+    input.placeholder = 'Search videos, channels and topics…';
     input.value = page.q || '';
     const submit = () => {
       const query = input.value.trim();
@@ -519,7 +527,6 @@ export function createHub(base, entries, actions, session = null) {
   }
 
   async function ytSearch(q, ticket) {
-    // YouTube search can take up to ~18s server-side — allow it to finish.
     const body = await api('youtube/search', { q }, null, 20000);
     if (ticket !== epoch) return null;
     return normalizeVideos(body);
@@ -673,7 +680,7 @@ export function createHub(base, entries, actions, session = null) {
     node(info, 'div', 'hub-kicker', ['YouTube', video.channel, video.duration].filter(Boolean).join('   ·   '));
     node(info, 'h1', '', video.title);
     node(info, 'p', '', video.published_text || (video.channel ? video.channel : ''));
-    const add = line('');
+    const add = line('', 'hub-hero-actions');
     const wl = page.wlNow === undefined ? false : page.wlNow;
     add(
       wl ? ICONS.check + ' In Watch Later' : '+  Watch Later',
@@ -724,9 +731,6 @@ export function createHub(base, entries, actions, session = null) {
       return;
     }
     if (name === 'Home') {
-      // The search bar lives in the Home menu — same top-bar pattern as the
-      // YouTube page. Typing a query opens the Search page (Home stays as
-      // the base of the stack, so Back returns here).
       searchBox();
       if (!home || Date.now() - homeTime > 300000) {
         const data = await api('tmdb/home');
@@ -941,8 +945,6 @@ export function createHub(base, entries, actions, session = null) {
       node(body, 'h1', '', name);
       grid(items);
     } else if (name === 'Live TV') {
-      // Keep a consistent lineup across section pages, playback and Back.
-      // Selecting Live TV from the top nav starts a fresh server request.
       if (page.stations) return channelRows(page.label, page.stations);
       const list = page.lineup || (await feed(name));
       if (stale()) return;
@@ -976,14 +978,17 @@ export function createHub(base, entries, actions, session = null) {
     selected = null;
     topNav = node(root, 'nav', 'hub-top-nav');
     topNav.setAttribute('aria-label', 'Main navigation');
-    const brand = node(topNav, 'div', 'hub-brand');
+    const pill = node(topNav, 'div', 'hub-pill');
+    const brand = node(pill, 'div', 'hub-brand');
     const logo = node(brand, 'img', '');
     logo.src = 'atlas.png';
     logo.alt = '';
     node(brand, 'span', 'hub-brand-text', 'ATLAS');
+    const navWrap = node(pill, 'nav', 'hub-nav');
+    navWrap.setAttribute('aria-label', 'Primary');
     nav.forEach((name) => {
       const active = stack[0].name === name;
-      const b = node(topNav, 'button', 'hub-tab' + (active ? ' hub-active' : ''));
+      const b = node(navWrap, 'button', 'hub-tab' + (active ? ' hub-active' : ''));
       b.type = 'button';
       b.setAttribute('aria-label', name);
       if (active) b.setAttribute('aria-current', 'page');
@@ -999,16 +1004,12 @@ export function createHub(base, entries, actions, session = null) {
         go({ name });
       };
     });
-    node(topNav, 'small', 'hub-server', new URL(base).host);
-    if (session) {
-      const signout = node(topNav, 'button', 'hub-signout');
-      signout.type = 'button';
-      signout.setAttribute('aria-label', 'Sign out · ' + session.username);
-      signout.innerHTML = POWER_ICON;
-      node(signout, 'span', 'hub-signout-label', 'Sign out · ' + session.username);
-      menu.push(signout);
-      signout.onclick = () => actions.confirm('Sign out on this TV?', () => actions.signOut());
-    }
+    const signout = node(pill, 'button', 'hub-signout');
+    signout.type = 'button';
+    signout.setAttribute('aria-label', 'Sign out');
+    signout.innerHTML = POWER_ICON;
+    node(signout, 'span', 'hub-signout-label', 'Sign out');
+    signout.onclick = () => actions.confirm('Sign out on this TV?', () => actions.signOut());
     body = node(root, 'div', 'hub-body');
     const wait = node(body, 'p', 'hub-note', 'Loading ' + page.name + '…');
     try {
