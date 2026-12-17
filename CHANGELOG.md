@@ -1,6 +1,6 @@
 # Atlas Tizen changelog
 
-## [Unreleased]
+## [3.2.1] - 2026-12-17
 
 ### Fixed
 - Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.
