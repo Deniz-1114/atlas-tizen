@@ -697,7 +697,7 @@
   gap: 18px;
   padding: 14px 12px 18px 28px;
 }
-.hub-tv-cat {
+#atlas-hub .hub-tv-cat {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -711,23 +711,23 @@
   background: #181614;
   transition: background 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
-.hub-tv-cat strong {
+#atlas-hub .hub-tv-cat strong {
   font-size: 17px;
   font-weight: 700;
   color: #f6f2ec;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
-.hub-tv-cat small {
+#atlas-hub .hub-tv-cat small {
   font-size: 13px;
   color: #b3aca0;
 }
-.hub-tv-cat.hub-tv-cat-active {
+#atlas-hub .hub-tv-cat.hub-tv-cat-active {
   background: #2a2420;
   border-color: #3a352d;
 }
-.hub-tv-cat.hub-focus,
-.hub-tv-cat:hover {
+#atlas-hub .hub-tv-cat.hub-focus,
+#atlas-hub .hub-tv-cat:hover {
   background: #2a2420;
   transform: scale(0.98);
 }
