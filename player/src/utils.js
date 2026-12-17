@@ -379,6 +379,17 @@ export function escapeHtml(text) {
   return div.innerHTML;
 }
 
+// Resolve a poster/backdrop URL. Full http(s) URLs pass through unchanged;
+// TMDB relative paths (e.g. "/xBHvZcjRiWyobQ9kIbh8Oy6MnDl.jpg") are expanded
+// to https://image.tmdb.org/t/p/{size}{path}. Returns null for empty input so
+// callers can skip rendering a broken image instead of showing a blank frame.
+export function imageUrl(src, size = 'w500') {
+  if (!src || typeof src !== 'string') return null;
+  if (/^https?:\/\//i.test(src)) return src;
+  if (/^\//.test(src)) return 'https://image.tmdb.org/t/p/' + size + src;
+  return null;
+}
+
 // Keep `el` visible inside its scroll container by adjusting scrollTop the
 // minimum amount, instead of relying on Element.scrollIntoView (which can
 // scroll the wrong ancestor or behave inconsistently across TV WebViews).

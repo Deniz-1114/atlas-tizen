@@ -9,6 +9,7 @@ import {
   redactUrl,
   fetchPlaylist,
   fetchPlaylistWithRetry,
+  imageUrl,
 } from './utils.js';
 
 describe('processStreamUrl', () => {
@@ -144,5 +145,42 @@ describe('fetchPlaylist / fetchPlaylistWithRetry', () => {
 
   it('throws after exhausting retries', async () => {
     await expect(fetchPlaylistWithRetry({ url: base + '/missing' }, 1)).rejects.toThrow();
+  });
+});
+
+describe('imageUrl', () => {
+  it('passes full http URLs through unchanged', () => {
+    expect(imageUrl('https://example.com/poster.jpg')).toBe('https://example.com/poster.jpg');
+  });
+
+  it('passes full https URLs through unchanged', () => {
+    expect(imageUrl('https://image.tmdb.org/t/p/w500/abc.jpg'))
+      .toBe('https://image.tmdb.org/t/p/w500/abc.jpg');
+  });
+
+  it('expands TMDB relative paths with default w500 size', () => {
+    expect(imageUrl('/xBHvZcjRiWyobQ9kIbh8Oy6MnDl.jpg'))
+      .toBe('https://image.tmdb.org/t/p/w500/xBHvZcjRiWyobQ9kIbh8Oy6MnDl.jpg');
+  });
+
+  it('expands TMDB relative paths with custom size', () => {
+    expect(imageUrl('/xBHvZcjRiWyobQ9kIbh8Oy6MnDl.jpg', 'w1280'))
+      .toBe('https://image.tmdb.org/t/p/w1280/xBHvZcjRiWyobQ9kIbh8Oy6MnDl.jpg');
+  });
+
+  it('returns null for empty string', () => {
+    expect(imageUrl('')).toBeNull();
+  });
+
+  it('returns null for null', () => {
+    expect(imageUrl(null)).toBeNull();
+  });
+
+  it('returns null for undefined', () => {
+    expect(imageUrl(undefined)).toBeNull();
+  });
+
+  it('returns null for non-http relative paths without leading slash', () => {
+    expect(imageUrl('xBHvZcjRiWyobQ9kIbh8Oy6MnDl.jpg')).toBeNull();
   });
 });

@@ -168,6 +168,10 @@ const CHANGELOG = [
         type: 'changed',
         items: ['Redesigned the hub with a Netflix-inspired theme: deep black background, red accents, full-width hero banner, large poster cards, translucent top navigation, and glowing focus states.'],
       },
+      {
+        type: 'fixed',
+        items: ['Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.'],
+      },
     ],
   },
   {

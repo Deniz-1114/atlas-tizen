@@ -8,6 +8,9 @@
 ### Changed
 - Refreshed the color palette across the player: black/charcoal surfaces (#0a0a0a, #141414) with Netflix red (#e50914) accents, white text, and cleaner focus rings.
 
+### Fixed
+- Movie posters and backdrops now load from TMDB relative paths (e.g. "/abc123.jpg") by expanding them to https://image.tmdb.org/t/p/{size}{path}. Previously relative URLs were silently dropped, leaving blank cards.
+
 ## [3.1.1] - 2026-12-16
 
 ### Added

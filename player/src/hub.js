@@ -13,7 +13,7 @@ import {
   sourceOptions,
   stationItem,
 } from './catalog.js';
-import { fetchPlaylistEntry, escapeHtml } from './utils.js';
+import { fetchPlaylistEntry, escapeHtml, imageUrl } from './utils.js';
 import { ICONS } from './icons.js';
 import { hubFocusMove } from './logic.js';
 import { getSettings, getHiddenGroups } from './config.js';
@@ -107,7 +107,8 @@ export function createHub(base, entries, actions, session = null) {
         )
       : null;
   function art(parent, src, cls) {
-    if (!/^https?:\/\//i.test(src)) return;
+    const url = imageUrl(src, cls === 'hub-bg' ? 'w1280' : 'w500');
+    if (!url) return;
     const image = node(parent, 'img', cls);
     image.alt = '';
     image.decoding = 'async';
@@ -117,11 +118,11 @@ export function createHub(base, entries, actions, session = null) {
     };
     parent.classList.add('has-poster');
     if (observer && cls !== 'hub-bg') {
-      image.dataset.src = src;
+      image.dataset.src = url;
       observer.observe(image);
     } else {
       image.loading = cls === 'hub-bg' ? 'eager' : 'lazy';
-      image.src = src;
+      image.src = url;
     }
   }
   function visible() {
