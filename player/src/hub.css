@@ -394,7 +394,9 @@
 #atlas-hub .hub-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
   text-align: left;
 }
 #atlas-hub .hub-card .hub-frame {
@@ -421,12 +423,9 @@
   height: 5px;
   background: rgba(255, 255, 255, 0.14);
   overflow: hidden;
+  pointer-events: none;
 }
-#atlas-hub .hub-card .hub-meter::after,
-#atlas-hub .hub-card i.hub-meter {
-  content: none;
-}
-#atlas-hub .hub-card i.hub-meter {
+#atlas-hub .hub-card .hub-meter i {
   display: block;
   height: 100%;
   background: #e2735a;
@@ -580,7 +579,6 @@
   align-items: center;
   gap: 12px;
   background: #1e1b18;
-  border: 1px solid #3a352d;
   border-radius: 9999px;
   padding: 12px 24px;
   transition: box-shadow 0.15s ease;
@@ -624,6 +622,9 @@
 }
 #atlas-hub .hub-query-pill.hub-focus {
   background: #23201c;
+  /* No coral ring on the textbox — the selection is carried by the bar's
+     subtle background shift instead. */
+  box-shadow: none;
 }
 #atlas-hub .hub-query-pill input {
   background: transparent;
@@ -700,7 +701,7 @@
   gap: 18px;
   padding: 14px 12px 18px 28px;
 }
-.hub-tv-cat {
+#atlas-hub .hub-tv-cat {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -714,23 +715,23 @@
   background: #181614;
   transition: background 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
-.hub-tv-cat strong {
+#atlas-hub .hub-tv-cat strong {
   font-size: 17px;
   font-weight: 700;
   color: #f6f2ec;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
-.hub-tv-cat small {
+#atlas-hub .hub-tv-cat small {
   font-size: 13px;
   color: #b3aca0;
 }
-.hub-tv-cat.hub-tv-cat-active {
+#atlas-hub .hub-tv-cat.hub-tv-cat-active {
   background: #2a2420;
   border-color: #3a352d;
 }
-.hub-tv-cat.hub-focus,
-.hub-tv-cat:hover {
+#atlas-hub .hub-tv-cat.hub-focus,
+#atlas-hub .hub-tv-cat:hover {
   background: #2a2420;
   transform: scale(0.98);
 }

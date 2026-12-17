@@ -282,8 +282,13 @@ export function createHub(base, entries, actions, session = null) {
     const frame = node(b, 'div', 'hub-frame');
     art(frame, item.poster_url, 'hub-poster', true);
 
-    if (item.position > 0 && item.duration)
-      node(frame, 'i', 'hub-meter').style.width = Math.min(100, (item.position / item.duration) * 100) + '%';
+    if (item.position > 0 && item.duration) {
+      // Thin resume-progress bar at the bottom of the poster: translucent
+      // track + coral fill sized to the watched fraction.
+      const meter = node(frame, 'div', 'hub-meter');
+      const fill = node(meter, 'i', '');
+      fill.style.width = Math.min(100, (item.position / item.duration) * 100) + '%';
+    }
     node(b, 'strong', '', displayTitle(item));
     node(b, 'small', '', [item.year, item.type].filter(Boolean).join(' · '));
   }
