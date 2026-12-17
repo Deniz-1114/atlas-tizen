@@ -181,6 +181,10 @@
   scrollbar-width: thin;
   scrollbar-color: #313030 transparent;
 }
+/* Pages without a hero keep content below the floating pill nav */
+.hub-body-padded {
+  padding-top: 104px;
+}
 .hub-body::-webkit-scrollbar {
   width: 8px;
 }
@@ -549,8 +553,7 @@
   width: 16px;
   height: 16px;
 }
-#atlas-hub .hub-search-bar,
-#atlas-hub .hub-yt-search {
+#atlas-hub .hub-search-bar {
   width: 100%;
   display: flex;
   align-items: center;
@@ -561,12 +564,10 @@
   padding: 12px 24px;
   transition: box-shadow 0.15s ease;
 }
-#atlas-hub .hub-search-bar .hub-focus,
-#atlas-hub .hub-yt-search .hub-focus {
+#atlas-hub .hub-search-bar .hub-focus {
   box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.6);
 }
-#atlas-hub .hub-search-bar input,
-#atlas-hub .hub-yt-search input {
+#atlas-hub .hub-search-bar input {
   flex: 1;
   min-width: 0;
   background: transparent;
@@ -575,8 +576,7 @@
   color: #ffffff;
   font-size: 18px;
 }
-#atlas-hub .hub-search-bar input::placeholder,
-#atlas-hub .hub-yt-search input::placeholder {
+#atlas-hub .hub-search-bar input::placeholder {
   color: #b3b3b3;
 }
 #atlas-hub .hub-query {
