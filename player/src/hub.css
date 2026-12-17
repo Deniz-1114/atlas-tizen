@@ -177,7 +177,7 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-bottom: 72px;
+  padding: 0 64px 72px;
   scrollbar-width: thin;
   scrollbar-color: #313030 transparent;
 }
@@ -203,6 +203,8 @@
   padding: 128px 64px 48px;
   overflow: hidden;
   flex-shrink: 0;
+  margin-left: -64px;
+  margin-right: -64px;
 }
 .hub-hero .hub-bg,
 .hub-hero .hub-bg img {
@@ -325,7 +327,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 0 64px;
+  padding: 0;
   flex-shrink: 0;
 }
 .hub-section-title {
@@ -340,19 +342,8 @@
   font-weight: 800;
   letter-spacing: -1px;
   line-height: 1.2;
-  padding: 8px 64px 0;
-}
-#atlas-hub .hub-section {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-#atlas-hub .hub-section strong {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.5px;
-  text-transform: none;
-  color: #ffffff;
+  padding: 8px 0 0;
+  flex-shrink: 0;
 }
 .hub-line {
   display: flex;
@@ -643,6 +634,85 @@
   color: #ffffff;
 }
 
+/* === Live TV split view ===
+   Left half = categories (All channels + groups), right half = channels
+   in the selected category. Each pane scrolls independently. */
+.hub-tv {
+  display: flex;
+  gap: 32px;
+  flex: 1;
+  min-height: 0;
+}
+.hub-tv-cats,
+.hub-tv-channels {
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.hub-tv-cats {
+  flex: 0 0 calc(50% - 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 24px;
+  border-right: 1px solid #313030;
+}
+.hub-tv-channels {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-left: 24px;
+}
+.hub-tv-cat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+.hub-tv-cat strong {
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.hub-tv-cat small {
+  font-size: 13px;
+  color: #b3b3b3;
+}
+.hub-tv-cat.hub-tv-cat-active {
+  background: #1c1b1b;
+  border-color: #313030;
+}
+.hub-tv-cat.hub-focus,
+.hub-tv-cat:hover {
+  background: #242424;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.6);
+  transform: scale(0.98);
+}
+.hub-line-stations.hub-tv-grid {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.hub-tv-cats::-webkit-scrollbar,
+.hub-tv-channels::-webkit-scrollbar {
+  width: 8px;
+}
+.hub-tv-cats::-webkit-scrollbar-thumb,
+.hub-tv-channels::-webkit-scrollbar-thumb {
+  background: #313030;
+  border-radius: 8px;
+}
+
 /* === Stations (Live TV/Radio) === */
 #atlas-hub .hub-station {
   display: flex;
@@ -693,7 +763,7 @@
 .hub-note {
   color: #b3b3b3;
   font-size: 16px;
-  padding: 24px 64px;
+  padding: 24px 0;
   text-align: center;
   line-height: 1.6;
 }

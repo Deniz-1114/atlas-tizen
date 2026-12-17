@@ -148,6 +148,18 @@ export function createHub(base, entries, actions, session = null) {
     rail = null;
 
   }
+  function nearestScrollable(el) {
+    let nodeEl = el.parentElement;
+    while (nodeEl && nodeEl !== root) {
+      if (nodeEl === body) return nodeEl;
+      let overflow = '';
+      try { overflow = getComputedStyle(nodeEl).overflowY; } catch { overflow = ''; }
+      if (/(auto|scroll)/.test(overflow) && nodeEl.scrollHeight > nodeEl.clientHeight + 4) return nodeEl;
+      nodeEl = nodeEl.parentElement;
+    }
+    return body;
+  }
+
   function focus(r, c) {
     if (selected) selected.classList.remove('hub-focus');
     const line = r < 0 ? menu : rows[r];
@@ -166,8 +178,13 @@ export function createHub(base, entries, actions, session = null) {
       if (selected.offsetLeft < row.scrollLeft) row.scrollLeft = selected.offsetLeft;
       else if (selected.offsetLeft + selected.offsetWidth > row.scrollLeft + row.clientWidth)
         row.scrollLeft = selected.offsetLeft + selected.offsetWidth - row.clientWidth;
-      if (r === 0) body.scrollTop = 0;
-      else scrollChildIntoView(body, selected);
+      const container = nearestScrollable(selected);
+      if (r === 0) {
+        body.scrollTop = 0;
+        container.scrollTop = 0;
+      } else {
+        scrollChildIntoView(container, selected);
+      }
     }
   }
   function go(next, replace = false) {
@@ -184,19 +201,19 @@ export function createHub(base, entries, actions, session = null) {
       else actions.exit();
     } else go({ name: 'Home' }, true);
   }
-  function line(label, cls = '') {
+  function line(label, cls = '', parent = body) {
     const isPosters = cls.includes('hub-posters');
     let content;
     let wrap;
     if (isPosters) {
-      wrap = node(body, 'div', 'hub-posters');
+      wrap = node(parent, 'div', 'hub-posters');
       if (label) node(wrap, 'h2', 'hub-section-title', label);
       content = node(wrap, 'div', 'hub-line hub-line-posters');
     } else if (cls.includes('hub-hero-actions')) {
-      content = node(body, 'div', 'hub-hero-actions');
+      content = node(parent, 'div', 'hub-hero-actions');
     } else {
-      if (label) node(body, 'h2', 'hub-section-title', label);
-      content = node(body, 'div', 'hub-line ' + cls);
+      if (label) node(parent, 'h2', 'hub-section-title', label);
+      content = node(parent, 'div', 'hub-line ' + cls);
     }
     const tray = content;
     const r = rows.length;
@@ -322,23 +339,68 @@ export function createHub(base, entries, actions, session = null) {
     if (offset) add('Previous', () => move(offset - 24));
     if (limit < items.length) add('Next', () => move(limit));
   }
-  function liveDirectory(list) {
+  // Live TV split view: the left half is the categories (All channels +
+  // every group), the right half is the channels in the selected category.
+  function liveTVSplit(list) {
+    const paneSize = 18;
     const sections = liveSections(list);
-    if (sections.length < 2) {
-      channelRows(list.length && list[0].group ? sections[0].label : 'Live TV', list);
-      return;
-    }
+    const categories = [{ label: 'All channels', stations: list }, ...sections];
+    let catIndex = page.cat ? categories.findIndex((c) => c.label === page.cat) : -1;
+    if (catIndex < 0) catIndex = 0;
+    const cat = categories[catIndex];
+    const offset = page.offset || 0;
+
     node(body, 'h1', '', 'Live TV');
-    const open = (label, stations) => go({ name: 'Live TV', label, stations });
-    line('')('All Channels  ·  ' + list.length, () => open('All Channels', list));
-    for (let i = 0; i < sections.length; i += 3) {
-      const add = line(i === 0 ? 'Channel sections' : '');
-      for (const { label, stations } of sections.slice(i, i + 3)) {
-        const button = add('', () => open(label, stations), 'hub-section');
-        node(button, 'strong', '', label);
-        node(button, 'small', '', stations.length + (stations.length === 1 ? ' channel' : ' channels'));
-      }
+    const split = node(body, 'div', 'hub-tv');
+
+    // Left pane: the categories
+    const left = node(split, 'div', 'hub-tv-cats');
+    categories.forEach((category, i) => {
+      const b = node(left, 'button', 'hub-tv-cat' + (i === catIndex ? ' hub-tv-cat-active' : ''));
+      b.type = 'button';
+      b.setAttribute('aria-label', category.label + ', ' + category.stations.length + ' channels');
+      node(b, 'strong', '', category.label);
+      node(b, 'small', '', category.stations.length + (category.stations.length === 1 ? ' channel' : ' channels'));
+      const rowIndex = rows.length;
+      rows.push([b]);
+      b.onclick = () => {
+        focus(rowIndex, 0);
+        if (i !== catIndex)
+          go({ name: 'Live TV', cat: category.label, r: categories.length, c: 0 }, true);
+      };
+    });
+
+    // Right pane: the channels in the selected category
+    const right = node(split, 'div', 'hub-tv-channels');
+    const slice = cat.stations.slice(offset, offset + paneSize);
+    for (let i = 0; i < slice.length; i += 3) {
+      const add = line('', 'hub-line-stations hub-tv-grid', right);
+      slice.slice(i, i + 3).forEach((ch, j) => {
+        const b = add(
+          '',
+          () => {
+            hide();
+            actions.play(cat.stations, offset + i + j);
+          },
+          'hub-station',
+        );
+        if (ch.station) b.appendChild(channelLogo(ch, observer));
+        else art(b, ch.logo, 'hub-logo');
+        node(b, 'strong', '', ch.name);
+        node(b, 'small', '', ch.group || cat.label);
+      });
     }
+    if (!slice.length) node(right, 'p', 'hub-note', 'No channels in this category.');
+    if (cat.stations.length > paneSize) {
+      const add = line('', '', right);
+      if (offset) add('Previous', () => go({ ...page, offset: offset - paneSize, r: 0, c: 0 }, true));
+      if (offset + paneSize < cat.stations.length)
+        add('Next', () => go({ ...page, offset: offset + paneSize, r: 0, c: 0 }, true));
+    }
+
+    page.tvSplit = true;
+    page.tvCatCount = categories.length;
+    page.tvCat = catIndex;
   }
   function channelRows(name, list) {
     if (!list.length) return;
@@ -921,14 +983,16 @@ export function createHub(base, entries, actions, session = null) {
       node(body, 'h1', '', name);
       grid(items);
     } else if (name === 'Live TV') {
-      // Keep a consistent lineup across section pages, playback and Back.
+      // Keep a consistent lineup across the split page, playback and Back.
       // Selecting Live TV from the rail starts a fresh server request.
-
-      if (page.stations) return channelRows(page.label, page.stations);
       const list = page.lineup || (await feed(name));
       if (stale()) return;
       page.lineup = list;
-      liveDirectory(list);
+      if (!list.length) {
+        node(body, 'p', 'hub-note', 'No channels in this playlist.');
+        return;
+      }
+      liveTVSplit(list);
     } else if (feeds[name]) {
       const list = await feed(name);
       if (stale()) return;
@@ -1041,6 +1105,45 @@ export function createHub(base, entries, actions, session = null) {
       return;
     }
     if (!['left', 'right', 'up', 'down'].includes(action)) return;
+    if (page.tvSplit) {
+      const catCount = page.tvCatCount || 0;
+      const gridStart = catCount;
+      const catIndex = page.tvCat == null ? 0 : page.tvCat;
+      const row = page.r == null ? 0 : page.r;
+      const column = page.c || 0;
+      const inCategories = row >= 0 && row < gridStart;
+      const menuIndex = Math.max(0, nav.indexOf(stack[0].name));
+      let move = { row, column };
+      if (action === 'up') {
+        if (row < 0) move = { row: -1, column };
+        else if (inCategories) {
+          if (row === 0) move = { row: -1, column: menuIndex };
+          else move = { row: row - 1, column: 0 };
+        } else if (row === gridStart && gridStart < rows.length) {
+          move = { row: catIndex, column: 0 };
+        } else {
+          move = { row: row - 1, column };
+        }
+      } else if (action === 'down') {
+        if (row < 0) move = { row: 0, column: 0 };
+        else if (inCategories) {
+          if (row === gridStart - 1 && gridStart < rows.length) move = { row: gridStart, column: 0 };
+          else if (row < gridStart - 1) move = { row: row + 1, column: 0 };
+        } else {
+          move = { row: Math.min(row + 1, rows.length - 1), column };
+        }
+      } else if (action === 'right') {
+        if (row < 0) move = { row: -1, column: Math.min(column + 1, menu.length - 1) };
+        else if (inCategories && gridStart < rows.length) move = { row: gridStart, column: 0 };
+        else move = { row, column: Math.min(column + 1, rows[row].length - 1) };
+      } else if (action === 'left') {
+        if (row < 0) move = { row: -1, column: Math.max(0, column - 1) };
+        else if (inCategories) move = { row, column: 0 };
+        else move = { row: catIndex, column: 0 };
+      }
+      focus(move.row, move.column);
+      return;
+    }
     const move = hubFocusMove({
       row: page.r == null ? 0 : page.r,
       column: page.c || 0,
