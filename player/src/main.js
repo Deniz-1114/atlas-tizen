@@ -162,6 +162,15 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.2.3',
+    sections: [
+      {
+        type: 'changed',
+        items: ['Search is now its own page in the nav bar: movies/TV shows and YouTube videos in one page. The YouTube page no longer carries a search bar.', 'Live TV is now a split view: categories on the left, channels in the selected category on the right.', 'Side margins on every page; the hero keeps its full-bleed look.'],
+      },
+    ],
+  },
+  {
     version: '3.2.2',
     sections: [
       {
