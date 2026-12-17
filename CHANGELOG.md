@@ -1,5 +1,7 @@
 # Atlas Tizen changelog
 
+## [Unreleased]
+
 ## [3.2.2] - 2026-12-17
 
 ### Changed
