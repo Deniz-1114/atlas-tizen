@@ -97,20 +97,6 @@ export function createHub(base, entries, actions, session = null) {
   const seasonCache = new Map();
   let skipIntro = false;
 
-  const observer =
-    typeof IntersectionObserver === 'function'
-      ? new IntersectionObserver(
-          (entries) => {
-            for (const entry of entries) {
-              if (!entry.isIntersecting && !(entry.intersectionRatio > 0)) continue;
-              const image = entry.target;
-              observer.unobserve(image);
-              if (root.contains(image)) image.src = image.dataset.src;
-            }
-          },
-          { rootMargin: '180px' },
-        )
-      : null;
   function art(parent, src, cls, tmdb) {
     const url = imageUrl(src, cls === 'hub-bg' ? 'w1280' : 'w500', tmdb);
     if (!url) return;
@@ -118,17 +104,13 @@ export function createHub(base, entries, actions, session = null) {
     const image = node(parent, 'img', cls);
     image.alt = '';
     image.decoding = 'async';
+    // Eager-load everything: lazy observers raced lazy TVs and painted blank
+    // frames. Small posters are cheap; a missed paint is not.
+    image.loading = 'eager';
+    image.src = url;
     image.onerror = () => {
       image.remove();
     };
-    if (observer && cls !== 'hub-bg') {
-      image.dataset.src = url;
-      observer.observe(image);
-    } else {
-      // TVs without IntersectionObserver / lazy loading: load eagerly.
-      image.loading = 'eager';
-      image.src = url;
-    }
   }
   function visible() {
     return !root.classList.contains('hidden');
@@ -139,7 +121,6 @@ export function createHub(base, entries, actions, session = null) {
     if (root.contains(document.activeElement)) document.activeElement.blur();
     // Release poster images while the TV decodes a stream.
 
-    if (observer) observer.disconnect();
     root.textContent = '';
     rows = [];
     menu = [];
@@ -494,7 +475,7 @@ export function createHub(base, entries, actions, session = null) {
         },
         'hub-station',
       );
-      if (ch.station) b.appendChild(channelLogo(ch, observer));
+      if (ch.station) b.appendChild(channelLogo(ch));
       else art(b, ch.logo, 'hub-logo');
       node(b, 'strong', '', ch.name);
       node(b, 'small', '', ch.group || cat.label);
@@ -517,7 +498,7 @@ export function createHub(base, entries, actions, session = null) {
         },
         'hub-station',
       );
-      if (ch.station) b.appendChild(channelLogo(ch, observer));
+      if (ch.station) b.appendChild(channelLogo(ch));
       else art(b, ch.logo, 'hub-logo');
       node(b, 'strong', '', ch.name);
       node(b, 'small', '', ch.group || name);
@@ -626,7 +607,7 @@ export function createHub(base, entries, actions, session = null) {
       const av = node(metaEl, 'img', 'hub-yt-avatar');
       av.alt = '';
       av.decoding = 'async';
-      av.loading = 'lazy';
+      av.loading = 'eager';
       av.src = avatar;
     }
     node(metaEl, 'span', '', meta || videoMeta(video));
@@ -1068,7 +1049,6 @@ export function createHub(base, entries, actions, session = null) {
   async function show() {
     const ticket = ++epoch;
     root.classList.remove('hidden');
-    if (observer) observer.disconnect();
     root.textContent = '';
     page = stack[stack.length - 1];
     rows = [];
