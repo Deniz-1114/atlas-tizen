@@ -963,7 +963,9 @@ function startPlayer() {
   ui.setResolutionCallback((height) => {
     if (player.selectResolution(height) === false && height !== null) {
       ui.showTransientNotice('Quality is unavailable for this stream.');
+      return false;
     }
+    return true;
   });
 
   ui.setAudioCallback((id) => {

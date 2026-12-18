@@ -3,7 +3,7 @@ import { atlasParam, requestSources, sourceDetails } from './atlas.js';
 import { escapeHtml, scrollChildIntoView } from './utils.js';
 import { ICONS } from './icons.js';
 import { getHiddenGroups } from './config.js';
-import { filterDisplayChannels, slowHintFor, attemptSuffix } from './logic.js';
+import { filterDisplayChannels, slowHintFor, attemptSuffix, resolutionAfterSelect } from './logic.js';
 
 let channels = [];
 let currentIndex = -1;
@@ -1204,13 +1204,12 @@ function doRightSelect() {
   const optIndex = options.findIndex(({ idx }) => idx === rightFocus);
   if (optIndex < 0 || optIndex >= rightResolutions.length) return;
   const value = rightResolutions[optIndex];
-  rightSelectedResolution = value;
+  const previous = rightSelectedResolution;
   qualityOpen = false;
+  const accepted = rightResolutionCallback ? rightResolutionCallback(value === 'auto' ? null : value) : true;
+  rightSelectedResolution = resolutionAfterSelect(previous, value, accepted);
   renderRightResolutionList();
   renderAudioList();
-  if (rightResolutionCallback) {
-    rightResolutionCallback(value === 'auto' ? null : value);
-  }
   rightSidebarOpen = false;
   applyRightSidebar();
 }

@@ -153,6 +153,12 @@ export function attemptSuffix(attempt) {
   return attempt > 1 ? ' • try ' + attempt : '';
 }
 
+// A rejected quality choice must not leave the menu showing a track that the
+// player did not select. Callbacks without a return value retain old behavior.
+export function resolutionAfterSelect(previous, requested, accepted) {
+  return accepted === false ? previous : requested;
+}
+
 // D-pad movement for the server hub's horizontal top navigation and content
 // rows. The navigation is row -1; callers keep focusable DOM nodes in sync.
 export function hubFocusMove({ row, column, action, rowCount, menuCount, activeMenuIndex }) {

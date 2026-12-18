@@ -18,6 +18,7 @@ import {
   attemptSuffix,
   stallPatienceExceeded,
   hubFocusMove,
+  resolutionAfterSelect,
 } from './logic.js';
 
 const CHANNELS = [
@@ -257,5 +258,17 @@ describe('hubFocusMove', () => {
     expect(move(2, 1, 'down')).toEqual({ row: 2, column: 1 });
     expect(move(1, 0, 'left')).toEqual({ row: 1, column: 0 });
     expect(move(1, 1, 'right')).toEqual({ row: 1, column: 2 });
+  });
+});
+
+describe('resolutionAfterSelect', () => {
+  it('restores the previous quality when the player rejects a selection', () => {
+    expect(resolutionAfterSelect('auto', 1080, false)).toBe('auto');
+    expect(resolutionAfterSelect(720, 1080, false)).toBe(720);
+  });
+
+  it('keeps confirmed selections and legacy callback behavior', () => {
+    expect(resolutionAfterSelect('auto', 1080, true)).toBe(1080);
+    expect(resolutionAfterSelect('auto', 'auto', undefined)).toBe('auto');
   });
 });
