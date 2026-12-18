@@ -162,6 +162,15 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.2.6',
+    sections: [
+      {
+        type: 'fixed',
+        items: ['A stalled YouTube Shaka load now falls back to AVPlay instead of leaving the loading screen forever.'],
+      },
+    ],
+  },
+  {
     version: '3.2.5',
     sections: [
       {

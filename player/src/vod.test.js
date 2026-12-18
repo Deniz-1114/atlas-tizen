@@ -146,6 +146,26 @@ it('falls back to AVPlay when Shaka rejects a YouTube HLS source', async () => {
   expect(avplay.play).toHaveBeenCalledWith(youtube.url, expect.objectContaining({ timeoutMs: 35000 }));
 });
 
+it('settles a stalled YouTube load and falls back to AVPlay', async () => {
+  const youtube = {
+    name: 'Stalled YouTube video',
+    url: server + '/proxy/media?u=stall&h=def',
+    youtube: true,
+    youtubeFormat: 'hls',
+  };
+  load.mockImplementationOnce(() => new Promise(() => {}));
+  let result;
+  const playing = loadChannel(youtube).then((value) => {
+    result = value;
+  });
+
+  await vi.advanceTimersByTimeAsync(60000);
+
+  expect(result).toBe(true);
+  expect(avplay.play).toHaveBeenCalledWith(youtube.url, expect.objectContaining({ timeoutMs: 35000 }));
+  await playing;
+});
+
 it('uses native movie controls, clamps seeks and respects distinct play and pause keys', async () => {
   vi.stubGlobal(
     'fetch',

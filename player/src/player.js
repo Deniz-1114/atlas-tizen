@@ -728,6 +728,10 @@ export async function loadChannel(channel) {
     initialLoadPending = true;
     lastShakaActivity = Date.now();
     const loadStart = Date.now();
+    let rejectStalledLoad;
+    const stalledLoad = new Promise((_, reject) => {
+      rejectStalledLoad = reject;
+    });
     loadingTimeout = setInterval(() => {
       if (myToken !== loadToken) {
         clearInterval(loadingTimeout);
@@ -763,6 +767,12 @@ export async function loadChannel(channel) {
           videoElement.src = '';
           videoElement.load();
         }
+        // Some Tizen builds never reject load() after destroy(). Settle the
+        // race explicitly so the catch path can recover or show an error.
+        const error = new Error('Load timed out');
+        error.code = 1003;
+        error.loadStalled = true;
+        if (rejectStalledLoad) rejectStalledLoad(error);
       }
     }, 5000);
 
@@ -780,14 +790,16 @@ export async function loadChannel(channel) {
     // Seek during Shaka initialization. After load() the HTML video duration
     // can still be NaN while the initial segments are being appended.
     const startTime = channel.catalogItem && channel.resume > 0 ? channel.resume : undefined;
+    let loadPromise;
     if (mimeType) {
       logEvent('INFO', 'Detected MIME type: ' + mimeType + ' for ' + url.slice(0, 80));
-      await player.load(url, startTime, mimeType);
+      loadPromise = player.load(url, startTime, mimeType);
     } else if (startTime !== undefined) {
-      await player.load(url, startTime);
+      loadPromise = player.load(url, startTime);
     } else {
-      await player.load(url);
+      loadPromise = player.load(url);
     }
+    await Promise.race([loadPromise, stalledLoad]);
     if (myToken !== loadToken) return false;
     clearInterval(loadingTimeout);
     loadingTimeout = null;
@@ -829,6 +841,18 @@ export async function loadChannel(channel) {
     videoErrorCount = 0;
 
     if (error && error.code === 7000) return false;
+    if (
+      error &&
+      error.loadStalled &&
+      channel.youtube &&
+      !channel.drm &&
+      avplay.isAvailable() &&
+      !avplayFailedUrls.has(channel.url)
+    ) {
+      logEvent('WARN', 'Shaka load stalled — trying Samsung AVPlay');
+      avplayPreferredUrls.add(channel.url);
+      return loadChannel(channel);
+    }
     if (canRetryAtlasFormat(error, channel)) return retryAtlasFormat(channel);
     if (channel.tryNextSource && error && error.code === 4000 && !sniffTriedUrls.has(channel.url)) {
       sniffTriedUrls.add(channel.url);

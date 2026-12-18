@@ -1,5 +1,10 @@
 # Atlas Tizen changelog
 
+## [3.2.6] - 2026-12-18
+
+### Fixed
+- YouTube videos that leave Shaka loading indefinitely now fall back to Samsung AVPlay instead of remaining on the loading screen.
+
 ## [3.2.5] - 2026-12-18
 
 ### Fixed
