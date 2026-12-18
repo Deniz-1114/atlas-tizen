@@ -133,6 +133,19 @@ it('continues automatic selection when native playback also rejects the format',
   expect(avplay.play).toHaveBeenCalledTimes(1);
 });
 
+it('falls back to AVPlay when Shaka rejects a YouTube HLS source', async () => {
+  const youtube = {
+    name: 'YouTube video',
+    url: server + '/proxy/media?u=abc&h=def',
+    youtube: true,
+    youtubeFormat: 'hls',
+  };
+  load.mockRejectedValueOnce({ code: 4032 });
+
+  expect(await loadChannel(youtube)).toBe(true);
+  expect(avplay.play).toHaveBeenCalledWith(youtube.url, expect.objectContaining({ timeoutMs: 35000 }));
+});
+
 it('uses native movie controls, clamps seeks and respects distinct play and pause keys', async () => {
   vi.stubGlobal(
     'fetch',

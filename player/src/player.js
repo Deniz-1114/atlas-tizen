@@ -1223,13 +1223,16 @@ function handlePlayerError(error) {
 
 // 4032 means the browser has no usable variant, not necessarily that the
 // Samsung hardware decoder cannot play it. Keep the exact source and token.
+// Atlas live/VOD and server-resolved YouTube sources both have a native
+// AVPlay fallback; YouTube must not be left retrying Shaka forever when its
+// browser stack cannot consume the resolved HLS variant.
 function canRetryAtlasFormat(error, channel) {
   return (
     error &&
     error.code === 4032 &&
     channel &&
     !channel.drm &&
-    (channel.catalogItem || atlasStream(channel.url)) &&
+    (channel.catalogItem || channel.youtube || atlasStream(channel.url)) &&
     avplay.isAvailable() &&
     !avplayFailedUrls.has(channel.url) &&
     !avplayPreferredUrls.has(channel.url)
