@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fetchPlaylist, parseM3u } from './utils.js';
-import { initPlayer, loadChannel, stop, seekMovie, togglePlay } from './player.js';
+import { initPlayer, loadChannel, stop, seekMovie, togglePlay, onBuffering, onPlayback } from './player.js';
 import * as avplay from './avplay.js';
 
 const load = vi.hoisted(() => vi.fn());
@@ -43,19 +43,23 @@ const playlist = `#EXTM3U
 #EXTVLCOPT:sub-file=${server}/sub/resolve?type=movie&tmdb_id=123&lang=tr&format=vtt
 ${url}`;
 const [movie] = parseM3u(playlist);
+let videoElement;
 
 beforeEach(async () => {
   vi.useFakeTimers();
   vi.stubGlobal('document', { getElementById: () => null });
-  await initPlayer({
+  videoElement = {
     addEventListener() {},
     removeEventListener() {},
     load() {},
     pause() {},
     classList: { add() {}, remove() {} },
-  });
+  };
+  await initPlayer(videoElement);
 });
 afterEach(() => {
+  onPlayback(null);
+  onBuffering(null);
   stop();
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -144,6 +148,72 @@ it('falls back to AVPlay when Shaka rejects a YouTube HLS source', async () => {
 
   expect(await loadChannel(youtube)).toBe(true);
   expect(avplay.play).toHaveBeenCalledWith(youtube.url, expect.objectContaining({ timeoutMs: 35000 }));
+});
+
+it('settles a stalled YouTube load and falls back to AVPlay', async () => {
+  const youtube = {
+    name: 'Stalled YouTube video',
+    url: server + '/proxy/media?u=stall&h=def',
+    youtube: true,
+    youtubeFormat: 'hls',
+  };
+  load.mockImplementationOnce(() => new Promise(() => {}));
+  let result;
+  const playing = loadChannel(youtube).then((value) => {
+    result = value;
+  });
+
+  await vi.advanceTimersByTimeAsync(60000);
+
+  expect(result).toBe(true);
+  expect(avplay.play).toHaveBeenCalledWith(youtube.url, expect.objectContaining({ timeoutMs: 35000 }));
+  await playing;
+});
+
+it('falls back to AVPlay when a loaded YouTube video never starts', async () => {
+  const youtube = {
+    name: 'YouTube video that stays paused',
+    url: server + '/proxy/media?u=paused&h=def',
+    youtube: true,
+    youtubeFormat: 'hls',
+  };
+  videoElement.paused = true;
+  videoElement.ended = false;
+  videoElement.currentTime = 0;
+  videoElement.readyState = 4;
+  videoElement.play = vi.fn(() => Promise.reject(new Error('NotAllowedError')));
+  const playbackStarted = vi.fn();
+  const buffering = vi.fn();
+  onPlayback(playbackStarted);
+  onBuffering(buffering);
+
+  const playing = loadChannel(youtube);
+  await vi.advanceTimersByTimeAsync(16000);
+
+  expect(avplay.play).toHaveBeenCalledWith(youtube.url, expect.objectContaining({ timeoutMs: 35000 }));
+  expect(playbackStarted).toHaveBeenCalledOnce();
+  expect(buffering).toHaveBeenLastCalledWith(false);
+  expect(await playing).toBe(true);
+});
+
+it('falls back to AVPlay when a YouTube video clock never advances', async () => {
+  const youtube = {
+    name: 'YouTube video with a frozen clock',
+    url: server + '/proxy/media?u=frozen&h=def',
+    youtube: true,
+    youtubeFormat: 'hls',
+  };
+  videoElement.paused = false;
+  videoElement.ended = false;
+  videoElement.currentTime = 0;
+  videoElement.readyState = 4;
+  videoElement.play = vi.fn(() => Promise.resolve());
+
+  const playing = loadChannel(youtube);
+  await vi.advanceTimersByTimeAsync(16000);
+
+  expect(avplay.play).toHaveBeenCalledWith(youtube.url, expect.objectContaining({ timeoutMs: 35000 }));
+  expect(await playing).toBe(true);
 });
 
 it('uses native movie controls, clamps seeks and respects distinct play and pause keys', async () => {

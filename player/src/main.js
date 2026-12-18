@@ -162,6 +162,27 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.2.7',
+    sections: [
+      {
+        type: 'fixed',
+        items: [
+          'YouTube videos that stay paused or stop advancing after loading now fall back to AVPlay.',
+          'Native playback clears the loading/title overlays, and a stuck Shaka teardown cannot block the fallback.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '3.2.6',
+    sections: [
+      {
+        type: 'fixed',
+        items: ['A stalled YouTube Shaka load now falls back to AVPlay instead of leaving the loading screen forever.'],
+      },
+    ],
+  },
+  {
     version: '3.2.5',
     sections: [
       {
@@ -598,12 +619,17 @@ function cancelNext() {
 }
 
 async function movieEnded() {
-  if (!hub || hub.visible() || !movie || !movie.catalogItem || !tuneSucceeded) return;
+  if (!hub || hub.visible() || !movie || !tuneSucceeded) return;
   const item = movie.catalogItem;
   const token = tuneSeq;
   tuneSucceeded = false;
   clearInterval(progressTimer);
   hideMovieControls();
+  if (movie.youtube) {
+    hub.youtubeProgress.clear(movie.youtubeVideo);
+    return leavePlayback();
+  }
+  if (!item) return leavePlayback();
   hub.history.update({ ...item, position: 0 });
   if (!item.episode || getSettings().autoNext === false) return leavePlayback();
   let next;
@@ -694,9 +720,14 @@ function updateSubtitles(preferredId) {
 }
 
 function rememberMovie() {
-  if (!hub || !movie || !movie.catalogItem || !tuneSucceeded) return;
+  if (!hub || !movie || !tuneSucceeded) return;
   const state = player.moviePosition();
-  if (!state || !(state.time > 0) || !Number.isFinite(state.duration) || state.duration <= 0) return;
+  if (!state || !Number.isFinite(state.duration) || state.duration <= 0) return;
+  if (movie.youtube) {
+    hub.youtubeProgress.save(movie.youtubeVideo, state);
+    return;
+  }
+  if (!movie.catalogItem || !(state.time > 0)) return;
   const position = state.time >= state.duration * 0.95 ? 0 : Math.floor(state.time);
   hub.history.update({ ...movie.catalogItem, position, duration: state.duration });
 }
@@ -728,7 +759,7 @@ function leavePlayback(chooseSource = false) {
    /api/youtube/stream endpoint (proxied by the server) and tuned like a
    single-channel source, so the player's Shaka/HLS path does the rest.
    History is recorded fire-and-forget, matching the web UI's behavior. */
-async function playYouTube(video) {
+async function playYouTube(video, resumeAt) {
   if (!hub || !video || !video.id) return;
   document.body.style.overflow = '';
   document.getElementById('player-container').classList.remove('hidden');
@@ -752,6 +783,18 @@ async function playYouTube(video) {
     hub.show();
     return;
   }
+  const saved = hub.youtubeProgress.get(video);
+  const savedAt = Number(saved && saved.position);
+  const requestedAt = Number(resumeAt);
+  const resume =
+    resumeAt === undefined
+      ? Number.isFinite(savedAt) && savedAt > 0
+        ? savedAt
+        : 0
+      : Number.isFinite(requestedAt)
+        ? Math.max(0, requestedAt)
+        : 0;
+  if (resumeAt === 0) hub.youtubeProgress.clear(video);
   // Fire-and-forget watch history — the web UI records on play too.
   hub
     .request(
@@ -764,7 +807,14 @@ async function playYouTube(video) {
       },
     )
     .catch(() => {});
-  const channel = { name: video.title, url, youtube: true, youtubeFormat: stream && stream.format };
+  const channel = {
+    name: video.title,
+    url,
+    youtube: true,
+    youtubeFormat: stream && stream.format,
+    youtubeVideo: video,
+    resume,
+  };
   channels = [channel];
   ui.refreshChannelList(channels);
   ui.showGroupChannels('All Channels');
@@ -807,7 +857,7 @@ function openServer() {
       );
       hub.show();
     },
-    playYouTube: (video) => playYouTube(video),
+    playYouTube: (video, resume) => playYouTube(video, resume),
   };
   if (active.multiUser) {
     clearInterval(progressTimer);
@@ -883,7 +933,9 @@ function startPlayer() {
     }
   });
   ui.setResolutionCallback((height) => {
-    player.selectResolution(height);
+    if (player.selectResolution(height) === false && height !== null) {
+      ui.showTransientNotice('Quality is unavailable for this stream.');
+    }
   });
 
   ui.setAudioCallback((id) => {
@@ -896,6 +948,8 @@ function startPlayer() {
     addCleanupListener(playPauseButton, 'click', (e) => {
       e.stopPropagation();
       player.togglePlay();
+      rememberMovie();
+      if (movie) showMovieControls();
     });
   }
 
@@ -995,6 +1049,16 @@ function startPlayer() {
       ui.hideBuffering();
     }
   });
+  player.onPlayback(() => {
+    // AVPlay renders outside the HTML video element, so its playback never
+    // produces the video element's `playing` event. Clear the same overlays
+    // there instead of leaving the channel title over a frozen-looking frame.
+    playbackStarted = true;
+    bufferingActive = false;
+    hideProgress();
+    ui.hideBuffering();
+    ui.hideEmptyLogo();
+  });
   // Silent-retry counter for the single-narrative status line.
   player.onTuneAttempt((n) => {
     ui.setTuneAttempt(n);
@@ -1005,8 +1069,9 @@ function startPlayer() {
     }
   }, 500);
 
-  player.onTrackChange(() => {
+  player.onTrackChange((track) => {
     ui.setSelectedAudio(player.getActiveAudioId());
+    if (track && track.height && movie && movie.youtube) ui.setSelectedResolution(track.height);
   });
 
   player.onChannelAdvance(() => {
@@ -1283,7 +1348,9 @@ async function handleChannelSelect(channel, source, alternatives, backups) {
   const stream = atlasStream(channel.url);
   const path = channel.url.split(/[?#]/)[0];
   movie =
-    !channel.radio && !stream && (isAtlasVod(channel.url) || /\/(movie|series)\/|\.(mp4|mkv|mov|webm|m4v)$/i.test(path))
+    !channel.radio &&
+    !stream &&
+    (channel.youtube || isAtlasVod(channel.url) || /\/(movie|series)\/|\.(mp4|mkv|mov|webm|m4v)$/i.test(path))
       ? channel
       : null;
   // Autoplay and session restore skip fullscreen. Keep the live title brief
@@ -1371,7 +1438,7 @@ async function handleChannelSelect(channel, source, alternatives, backups) {
     source = alternatives.shift() || '';
   }
   const playback = source !== undefined ? { ...channel, url: playbackUrl() } : { ...channel };
-  if (channel.catalogItem) playback.onEnded = movieEnded;
+  if (channel.catalogItem || channel.youtube) playback.onEnded = movieEnded;
   if (automatic && source) {
     ui.setAutomaticSource(source);
     // One attempt per unique name. Finish with normal server resolution so
@@ -1422,8 +1489,8 @@ async function handleChannelSelect(channel, source, alternatives, backups) {
     ui.showTransientNotice('No playable provider found. Press Down to choose a source.');
   }
   tuneSucceeded = ok === true;
-  if (ok && hub && channel.catalogItem) {
-    if (channel.resume > 0 && !player.getPlayer()) {
+  if (ok && hub && (channel.catalogItem || channel.youtube)) {
+    if (channel.catalogItem && channel.resume > 0 && !player.getPlayer()) {
       const state = player.moviePosition();
       const failed = () => ui.showTransientNotice('Could not restore your position on this stream.');
       if (!state || !player.seekMovie(channel.resume - state.time, failed)) failed();
@@ -1453,11 +1520,9 @@ async function handleChannelSelect(channel, source, alternatives, backups) {
     // Keep the center brand with the channel name under it until playback.
     ui.showEmptyLogo(channel.name);
   }
-  ui.setSelectedResolution('auto');
-  const p = player.getPlayer();
-  if (p) {
-    ui.setResolutions(player.getResolutions());
-  }
+  ui.setResolutions(player.getResolutions());
+  const activeHeight = player.getActiveHeight();
+  ui.setSelectedResolution(movie && movie.youtube && activeHeight ? activeHeight : 'auto');
 }
 
 let progressActive = false;
@@ -1907,6 +1972,7 @@ function handleRemoteAction(action, value) {
       if (movie) showMovieControls();
       break;
     case 'stop':
+      rememberMovie();
       movie = null;
       lastIntent = null;
       ++tuneSeq;

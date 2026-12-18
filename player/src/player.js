@@ -1,5 +1,5 @@
 import { atlasStream, isAtlasVod, vodMimeType, VOD_TIMEOUT } from './atlas.js';
-import { youtubeFormatMime } from './youtube.js';
+import { youtubeAbrConfig, youtubeFormatMime } from './youtube.js';
 import shaka from 'shaka-player';
 import { applyCaptions } from './subtitles.js';
 import config, { getSettings } from './config.js';
@@ -33,6 +33,7 @@ function logEvent(level, message) {
 let player = null;
 let videoElement = null;
 let bufferingCallback = null;
+let playbackCallback = null;
 let trackCallback = null;
 let channelAdvanceCallback = null;
 let isBuffering = false;
@@ -384,6 +385,20 @@ export function onBuffering(callback) {
   bufferingCallback = callback;
 }
 
+// Native AVPlay has its own media element, so the HTML video's `playing`
+// event never fires. Let the UI clear its buffering/title overlays when a
+// native first frame actually starts.
+export function onPlayback(callback) {
+  playbackCallback = callback;
+}
+
+function notifyPlayback() {
+  if (!playbackCallback) return;
+  try {
+    playbackCallback();
+  } catch {}
+}
+
 export function onTrackChange(callback) {
   trackCallback = callback;
 }
@@ -558,6 +573,16 @@ export async function loadChannel(channel) {
     return false;
   }
 
+  if (currentChannel === channel && channel.youtube) {
+    // Same-stream retries and reloads continue at the current picture. A fresh
+    // tune still uses the resume value supplied by the YouTube details page.
+    const state = moviePosition();
+    if (state && Number.isFinite(state.time) && state.time > 0) {
+      channel.resume = state.time;
+      channel.resumeApplied = false;
+    }
+  }
+
   const myToken = ++loadToken;
   const prevUrl = currentChannel ? currentChannel.url : null;
   currentChannel = channel;
@@ -710,6 +735,9 @@ export async function loadChannel(channel) {
         streaming: { ignoreTextStreamFailures: true },
       });
     }
+    if (channel.youtube && vodMime === 'application/vnd.apple.mpegurl') {
+      player.configure({ abr: youtubeAbrConfig(getSettings().autoQuality !== false) });
+    }
     if (channel.drm) {
       // T-034: prefer the multi-key map; fall back to the legacy single pair.
       const clearKeys = channel.drm.clearKeys || (channel.drm.keyId ? { [channel.drm.keyId]: channel.drm.key } : {});
@@ -728,6 +756,10 @@ export async function loadChannel(channel) {
     initialLoadPending = true;
     lastShakaActivity = Date.now();
     const loadStart = Date.now();
+    let rejectStalledLoad;
+    const stalledLoad = new Promise((_, reject) => {
+      rejectStalledLoad = reject;
+    });
     loadingTimeout = setInterval(() => {
       if (myToken !== loadToken) {
         clearInterval(loadingTimeout);
@@ -763,6 +795,12 @@ export async function loadChannel(channel) {
           videoElement.src = '';
           videoElement.load();
         }
+        // Some Tizen builds never reject load() after destroy(). Settle the
+        // race explicitly so the catch path can recover or show an error.
+        const error = new Error('Load timed out');
+        error.code = 1003;
+        error.loadStalled = true;
+        if (rejectStalledLoad) rejectStalledLoad(error);
       }
     }, 5000);
 
@@ -779,16 +817,22 @@ export async function loadChannel(channel) {
     const tLoad = Date.now();
     // Seek during Shaka initialization. After load() the HTML video duration
     // can still be NaN while the initial segments are being appended.
-    const startTime = channel.catalogItem && channel.resume > 0 ? channel.resume : undefined;
+    const startTime =
+      (channel.catalogItem || (channel.youtube && channel.resume > 0 && !channel.resumeApplied)) && channel.resume > 0
+        ? channel.resume
+        : undefined;
+    let loadPromise;
     if (mimeType) {
       logEvent('INFO', 'Detected MIME type: ' + mimeType + ' for ' + url.slice(0, 80));
-      await player.load(url, startTime, mimeType);
+      loadPromise = player.load(url, startTime, mimeType);
     } else if (startTime !== undefined) {
-      await player.load(url, startTime);
+      loadPromise = player.load(url, startTime);
     } else {
-      await player.load(url);
+      loadPromise = player.load(url);
     }
+    await Promise.race([loadPromise, stalledLoad]);
     if (myToken !== loadToken) return false;
+    if (channel.youtube && startTime !== undefined) channel.resumeApplied = true;
     clearInterval(loadingTimeout);
     loadingTimeout = null;
 
@@ -829,6 +873,18 @@ export async function loadChannel(channel) {
     videoErrorCount = 0;
 
     if (error && error.code === 7000) return false;
+    if (
+      error &&
+      error.loadStalled &&
+      channel.youtube &&
+      !channel.drm &&
+      avplay.isAvailable() &&
+      !avplayFailedUrls.has(channel.url)
+    ) {
+      logEvent('WARN', 'Shaka load stalled — trying Samsung AVPlay');
+      avplayPreferredUrls.add(channel.url);
+      return loadChannel(channel);
+    }
     if (canRetryAtlasFormat(error, channel)) return retryAtlasFormat(channel);
     if (channel.tryNextSource && error && error.code === 4000 && !sniffTriedUrls.has(channel.url)) {
       sniffTriedUrls.add(channel.url);
@@ -1333,9 +1389,21 @@ function startStallWatchdog() {
       })
     ) {
       // Late stale teardown (or autoplay miss) paused the video behind our
-      // back — resume it. If the src was wiped too, play() fails and the
-      // frozen clock below escalates to a reload instead of sitting stuck.
+      // back — resume it. A rejected play() must not return here forever:
+      // the frozen clock below is unreachable while paused, so give a
+      // YouTube source one bounded native-recovery attempt.
       tryResumeVideo();
+      if (currentChannel && currentChannel.youtube && !currentChannel.drm && Date.now() - lastStallCheck > 15000) {
+        if (avplay.isAvailable() && !avplayFailedUrls.has(currentChannel.url)) {
+          logEvent('WARN', 'YouTube playback did not start — trying Samsung AVPlay');
+          onBlackScreen();
+        } else {
+          stopStallWatchdog();
+          stopBlackWatchdog();
+          logEvent('ERROR', 'YouTube playback did not start and native fallback is unavailable');
+          showError('This YouTube video could not start on your TV. Try another video.');
+        }
+      }
       return;
     }
     if (videoElement.paused) return; // user's own pause — leave alone
@@ -1353,6 +1421,19 @@ function startStallWatchdog() {
           return;
         }
         logEvent('WARN', 'Stall persists with live network — restarting anyway');
+      }
+      if (
+        currentChannel &&
+        currentChannel.youtube &&
+        !currentChannel.drm &&
+        avplay.isAvailable() &&
+        !avplayFailedUrls.has(currentChannel.url)
+      ) {
+        // A frozen YouTube frame is not a Shaka reconnect problem. Use the
+        // same bounded native recovery as a load that never starts.
+        logEvent('WARN', 'YouTube playback stalled — trying Samsung AVPlay');
+        onBlackScreen();
+        return;
       }
       consecutiveErrors++;
       logEvent('WARN', 'Stall detected (no progress for 15s)');
@@ -1530,6 +1611,13 @@ async function loadViaAvplay(channel, myToken) {
   }
   avplayPaused = false;
   useAvplay = true;
+  if (channel.youtube && channel.resume > 0 && !channel.resumeApplied) {
+    // AVPlay has started its first frame here; seek in the PLAYING state.
+    // Mark it applied so a reload does not jump back to the original resume.
+    if (avplay.seek(channel.resume, () => {})) channel.resumeApplied = true;
+  }
+  if (bufferingCallback) bufferingCallback(false);
+  notifyPlayback();
   hideError();
   reconnectAttempts = 0;
   consecutiveErrors = 0;
@@ -1543,12 +1631,26 @@ async function switchToAvplay() {
   const channel = currentChannel;
   const tokenAtSwitch = loadToken;
   if (!channel || !avplay.isAvailable()) return false;
+  if (channel.youtube) {
+    // A Shaka fallback must continue at the current picture, not at the
+    // original resume point (or at zero after a successful resumed load).
+    const state = moviePosition();
+    if (state && Number.isFinite(state.time)) {
+      if (state.time > 0) channel.resume = state.time;
+      channel.resumeApplied = false;
+    }
+  }
   stopBlackWatchdog();
   stopStallWatchdog();
   logEvent('WARN', 'No frames rendered — switching to native playback: ' + (channel.name || channel.url.slice(0, 80)));
   if (player) {
     try {
-      await player.destroy();
+      // Tizen can leave destroy() pending when Shaka is stuck on a request.
+      // Bound this teardown too, otherwise the native recovery never starts.
+      await Promise.race([
+        player.destroy(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('destroy-timeout')), 5000)),
+      ]);
     } catch {}
     player = null;
   }
@@ -1667,18 +1769,18 @@ export function getResolutions() {
 }
 
 export function selectResolution(height) {
-  if (useAvplay || !player) return;
+  if (useAvplay || !player) return false;
 
   if (height == null) {
     player.configure({ abr: { enabled: true } });
-    return;
+    return true;
   }
 
   const tracks = player.getVariantTracks().filter((t) => t.height === height);
-  if (tracks.length) {
-    player.configure({ abr: { enabled: false } });
-    player.selectVariantTrack(tracks[0], true);
-  }
+  if (!tracks.length) return false;
+  player.configure({ abr: { enabled: false } });
+  player.selectVariantTrack(tracks[0], true);
+  return true;
 }
 
 // Multi-audio channels (languages, commentary, …): Shaka exposes the

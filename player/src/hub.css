@@ -45,7 +45,7 @@
   top: 0;
   left: 0;
   right: 0;
-  z-index: 30;
+  z-index: 100;
   display: flex;
   justify-content: center;
   padding: 28px 64px 20px;
@@ -56,11 +56,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 40px;
+  gap: 0;
   max-width: 896px;
   width: 100%;
   padding: 14px 36px;
-  background: rgba(34, 31, 28, 0.78);
+  background: rgba(34, 31, 28, 0.94);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid #3a352d;
@@ -91,8 +91,12 @@
 .hub-nav {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0;
   flex-shrink: 0;
+  margin-left: 40px;
+}
+.hub-tab + .hub-tab {
+  margin-left: 10px;
 }
 .hub-tab {
   display: flex;
@@ -151,6 +155,7 @@
   color: #b3aca0;
   border-radius: 9999px;
   flex-shrink: 0;
+  margin-left: 40px;
   transition: color 0.2s ease, background 0.2s ease;
 }
 .hub-signout svg {
@@ -185,9 +190,15 @@
   scrollbar-color: #3a352d transparent;
   scroll-behavior: smooth;
 }
-/* Pages without a hero keep content below the floating pill nav */
+/* Pages without a hero keep content below the floating pill nav.
+   The nav's layout height is 126px; extra padding clears its shadow too. */
 .hub-body-padded {
-  padding-top: 116px;
+  padding-top: 144px;
+  gap: 0;
+}
+/* Tizen's older flex engine ignores gap; preserve non-home row spacing explicitly. */
+.hub-body-padded > * + * {
+  margin-top: 48px;
 }
 
 /* Gentle rise-in as a section appears — subtle, never slides content around */
@@ -381,6 +392,11 @@
   flex-wrap: wrap;
   gap: 16px;
 }
+/* Non-home rows must not shrink inside the scroll container; their thumbnails
+   can otherwise overlap the floating nav. */
+.hub-body-padded .hub-line {
+  flex-shrink: 0;
+}
 .hub-line-posters {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -457,18 +473,27 @@
 #atlas-hub .hub-line.hub-yt-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
+  gap: 0;
 }
 #atlas-hub .hub-yt-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
   min-width: 0;
+  /* Old Tizen grid engines ignore gap; margins keep cards separated. */
+  margin: 0 20px 20px 0;
+}
+#atlas-hub .hub-yt-card:nth-child(4n) {
+  margin-right: 0;
 }
 #atlas-hub .hub-yt-card .hub-yt-frame {
   position: relative;
-  aspect-ratio: 16 / 9;
+  /* Padding-based 16:9 works on Tizen browsers without aspect-ratio. */
+  height: 0;
+  padding-bottom: 56.25%;
+  aspect-ratio: auto;
   width: 100%;
+  margin-bottom: 0;
   border-radius: 10px;
   background: #1e1b18;
   overflow: hidden;
@@ -476,7 +501,10 @@
 }
 #atlas-hub .hub-yt-card .hub-poster {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -504,7 +532,8 @@
 .hub-yt-info {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0;
+  margin-top: 8px;
   padding: 0 2px;
 }
 .hub-yt-info strong {
@@ -517,6 +546,7 @@
   overflow: hidden;
 }
 .hub-yt-meta {
+  margin-top: 4px;
   font-size: 12.5px;
   font-weight: 500;
   color: #b3aca0;
@@ -643,8 +673,10 @@
 
 /* === Sub nav (chips) === */
 #atlas-hub .hub-sub-nav {
+  position: relative;
+  z-index: 5;
   display: flex;
-  gap: 10px;
+  gap: 0;
   /* Room for the selected chip's ring, which is drawn outside the border-box. */
   padding: 12px 10px 16px;
   overflow-x: auto;
@@ -652,6 +684,9 @@
 }
 #atlas-hub .hub-sub-nav::-webkit-scrollbar {
   display: none;
+}
+#atlas-hub .hub-sub-nav > * + * {
+  margin-left: 10px;
 }
 #atlas-hub .hub-sub-nav .hub-action {
   flex-shrink: 0;

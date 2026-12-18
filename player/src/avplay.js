@@ -179,7 +179,8 @@ export function seek(seconds, onFailure) {
     const api = window.webapis.avplay;
     const session = errorCallback;
     api.seekTo(
-      Math.round(seconds * 1000),
+      // Samsung rejects an exact zero seek; 1 ms is the nearest safe start.
+      Math.max(1, Math.round(seconds * 1000)),
       () => {},
       () => {
         if (active && session === errorCallback) onFailure();

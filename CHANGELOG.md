@@ -1,5 +1,16 @@
 # Atlas Tizen changelog
 
+## [3.2.7] - 2026-12-18
+
+### Fixed
+- YouTube videos that stay paused or stop advancing after loading now fall back to Samsung AVPlay instead of waiting forever.
+- Native playback clears the loading/title overlays, and shutting down a stuck Shaka player can no longer block the fallback.
+
+## [3.2.6] - 2026-12-18
+
+### Fixed
+- YouTube videos that leave Shaka loading indefinitely now fall back to Samsung AVPlay instead of remaining on the loading screen.
+
 ## [3.2.5] - 2026-12-18
 
 ### Fixed
