@@ -1,5 +1,10 @@
 # Atlas Tizen changelog
 
+## [3.2.10] - 2026-12-18
+
+### Fixed
+- Quality menu now restores the previous selection when a requested stream quality is unavailable.
+
 ## [3.2.9] - 2026-12-18
 
 ### Fixed

@@ -162,6 +162,15 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.2.10',
+    sections: [
+      {
+        type: 'fixed',
+        items: ['Quality menu restores the previous selection when a requested quality is unavailable.'],
+      },
+    ],
+  },
+  {
     version: '3.2.9',
     sections: [
       {
