@@ -162,6 +162,18 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.2.9',
+    sections: [
+      {
+        type: 'fixed',
+        items: [
+          'YouTube HLS auto quality starts conservatively and upgrades as bandwidth allows.',
+          'YouTube decoder and quota errors now use a bounded AVPlay fallback.',
+        ],
+      },
+    ],
+  },
+  {
     version: '3.2.8',
     sections: [
       {
@@ -951,7 +963,9 @@ function startPlayer() {
   ui.setResolutionCallback((height) => {
     if (player.selectResolution(height) === false && height !== null) {
       ui.showTransientNotice('Quality is unavailable for this stream.');
+      return false;
     }
+    return true;
   });
 
   ui.setAudioCallback((id) => {

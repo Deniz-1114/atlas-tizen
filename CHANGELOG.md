@@ -1,5 +1,11 @@
 # Atlas Tizen changelog
 
+## [3.2.9] - 2026-12-18
+
+### Fixed
+- YouTube HLS auto-quality now starts conservatively and upgrades as bandwidth allows.
+- YouTube decoder and quota errors now use a bounded Samsung AVPlay fallback while preserving TV-local resume.
+
 ## [3.2.8] - 2026-12-18
 
 ### Added
