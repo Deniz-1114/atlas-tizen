@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { youtubeAbrConfig } from './youtube.js';
 
 describe('YouTube HLS quality defaults', () => {
-  it('starts with a useful estimate and adapts without flapping', () => {
+  it('starts conservatively and upgrades as bandwidth measurements arrive', () => {
     expect(youtubeAbrConfig(true)).toMatchObject({
       enabled: true,
-      defaultBandwidthEstimate: 2000000,
+      defaultBandwidthEstimate: 500000,
       switchInterval: 4,
-      bandwidthUpgradeTarget: 0.8,
+      bandwidthUpgradeTarget: 0.7,
       bandwidthDowngradeTarget: 0.95,
     });
   });

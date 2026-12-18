@@ -100,7 +100,7 @@ it('starts Shaka YouTube playback at the saved position with better HLS auto qua
   expect(mocks.load).toHaveBeenCalledWith(channel.url, 74, 'application/vnd.apple.mpegurl');
   expect(mocks.configure).toHaveBeenCalledWith(
     expect.objectContaining({
-      abr: expect.objectContaining({ defaultBandwidthEstimate: 2000000, switchInterval: 4 }),
+      abr: expect.objectContaining({ defaultBandwidthEstimate: 500000, switchInterval: 4 }),
     }),
   );
 });
