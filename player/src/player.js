@@ -170,7 +170,11 @@ export async function initPlayer(videoEl) {
     return false;
   }
 
-  player = new shaka.Player();
+  // Capture the instance we own: a newer tune may replace the module-global
+  // player before this attach race settles — in that case we are stale and
+  // must never destroy or null the newer player.
+  const myPlayer = new shaka.Player();
+  player = myPlayer;
 
   const networkingEngine = player.getNetworkingEngine();
   if (networkingEngine) {
@@ -286,14 +290,18 @@ export async function initPlayer(videoEl) {
   // fire, since the loading watchdog is only created after this line.
   try {
     await Promise.race([
-      player.attach(videoEl),
+      myPlayer.attach(videoEl),
       new Promise((_, rej) => setTimeout(() => rej(new Error('attach-timeout')), 8000)),
     ]);
   } catch (e) {
+    // A newer tune (or a newer tune's attach) now owns the element — the
+    // global player is not ours. Vanish quietly: the newer tune surfaces and
+    // handles its own failures.
+    if (player !== myPlayer) return false;
     console.error('Player attach failed:', e);
     try {
       await Promise.race([
-        player.destroy(),
+        myPlayer.destroy(),
         new Promise((_, rej) => setTimeout(() => rej(new Error('attach-destroy-timeout')), 2000)),
       ]);
     } catch {}
