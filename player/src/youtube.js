@@ -11,6 +11,18 @@ export const YOUTUBE_KINDS = [
 
 export const YOUTUBE_PAGE_SIZE = 18;
 
+// Map the server-reported YouTube format onto the Shaka MIME hint. The
+// /api/youtube/stream route reports "hls" or "mp4" for the chosen source;
+// trusting it means the app does not depend on probing an extension-less
+// proxied URL, which fails on old TVs (no body reader / no AbortController)
+// and leaves Shaka to fail auto-detection — the stream never starts.
+export function youtubeFormatMime(format) {
+  const f = String(format || '').toLowerCase().trim();
+  if (f === 'hls' || f === 'm3u8') return 'application/vnd.apple.mpegurl';
+  if (f === 'mp4' || f === 'video/mp4') return 'video/mp4';
+  return null;
+}
+
 export function youtubeStreamUrl(base, stream) {
   if (!stream || !stream.url) return null;
   if (/^https?:\/\//i.test(stream.url)) return stream.url;

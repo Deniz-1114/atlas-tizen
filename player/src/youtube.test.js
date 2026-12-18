@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   YOUTUBE_KINDS,
   youtubeStreamUrl,
+  youtubeFormatMime,
   normalizeVideo,
   normalizeVideos,
   parseChannel,
@@ -45,6 +46,26 @@ describe('youtubeStreamUrl', () => {
   it('returns null for a missing URL', () => {
     expect(youtubeStreamUrl('https://atlas.example.com', null)).toBeNull();
     expect(youtubeStreamUrl('https://atlas.example.com', {})).toBeNull();
+  });
+});
+
+describe('youtubeFormatMime', () => {
+  it('maps hls to the Shaka HLS MIME hint', () => {
+    expect(youtubeFormatMime('hls')).toBe('application/vnd.apple.mpegurl');
+    expect(youtubeFormatMime('m3u8')).toBe('application/vnd.apple.mpegurl');
+    expect(youtubeFormatMime('HLS')).toBe('application/vnd.apple.mpegurl');
+  });
+
+  it('maps mp4 to video/mp4', () => {
+    expect(youtubeFormatMime('mp4')).toBe('video/mp4');
+    expect(youtubeFormatMime('video/mp4')).toBe('video/mp4');
+  });
+
+  it('returns null for unknown or missing formats', () => {
+    expect(youtubeFormatMime('')).toBeNull();
+    expect(youtubeFormatMime(undefined)).toBeNull();
+    expect(youtubeFormatMime('dash')).toBeNull();
+    expect(youtubeFormatMime('ts')).toBeNull();
   });
 });
 
