@@ -162,6 +162,15 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.2.5',
+    sections: [
+      {
+        type: 'fixed',
+        items: ['YouTube HLS/MP4 sources use the server-reported format instead of unreliable proxy-URL detection.', 'YouTube playback falls back to AVPlay when Shaka attach stalls or rejects the source (4032).', 'A delayed boot-time attach no longer destroys the active channel player.'],
+      },
+    ],
+  },
+  {
     version: '3.2.4',
     sections: [
       {

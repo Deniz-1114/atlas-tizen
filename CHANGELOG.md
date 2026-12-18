@@ -1,5 +1,12 @@
 # Atlas Tizen changelog
 
+## [3.2.5] - 2026-12-18
+
+### Fixed
+- YouTube HLS and MP4 sources now use the server-reported format instead of relying on format detection for extension-less proxy URLs.
+- YouTube playback falls back to Samsung AVPlay when Shaka attach stalls or rejects the source with error 4032.
+- A delayed boot-time player attach no longer destroys the active channel's player.
+
 ## [3.2.4] - 2026-12-17
 
 ### Fixed
