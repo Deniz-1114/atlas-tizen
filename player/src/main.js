@@ -162,6 +162,18 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.2.7',
+    sections: [
+      {
+        type: 'fixed',
+        items: [
+          'YouTube videos that stay paused or stop advancing after loading now fall back to AVPlay.',
+          'Native playback clears the loading/title overlays, and a stuck Shaka teardown cannot block the fallback.',
+        ],
+      },
+    ],
+  },
+  {
     version: '3.2.6',
     sections: [
       {
@@ -1003,6 +1015,16 @@ function startPlayer() {
     } else {
       ui.hideBuffering();
     }
+  });
+  player.onPlayback(() => {
+    // AVPlay renders outside the HTML video element, so its playback never
+    // produces the video element's `playing` event. Clear the same overlays
+    // there instead of leaving the channel title over a frozen-looking frame.
+    playbackStarted = true;
+    bufferingActive = false;
+    hideProgress();
+    ui.hideBuffering();
+    ui.hideEmptyLogo();
   });
   // Silent-retry counter for the single-narrative status line.
   player.onTuneAttempt((n) => {

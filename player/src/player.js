@@ -33,6 +33,7 @@ function logEvent(level, message) {
 let player = null;
 let videoElement = null;
 let bufferingCallback = null;
+let playbackCallback = null;
 let trackCallback = null;
 let channelAdvanceCallback = null;
 let isBuffering = false;
@@ -382,6 +383,20 @@ function onVideoWaiting() {
 
 export function onBuffering(callback) {
   bufferingCallback = callback;
+}
+
+// Native AVPlay has its own media element, so the HTML video's `playing`
+// event never fires. Let the UI clear its buffering/title overlays when a
+// native first frame actually starts.
+export function onPlayback(callback) {
+  playbackCallback = callback;
+}
+
+function notifyPlayback() {
+  if (!playbackCallback) return;
+  try {
+    playbackCallback();
+  } catch {}
 }
 
 export function onTrackChange(callback) {
@@ -1357,9 +1372,21 @@ function startStallWatchdog() {
       })
     ) {
       // Late stale teardown (or autoplay miss) paused the video behind our
-      // back — resume it. If the src was wiped too, play() fails and the
-      // frozen clock below escalates to a reload instead of sitting stuck.
+      // back — resume it. A rejected play() must not return here forever:
+      // the frozen clock below is unreachable while paused, so give a
+      // YouTube source one bounded native-recovery attempt.
       tryResumeVideo();
+      if (currentChannel && currentChannel.youtube && !currentChannel.drm && Date.now() - lastStallCheck > 15000) {
+        if (avplay.isAvailable() && !avplayFailedUrls.has(currentChannel.url)) {
+          logEvent('WARN', 'YouTube playback did not start — trying Samsung AVPlay');
+          onBlackScreen();
+        } else {
+          stopStallWatchdog();
+          stopBlackWatchdog();
+          logEvent('ERROR', 'YouTube playback did not start and native fallback is unavailable');
+          showError('This YouTube video could not start on your TV. Try another video.');
+        }
+      }
       return;
     }
     if (videoElement.paused) return; // user's own pause — leave alone
@@ -1377,6 +1404,19 @@ function startStallWatchdog() {
           return;
         }
         logEvent('WARN', 'Stall persists with live network — restarting anyway');
+      }
+      if (
+        currentChannel &&
+        currentChannel.youtube &&
+        !currentChannel.drm &&
+        avplay.isAvailable() &&
+        !avplayFailedUrls.has(currentChannel.url)
+      ) {
+        // A frozen YouTube frame is not a Shaka reconnect problem. Use the
+        // same bounded native recovery as a load that never starts.
+        logEvent('WARN', 'YouTube playback stalled — trying Samsung AVPlay');
+        onBlackScreen();
+        return;
       }
       consecutiveErrors++;
       logEvent('WARN', 'Stall detected (no progress for 15s)');
@@ -1554,6 +1594,8 @@ async function loadViaAvplay(channel, myToken) {
   }
   avplayPaused = false;
   useAvplay = true;
+  if (bufferingCallback) bufferingCallback(false);
+  notifyPlayback();
   hideError();
   reconnectAttempts = 0;
   consecutiveErrors = 0;
@@ -1572,7 +1614,12 @@ async function switchToAvplay() {
   logEvent('WARN', 'No frames rendered — switching to native playback: ' + (channel.name || channel.url.slice(0, 80)));
   if (player) {
     try {
-      await player.destroy();
+      // Tizen can leave destroy() pending when Shaka is stuck on a request.
+      // Bound this teardown too, otherwise the native recovery never starts.
+      await Promise.race([
+        player.destroy(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('destroy-timeout')), 5000)),
+      ]);
     } catch {}
     player = null;
   }
