@@ -162,6 +162,22 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.2.8',
+    sections: [
+      {
+        type: 'added',
+        items: [
+          'YouTube playback now has movie-like controls and TV-local resume.',
+          'YouTube HLS quality can be automatic or selected from available heights.',
+        ],
+      },
+      {
+        type: 'fixed',
+        items: ['YouTube thumbnails no longer cover the navigation on older Tizen browsers.'],
+      },
+    ],
+  },
+  {
     version: '3.2.7',
     sections: [
       {

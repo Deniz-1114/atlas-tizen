@@ -1,5 +1,14 @@
 # Atlas Tizen changelog
 
+## [3.2.8] - 2026-12-18
+
+### Added
+- YouTube playback now supports movie-like play/pause, seeking and skipping, TV-local resume, and improved automatic or manual HLS quality.
+
+### Fixed
+- YouTube retries and Shaka-to-AVPlay fallback continue from the current playback position.
+- YouTube thumbnails no longer cover the navigation on older Tizen browsers.
+
 ## [3.2.7] - 2026-12-18
 
 ### Fixed
