@@ -615,16 +615,20 @@ export async function loadChannel(channel) {
   }
 
   // YouTube streams are served by the server as a proxy URL with no
-  // manifest extension. Probe the format first (like the VOD path) and pass
-  // the detected MIME type to Shaka; otherwise auto-detection on the
+  // manifest extension. When the server reported the resolved format, trust
+  // it (like the web UI does) and skip the probe outright — the probe only
+  // exists for VOD URLs whose format must be guessed from the URL. Otherwise
+  // (Atlas movies and direct streams) probe the format first and pass the
+  // detected MIME type to Shaka; otherwise auto-detection on the
   // extension-less URL fails and the stream never starts.
   const vod = isAtlasVod(channel.url) || !!channel.youtube;
   let vodMime = null;
+  const serverHint = channel.youtube ? youtubeFormatMime(channel.youtubeFormat) : null;
   if (vod) {
     await destroyPlayer(videoElement);
     if (myToken !== loadToken) return false;
     currentChannel = channel;
-    vodMime = await probeChannelFormat(channel, true);
+    vodMime = serverHint || (await probeChannelFormat(channel, true));
     if (myToken !== loadToken) return false;
   }
 
@@ -633,10 +637,6 @@ export async function loadChannel(channel) {
   // attempt just hangs until the watchdog kills it. DRM stays on Shaka (CDM).
   // On native failure (recorded, never retried) the Shaka path below runs as
   // a second chance. Desktop has no native stack — unchanged behavior.
-  // The server knows the format it resolved — trust it when the probe
-  // found nothing (old TVs without body-stream reads probe nothing) so the
-  // extension-less proxy URL is never left to Shaka's auto-detection.
-  const serverHint = channel.youtube ? youtubeFormatMime(channel.youtubeFormat) : null;
   const vodHint = vodMime || serverHint;
   const directMedia = channel.radio || (vod ? vodHint && vodHint.startsWith('video/') : detectMimeType(url));
   if (!channel.drm && avplay.isAvailable() && !avplayFailedUrls.has(channel.url) && directMedia) {
@@ -665,6 +665,19 @@ export async function loadChannel(channel) {
     if (el) {
       const ok = await initPlayer(el);
       if (!ok) {
+        // Attach never resolved (on Tizen it wedges on a starved media
+        // element — the 8s guard trips). Before giving up, try the native
+        // stack: same escape hatch the zero-frame watchdog uses for
+        // decoder-stuck streams. No-op on desktop (no webapis), which keeps
+        // the honest error path.
+        if (myToken === loadToken && avplay.isAvailable() && !avplayFailedUrls.has(channel.url)) {
+          const okNative = await loadViaAvplay(channel, myToken);
+          if (myToken !== loadToken) return false;
+          if (okNative) {
+            avplayPreferredUrls.add(channel.url);
+            return true;
+          }
+        }
         // Never fail silently: an unfinished attach used to wedge the tune
         // on veil+name with no recovery able to fire.
         if (myToken === loadToken) {
