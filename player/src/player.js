@@ -885,7 +885,7 @@ export async function loadChannel(channel) {
       avplayPreferredUrls.add(channel.url);
       return loadChannel(channel);
     }
-    if (canRetryAtlasFormat(error, channel)) return retryAtlasFormat(channel);
+    if (canRetryAtlasFormat(error, channel)) return retryAtlasFormat(channel, error);
     if (channel.tryNextSource && error && error.code === 4000 && !sniffTriedUrls.has(channel.url)) {
       sniffTriedUrls.add(channel.url);
       const mime = await probeChannelFormat(channel);
@@ -1119,7 +1119,7 @@ function handlePlayerError(error) {
   // The load rejection owns startup recovery. Don't launch a second native
   // tune if Shaka also emits the same error as an event.
   if (canRetryAtlasFormat(error, currentChannel)) {
-    if (!initialLoadPending) retryAtlasFormat(currentChannel);
+    if (!initialLoadPending) retryAtlasFormat(currentChannel, error);
     return;
   }
 
@@ -1278,25 +1278,30 @@ function handlePlayerError(error) {
 }
 
 // 4032 means the browser has no usable variant, not necessarily that the
-// Samsung hardware decoder cannot play it. Keep the exact source and token.
-// Atlas live/VOD and server-resolved YouTube sources both have a native
-// AVPlay fallback; YouTube must not be left retrying Shaka forever when its
-// browser stack cannot consume the resolved HLS variant.
+// Samsung hardware decoder cannot play it. YouTube decoder and MediaSource
+// quota errors (3016/3017) are also client-side rejections worth one native
+// attempt. Keep the exact source and token, and never retry a URL that already
+// failed natively.
 function canRetryAtlasFormat(error, channel) {
-  return (
-    error &&
-    error.code === 4032 &&
-    channel &&
-    !channel.drm &&
-    (channel.catalogItem || channel.youtube || atlasStream(channel.url)) &&
-    avplay.isAvailable() &&
-    !avplayFailedUrls.has(channel.url) &&
-    !avplayPreferredUrls.has(channel.url)
-  );
+  if (
+    !error ||
+    !channel ||
+    channel.drm ||
+    !avplay.isAvailable() ||
+    avplayFailedUrls.has(channel.url) ||
+    avplayPreferredUrls.has(channel.url)
+  ) {
+    return false;
+  }
+  if (error.code === 4032) {
+    return !!(channel.catalogItem || channel.youtube || atlasStream(channel.url));
+  }
+  return !!(channel.youtube && (error.code === 3016 || error.code === 3017));
 }
 
-function retryAtlasFormat(channel) {
-  logEvent('WARN', 'Browser rejected Atlas format (4032) — trying Samsung AVPlay');
+function retryAtlasFormat(channel, error) {
+  const code = error && error.code ? ' (' + error.code + ')' : '';
+  logEvent('WARN', 'Browser rejected stream format' + code + ' — trying Samsung AVPlay');
   avplayPreferredUrls.add(channel.url);
   // Re-enter the normal native path to invalidate stale Shaka events and
   // cancel scheduled retries before tearing the browser player down.

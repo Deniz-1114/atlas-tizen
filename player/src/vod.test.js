@@ -150,6 +150,26 @@ it('falls back to AVPlay when Shaka rejects a YouTube HLS source', async () => {
   expect(avplay.play).toHaveBeenCalledWith(youtube.url, expect.objectContaining({ timeoutMs: 35000 }));
 });
 
+it.each([3016, 3017])('falls back to AVPlay for YouTube client error %s', async (code) => {
+  const youtube = {
+    name: 'YouTube video with client error ' + code,
+    url: server + '/proxy/media?u=client-' + code + '&h=def',
+    youtube: true,
+    youtubeFormat: 'hls',
+  };
+  load.mockRejectedValueOnce({ code });
+
+  expect(await loadChannel(youtube)).toBe(true);
+  expect(avplay.play).toHaveBeenCalledWith(youtube.url, expect.objectContaining({ timeoutMs: 35000 }));
+});
+
+it('does not apply the YouTube-only client-error fallback to other channels', async () => {
+  load.mockRejectedValueOnce({ code: 3017 });
+
+  expect(await loadChannel({ name: 'Ordinary channel', url: server + '/ordinary' })).toBe(false);
+  expect(avplay.play).not.toHaveBeenCalled();
+});
+
 it('settles a stalled YouTube load and falls back to AVPlay', async () => {
   const youtube = {
     name: 'Stalled YouTube video',
