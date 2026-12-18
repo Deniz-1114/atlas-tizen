@@ -53,3 +53,13 @@ it('reads native track languages and changes or silences subtitles', async () =>
   native.selectTrack('TEXT', null);
   expect(api.setSilentSubtitle).toHaveBeenLastCalledWith(true);
 });
+
+it('uses a positive native seek position when rewinding to the start', async () => {
+  const { listeners, api } = fakeTV();
+  api.seekTo = vi.fn();
+  const result = native.play('video');
+  listeners[0].oncurrentplaytime();
+  await result;
+  expect(native.seek(0)).toBe(true);
+  expect(api.seekTo).toHaveBeenCalledWith(1, expect.any(Function), expect.any(Function));
+});

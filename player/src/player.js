@@ -1,5 +1,5 @@
 import { atlasStream, isAtlasVod, vodMimeType, VOD_TIMEOUT } from './atlas.js';
-import { youtubeFormatMime } from './youtube.js';
+import { youtubeAbrConfig, youtubeFormatMime } from './youtube.js';
 import shaka from 'shaka-player';
 import { applyCaptions } from './subtitles.js';
 import config, { getSettings } from './config.js';
@@ -573,6 +573,16 @@ export async function loadChannel(channel) {
     return false;
   }
 
+  if (currentChannel === channel && channel.youtube) {
+    // Same-stream retries and reloads continue at the current picture. A fresh
+    // tune still uses the resume value supplied by the YouTube details page.
+    const state = moviePosition();
+    if (state && Number.isFinite(state.time) && state.time > 0) {
+      channel.resume = state.time;
+      channel.resumeApplied = false;
+    }
+  }
+
   const myToken = ++loadToken;
   const prevUrl = currentChannel ? currentChannel.url : null;
   currentChannel = channel;
@@ -725,6 +735,9 @@ export async function loadChannel(channel) {
         streaming: { ignoreTextStreamFailures: true },
       });
     }
+    if (channel.youtube && vodMime === 'application/vnd.apple.mpegurl') {
+      player.configure({ abr: youtubeAbrConfig(getSettings().autoQuality !== false) });
+    }
     if (channel.drm) {
       // T-034: prefer the multi-key map; fall back to the legacy single pair.
       const clearKeys = channel.drm.clearKeys || (channel.drm.keyId ? { [channel.drm.keyId]: channel.drm.key } : {});
@@ -804,7 +817,10 @@ export async function loadChannel(channel) {
     const tLoad = Date.now();
     // Seek during Shaka initialization. After load() the HTML video duration
     // can still be NaN while the initial segments are being appended.
-    const startTime = channel.catalogItem && channel.resume > 0 ? channel.resume : undefined;
+    const startTime =
+      (channel.catalogItem || (channel.youtube && channel.resume > 0 && !channel.resumeApplied)) && channel.resume > 0
+        ? channel.resume
+        : undefined;
     let loadPromise;
     if (mimeType) {
       logEvent('INFO', 'Detected MIME type: ' + mimeType + ' for ' + url.slice(0, 80));
@@ -816,6 +832,7 @@ export async function loadChannel(channel) {
     }
     await Promise.race([loadPromise, stalledLoad]);
     if (myToken !== loadToken) return false;
+    if (channel.youtube && startTime !== undefined) channel.resumeApplied = true;
     clearInterval(loadingTimeout);
     loadingTimeout = null;
 
@@ -1594,6 +1611,11 @@ async function loadViaAvplay(channel, myToken) {
   }
   avplayPaused = false;
   useAvplay = true;
+  if (channel.youtube && channel.resume > 0 && !channel.resumeApplied) {
+    // AVPlay has started its first frame here; seek in the PLAYING state.
+    // Mark it applied so a reload does not jump back to the original resume.
+    if (avplay.seek(channel.resume, () => {})) channel.resumeApplied = true;
+  }
   if (bufferingCallback) bufferingCallback(false);
   notifyPlayback();
   hideError();
@@ -1609,6 +1631,15 @@ async function switchToAvplay() {
   const channel = currentChannel;
   const tokenAtSwitch = loadToken;
   if (!channel || !avplay.isAvailable()) return false;
+  if (channel.youtube) {
+    // A Shaka fallback must continue at the current picture, not at the
+    // original resume point (or at zero after a successful resumed load).
+    const state = moviePosition();
+    if (state && Number.isFinite(state.time)) {
+      if (state.time > 0) channel.resume = state.time;
+      channel.resumeApplied = false;
+    }
+  }
   stopBlackWatchdog();
   stopStallWatchdog();
   logEvent('WARN', 'No frames rendered — switching to native playback: ' + (channel.name || channel.url.slice(0, 80)));
@@ -1738,18 +1769,18 @@ export function getResolutions() {
 }
 
 export function selectResolution(height) {
-  if (useAvplay || !player) return;
+  if (useAvplay || !player) return false;
 
   if (height == null) {
     player.configure({ abr: { enabled: true } });
-    return;
+    return true;
   }
 
   const tracks = player.getVariantTracks().filter((t) => t.height === height);
-  if (tracks.length) {
-    player.configure({ abr: { enabled: false } });
-    player.selectVariantTrack(tracks[0], true);
-  }
+  if (!tracks.length) return false;
+  player.configure({ abr: { enabled: false } });
+  player.selectVariantTrack(tracks[0], true);
+  return true;
 }
 
 // Multi-audio channels (languages, commentary, …): Shaka exposes the

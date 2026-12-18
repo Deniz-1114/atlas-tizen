@@ -29,6 +29,21 @@ export function youtubeStreamUrl(base, stream) {
   return base.replace(/\/+$/, '') + stream.url;
 }
 
+// The global player starts pessimistically for live IPTV. YouTube HLS has
+// several useful rungs, so give its ABR a less restrictive starting estimate
+// while retaining the existing TV decoder cap and the user's auto-quality
+// preference. Manual variant selection remains available in the quality menu.
+export function youtubeAbrConfig(autoQuality = true) {
+  return {
+    enabled: autoQuality !== false,
+    defaultBandwidthEstimate: 2000000,
+    switchInterval: 4,
+    bandwidthUpgradeTarget: 0.8,
+    bandwidthDowngradeTarget: 0.95,
+    restrictions: { maxHeight: 1080 },
+  };
+}
+
 function text(value) {
   return typeof value === 'string' ? value.trim() : String(value || '');
 }

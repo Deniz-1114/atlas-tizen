@@ -14,6 +14,7 @@ import {
   stationItem,
 } from './catalog.js';
 import { fetchPlaylistEntry, escapeHtml, imageUrl } from './utils.js';
+import { createYoutubeProgress } from './youtube-progress.js';
 import { atlasStream, atlasParam } from './atlas.js';
 import { ICONS } from './icons.js';
 import { hubFocusMove } from './logic.js';
@@ -67,6 +68,7 @@ export function createHub(base, entries, actions, session = null) {
   const favorites = collection(scope, 'stations');
   const recent = collection(scope, 'recent');
   const searches = collection(scope, 'searches');
+  const youtubeProgress = createYoutubeProgress(scope);
   const available = Object.keys(feeds).filter((k) => entries.some((e) => e.url === base + '/' + feeds[k]));
   const nav = sections.filter((k) => !feeds[k] || available.includes(k));
   async function api(route, params, options, timeoutMs) {
@@ -899,11 +901,25 @@ export function createHub(base, entries, actions, session = null) {
       'hub-action',
       true,
     );
+    const saved = youtubeProgress.get(video);
+    const savedAt = Number(saved && saved.position);
+    const at = Number.isFinite(savedAt) && savedAt > 0 ? savedAt : 0;
+    if (at) {
+      add(
+        ICONS.play + ' Resume  ' + stamp(at),
+        () => {
+          hide();
+          actions.playYouTube(video, at);
+        },
+        'hub-action',
+        true,
+      );
+    }
     add(
-      ICONS.play + ' Play',
+      ICONS.play + (at ? ' Start over' : ' Play'),
       () => {
         hide();
-        actions.playYouTube(video);
+        actions.playYouTube(video, 0);
       },
       'hub-action',
       true,
@@ -1321,6 +1337,7 @@ export function createHub(base, entries, actions, session = null) {
     history,
     recent,
     favorites,
+    youtubeProgress,
     nextEpisode,
     sources: (item, at) => go({ name: 'Sources', item, at }),
   };
