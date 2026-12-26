@@ -58,7 +58,6 @@ function stamp(t) {
   return Math.floor(t / 60) + ':' + ('0' + Math.floor(t % 60)).slice(-2);
 }
 
-
 // A page stack stores focus and lightweight route data, not detached DOM trees.
 export function createHub(base, entries, actions, session = null) {
   const scope = session ? JSON.stringify([base, session.id]) : base;
@@ -85,7 +84,6 @@ export function createHub(base, entries, actions, session = null) {
   const stack = [{ name: 'Home' }];
   let page,
     rail,
-
     body,
     rows,
     menu,
@@ -130,14 +128,17 @@ export function createHub(base, entries, actions, session = null) {
     selected = null;
     body = null;
     rail = null;
-
   }
   function nearestScrollable(el) {
     let nodeEl = el.parentElement;
     while (nodeEl && nodeEl !== root) {
       if (nodeEl === body) return nodeEl;
       let overflow = '';
-      try { overflow = getComputedStyle(nodeEl).overflowY; } catch { overflow = ''; }
+      try {
+        overflow = getComputedStyle(nodeEl).overflowY;
+      } catch {
+        overflow = '';
+      }
       if (/(auto|scroll)/.test(overflow) && nodeEl.scrollHeight > nodeEl.clientHeight + 4) return nodeEl;
       nodeEl = nodeEl.parentElement;
     }
@@ -348,7 +349,9 @@ export function createHub(base, entries, actions, session = null) {
   // Season pills + 4-column episode grid (Stitch tv-show-detail layout).
   function renderSeasonBrowser(item, seasons, selectedSeason, seasonResult) {
     const episodes = (seasonResult && seasonResult.episodes) || [];
-    const watched = history.read().filter((h) => h.type === item.type && h.id === item.id && h.season === selectedSeason);
+    const watched = history
+      .read()
+      .filter((h) => h.type === item.type && h.id === item.id && h.season === selectedSeason);
     const byEpisode = new Map(watched.map((h) => [h.episode, h]));
     let upNext = null;
     for (const ep of episodes) {
@@ -366,7 +369,12 @@ export function createHub(base, entries, actions, session = null) {
     const pillRowIndex = rows.length - 1;
     for (const season of seasons) {
       const n = season.season_number;
-      const pill = node(pillsBox, 'button', 'hub-season-pill' + (n === selectedSeason ? ' hub-season-active' : ''), season.name || 'Season ' + n);
+      const pill = node(
+        pillsBox,
+        'button',
+        'hub-season-pill' + (n === selectedSeason ? ' hub-season-active' : ''),
+        season.name || 'Season ' + n,
+      );
       pill.type = 'button';
       pillRow.push(pill);
       pill.onclick = () => {
@@ -391,12 +399,11 @@ export function createHub(base, entries, actions, session = null) {
         episode: ep.episode_number,
         overview: [ep.name, ep.overview].filter(Boolean).join(' — '),
       };
-      const b = add(
-        '',
-        () => details(episode),
-        'hub-episode',
+      const b = add('', () => details(episode), 'hub-episode');
+      b.setAttribute(
+        'aria-label',
+        'Season ' + selectedSeason + ', episode ' + ep.episode_number + ': ' + (ep.name || 'Episode'),
       );
-      b.setAttribute('aria-label', 'Season ' + selectedSeason + ', episode ' + ep.episode_number + ': ' + (ep.name || 'Episode'));
       const frame = node(b, 'div', 'hub-episode-frame');
       art(frame, ep.still_path, 'hub-episode-still', true);
       if (upNext === ep.episode_number) node(frame, 'span', 'hub-episode-badge', 'Up Next');
@@ -448,7 +455,7 @@ export function createHub(base, entries, actions, session = null) {
   }
 
   function launch(item, source, resume) {
-    if (page.name === 'Sources') stack.pop();
+    if (page && page.name === 'Sources') stack.pop();
     hide();
     const prefs = getSettings();
     if (!source.provider_id)
@@ -651,7 +658,6 @@ export function createHub(base, entries, actions, session = null) {
     const button = node(row, 'button', 'hub-action', 'Search');
     button.onclick = submit;
     rows.push([input, button]);
-
   }
   // Local helper: POST a JSON body through the session-aware request path.
   function ytPost(route, body) {
@@ -1196,7 +1202,9 @@ export function createHub(base, entries, actions, session = null) {
       b.title = name;
       b.setAttribute('aria-label', name);
       if (stack[0].name === name) b.setAttribute('aria-current', 'page');
-      const tabIcon = { Home: 'home', 'Live TV': 'liveTv', Radio: 'radio', Search: 'search', Settings: 'settings' }[name];
+      const tabIcon = { Home: 'home', 'Live TV': 'liveTv', Radio: 'radio', Search: 'search', Settings: 'settings' }[
+        name
+      ];
       b.innerHTML = tabIcon ? ICONS[tabIcon] : '<svg viewBox="0 0 24 24"><path d="' + icons[name] + '"/></svg>';
 
       menu.push(b);
@@ -1320,7 +1328,6 @@ export function createHub(base, entries, actions, session = null) {
       activeMenuIndex: Math.max(0, nav.indexOf(stack[0].name)),
     });
     focus(move.row, move.column);
-
   }
   function nextEpisode(item) {
     if (page.name === 'Details') stack.pop();
@@ -1340,5 +1347,10 @@ export function createHub(base, entries, actions, session = null) {
     youtubeProgress,
     nextEpisode,
     sources: (item, at) => go({ name: 'Sources', item, at }),
+    // Safe external playback entry (e.g. inbound app-control handoff). It
+    // routes through the same internal launch path so movie/series playback
+    // is never duplicated. Callers must only invoke it when the hub is wired
+    // up for the server; it is not safe before the hub is created.
+    playItem: (item, source = {}, resume = 0) => launch(item, source, resume),
   };
 }

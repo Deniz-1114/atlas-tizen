@@ -1,4 +1,5 @@
-import { channelLogo } from './logos.js';
+import { channelLogo, logoUrl } from './logos.js';
+import { INTENT_OPERATION, parseIntent } from './intent.js';
 import { stationItem, backupMovies, identity, subtitleUrl, matchingTrack } from './catalog.js';
 import { accountScreen } from './account.js';
 import { createHub } from './hub.js';
@@ -162,6 +163,17 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
+    version: '3.2.10',
+    sections: [
+      {
+        type: 'added',
+        items: [
+          'Hand off playback from the launcher app: movies, series, anime and live channels open from a minimal payload.',
+        ],
+      },
+    ],
+  },
+  {
     version: '3.2.9',
     sections: [
       {
@@ -215,7 +227,11 @@ const CHANGELOG = [
     sections: [
       {
         type: 'fixed',
-        items: ['YouTube HLS/MP4 sources use the server-reported format instead of unreliable proxy-URL detection.', 'YouTube playback falls back to AVPlay when Shaka attach stalls or rejects the source (4032).', 'A delayed boot-time attach no longer destroys the active channel player.'],
+        items: [
+          'YouTube HLS/MP4 sources use the server-reported format instead of unreliable proxy-URL detection.',
+          'YouTube playback falls back to AVPlay when Shaka attach stalls or rejects the source (4032).',
+          'A delayed boot-time attach no longer destroys the active channel player.',
+        ],
       },
     ],
   },
@@ -224,7 +240,12 @@ const CHANGELOG = [
     sections: [
       {
         type: 'fixed',
-        items: ['Resume-progress on poster cards: a thin track with a coral fill sized to what you watched.', 'Category buttons get their fill back.', 'Searchbar is borderless; the search textbox no longer shows a focus ring.', 'Poster cards have padding, so the focus ring no longer clips the year line.'],
+        items: [
+          'Resume-progress on poster cards: a thin track with a coral fill sized to what you watched.',
+          'Category buttons get their fill back.',
+          'Searchbar is borderless; the search textbox no longer shows a focus ring.',
+          'Poster cards have padding, so the focus ring no longer clips the year line.',
+        ],
       },
     ],
   },
@@ -233,7 +254,11 @@ const CHANGELOG = [
     sections: [
       {
         type: 'changed',
-        items: ['Search is now its own page in the nav bar: movies/TV shows and YouTube videos in one page. The YouTube page no longer carries a search bar.', 'Live TV is now a split view: categories on the left, channels in the selected category on the right.', 'Side margins on every page; the hero keeps its full-bleed look.'],
+        items: [
+          'Search is now its own page in the nav bar: movies/TV shows and YouTube videos in one page. The YouTube page no longer carries a search bar.',
+          'Live TV is now a split view: categories on the left, channels in the selected category on the right.',
+          'Side margins on every page; the hero keeps its full-bleed look.',
+        ],
       },
     ],
   },
@@ -242,11 +267,16 @@ const CHANGELOG = [
     sections: [
       {
         type: 'changed',
-        items: ['Implemented the exact Netflix-style UI from Stitch screens: pill-shaped top navigation, full-width hero banner, poster cards with focus states, pill search input, category pills, and the atlas.png logo.'],
+        items: [
+          'Implemented the exact Netflix-style UI from Stitch screens: pill-shaped top navigation, full-width hero banner, poster cards with focus states, pill search input, category pills, and the atlas.png logo.',
+        ],
       },
       {
         type: 'fixed',
-        items: ['Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.', 'YouTube video thumbnails and channel avatars load correctly again.'],
+        items: [
+          'Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.',
+          'YouTube video thumbnails and channel avatars load correctly again.',
+        ],
       },
     ],
   },
@@ -255,11 +285,16 @@ const CHANGELOG = [
     sections: [
       {
         type: 'fixed',
-        items: ['Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.', 'YouTube video thumbnails and channel avatars load correctly again.'],
+        items: [
+          'Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.',
+          'YouTube video thumbnails and channel avatars load correctly again.',
+        ],
       },
       {
         type: 'changed',
-        items: ['Implemented Netflix-style UI from Stitch project: pill-shaped top nav, full-width hero banner, large poster cards, translucent top navigation, and glowing focus states.'],
+        items: [
+          'Implemented Netflix-style UI from Stitch project: pill-shaped top nav, full-width hero banner, large poster cards, translucent top navigation, and glowing focus states.',
+        ],
       },
     ],
   },
@@ -268,11 +303,16 @@ const CHANGELOG = [
     sections: [
       {
         type: 'changed',
-        items: ['Redesigned the hub with a Netflix-inspired theme: deep black background, red accents, full-width hero banner, large poster cards, translucent top navigation, and glowing focus states.'],
+        items: [
+          'Redesigned the hub with a Netflix-inspired theme: deep black background, red accents, full-width hero banner, large poster cards, translucent top navigation, and glowing focus states.',
+        ],
       },
       {
         type: 'fixed',
-        items: ['Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.', 'YouTube video thumbnails and channel avatars load correctly again.'],
+        items: [
+          'Movie posters and backdrops now load from TMDB relative paths instead of showing blank cards.',
+          'YouTube video thumbnails and channel avatars load correctly again.',
+        ],
       },
     ],
   },
@@ -526,6 +566,11 @@ async function init() {
 
   registerTizenKeys();
 
+  // Cold launch: read the inbound app-control request (if any) right away.
+  // The appcontrol event listener registered above also covers the
+  // already-running case.
+  handleAppControl();
+
   document.addEventListener('tizenhwkey', (e) => {
     if (e.keyName === 'back') {
       e.preventDefault();
@@ -637,6 +682,157 @@ function refreshProxyMenu() {
 
 let hub = null;
 let progressTimer = null;
+
+// ── Inbound app-control playback handoff ───────────────────────────────────
+// A launcher app hands Atlas a playback intent (movie/series/anime/live) via
+// the one custom Tizen app-control operation shared with the launcher. We act
+// only on that operation and reply with a result/failure. The intent is queued
+// until a matching Atlas server is active, only the newest pending intent is
+// consumed, and stale async results are discarded so an old response never
+// starts an obsolete stream. No playback logic is duplicated here — the hub's
+// existing launch path and the normal selectChannel path are reused.
+let pendingIntent = null;
+let appControlToken = null;
+let appControlConsumeSeq = 0;
+
+function appControlReq() {
+  try {
+    if (!window.tizen || !window.tizen.application) return null;
+    const app = window.tizen.application.getCurrentApplication();
+    return app && app.getRequestedAppControl ? app.getRequestedAppControl() : null;
+  } catch {
+    return null;
+  }
+}
+
+function appControlPayloadValue(req) {
+  try {
+    const data = req && req.appControl && Array.isArray(req.appControl.data) ? req.appControl.data : [];
+    const found = data.find((d) => d && d.key === 'payload');
+    return found && Array.isArray(found.value) ? found.value[0] : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function replyAppControlAck(req, status) {
+  try {
+    if (!window.tizen || !window.tizen.ApplicationControlData) return;
+    req.replyResult([new window.tizen.ApplicationControlData('status', [status])]);
+  } catch {
+    /* Best effort — the launcher may not care about a reply. */
+  }
+}
+
+function showAppControlNotice(message) {
+  try {
+    ui.showTransientNotice(message);
+  } catch {
+    /* Notice is best-effort; never block the intent. */
+  }
+}
+
+function handleAppControl() {
+  const req = appControlReq();
+  if (!req) return;
+  const operation = req.appControl && req.appControl.operation;
+  const payload = appControlPayloadValue(req);
+  const token = operation + '|' + (req.callerAppId || '') + '|' + String(payload);
+  if (token === appControlToken) return; // already handled (load + event overlap)
+  appControlToken = token;
+  if (operation !== INTENT_OPERATION) {
+    try {
+      req.replyFailure();
+    } catch {}
+    return;
+  }
+  let intent;
+  try {
+    intent = parseIntent(payload);
+  } catch (err) {
+    try {
+      req.replyFailure();
+    } catch {}
+    showAppControlNotice((err && err.message) || 'Ignoring an invalid playback request.');
+    return;
+  }
+  replyAppControlAck(req, 'received');
+  pendingIntent = intent;
+  // Surface a clear message when the requested server is not the connected one
+  // — never silently switch or mix server identities.
+  if (hub && hub.base !== intent.atlasBase) {
+    showAppControlNotice('Atlas playback request targets a different server — connect to it in Settings to continue.');
+  }
+  tryConsumePendingIntent();
+}
+
+function tryConsumePendingIntent() {
+  if (!pendingIntent) return;
+  const intent = pendingIntent;
+  if (!hub || hub.base !== intent.atlasBase) return; // wait for a matching server
+  // Not a real hub yet (e.g. the multi-user sign-in screen): keep pending.
+  if (typeof hub.playItem !== 'function' || typeof hub.request !== 'function') return;
+  pendingIntent = null;
+  consumeIntent(intent);
+}
+
+function consumeIntent(intent) {
+  const mySeq = ++appControlConsumeSeq;
+  if (intent.kind === 'live') {
+    playLiveIntent(intent, mySeq);
+    return;
+  }
+  if (mySeq !== appControlConsumeSeq) return;
+  if (!hub) return;
+  // Reuse the existing hub launch path (movieChannel + actions.play).
+  hub.playItem(intent.item, {}, 0);
+}
+
+async function playLiveIntent(intent, mySeq) {
+  if (!hub) return;
+  const base = intent.atlasBase;
+  let data;
+  try {
+    data = await hub.request('live/channels', {});
+  } catch {
+    if (mySeq !== appControlConsumeSeq) return;
+    showAppControlNotice('Could not load live channels from this Atlas server.');
+    return;
+  }
+  if (mySeq !== appControlConsumeSeq) return;
+  const liveList = (data && data.channels) || [];
+  const found = liveList.find((ch) => ch && ch.id === intent.channelId);
+  if (!found) {
+    if (mySeq !== appControlConsumeSeq) return;
+    showAppControlNotice('That live channel is not available on this Atlas server.');
+    return;
+  }
+  // Build a single-channel list in the same shape the normal live path uses.
+  const liveChannel = {
+    name: found.name,
+    logo: logoUrl(found.logo, base + '/'),
+    channelNumber: liveList.indexOf(found) + 1,
+    group: found.clean_group || found.group || null,
+    url: base + '/live/stream?id=' + encodeURIComponent(found.id),
+    station: true,
+  };
+  playSingleChannel(liveChannel);
+}
+
+// Register the Tizen app-control event listener as early as possible so a warm
+// handoff is caught even before the playlist/boot flow finishes.
+window.addEventListener('appcontrol', handleAppControl);
+
+function playSingleChannel(channel) {
+  if (hub) hub.hide();
+  document.body.style.overflow = '';
+  document.getElementById('player-container').classList.remove('hidden');
+  channels = [channel];
+  ui.refreshChannelList(channels);
+  ui.showGroupChannels('All Channels');
+  ui.closeAllOverlays();
+  ui.selectChannel(0, true);
+}
 
 let nextTimer = null;
 let pendingNext = null;
@@ -880,6 +1076,7 @@ function openServer() {
         (session) => {
           hub = createHub(active.atlasBase, entries, actions, session);
           hub.show();
+          tryConsumePendingIntent();
         },
         expired,
       );
@@ -900,6 +1097,7 @@ function openServer() {
   }
   hub = createHub(active.atlasBase, entries, actions);
   leavePlayback();
+  tryConsumePendingIntent();
   return true;
 }
 

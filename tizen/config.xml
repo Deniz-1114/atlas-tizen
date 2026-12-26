@@ -14,6 +14,10 @@
   <tizen:privilege name="http://tizen.org/privilege/internet"/>
   <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
   <tizen:profile name="tv-samsung"/>
+  <tizen:app-control>
+    <tizen:src name="index.html" reload="disable"/>
+    <tizen:operation name="http://example.tizen.org/operation/atlas_play"/>
+  </tizen:app-control>
   <tizen:setting screen-orientation="landscape"
                  context-menu="enable"
                  background-support="disable"
