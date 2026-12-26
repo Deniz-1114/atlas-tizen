@@ -1,5 +1,12 @@
 # Atlas Tizen changelog
 
+## [Unreleased]
+
+### Added
+- Launch playback directly from the launcher app via a Tizen app-control handoff: movies, series, anime and live channels are opened from a minimal payload (`atlasBase` + `item`/`channel_id`) — no URL or credentials needed.
+- Only the newest pending intent is consumed; pre-connection intents queue until a matching Atlas server is active.
+- Invalid or unsupported payloads are rejected with a clear message instead of attempting playback.
+
 ## [3.2.9] - 2026-12-18
 
 ### Fixed
