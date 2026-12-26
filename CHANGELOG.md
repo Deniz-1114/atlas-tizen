@@ -1,6 +1,6 @@
 # Atlas Tizen changelog
 
-## [Unreleased]
+## [3.2.11] - 2026-12-26
 
 ### Added
 - Launch playback directly from the launcher app via a Tizen app-control handoff: movies, series, anime and live channels are opened from a minimal payload (`atlasBase` + `item`/`channel_id`) — no URL or credentials needed.

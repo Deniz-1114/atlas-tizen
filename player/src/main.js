@@ -163,7 +163,7 @@ const LAST_SEEN_KEY = 'en_last_seen_version';
 
 const CHANGELOG = [
   {
-    version: '3.2.10',
+    version: '3.2.11',
     sections: [
       {
         type: 'added',
